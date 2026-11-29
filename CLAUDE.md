@@ -123,6 +123,22 @@ to the user; the autonomous part starts once the user has answered them).
 - **At the end:** a short report in markdown (what happened, problems, key decisions,
   recommendations). Then the normal agreements apply again and the user and Claude carry
   on together.
+- **The user's answers (2026-11-29):**
+  1. A **new, separate tab** in a new module `writing/full_overview_sheet.py`; the
+     existing Individual schedules tab stays. Later (not now) the command line may choose
+     one or the other.
+  2. Scope: the Full Overview grid; the team tabs as a bonus. **No milestones / events.**
+  3. Our structure, readability, colours and data; for anything we don't have, use
+     UKPC's styling for now, and write down each such choice so it can be changed later.
+  4. The user dislikes merged cells: avoid them if possible, but Claude decides.
+  5. Log, insights and report go in a folder **`autonomous_experiment/`** (in git), with
+     nothing about real data in it; real-data notes go in
+     `ReferenceDocuments/DATA_NOTES_EXPERIMENT.md` (not in git).
+  6. Code outside `writing/` may be changed if needed (the user reviews via git).
+  7. Seeing the result: no LibreOffice, but **Excel via PowerShell COM** works: open the
+     output, `UsedRange.CopyPicture(1, 2)`, paste into a `ChartObjects().Add(...)` chart,
+     `Chart.Export("x.png")`, then read the PNG (tried 2026-11-29 on the test workbook
+     output; a PDF export works too, but PDFs can't be read without poppler).
 
 ## Privacy (important)
 
