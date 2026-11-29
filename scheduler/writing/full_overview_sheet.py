@@ -13,8 +13,8 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.debug import debug_print
-from scheduler.model import (BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Problem, Schedule, Settings,
-                             Volunteer, day_and_time_of, end_time_of)
+from scheduler.model import (BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Post, Problem, Schedule,
+                             Settings, Volunteer, day_and_time_of, end_time_of)
 
 # The layout of the tab: row 1 = the day above every whole hour, row 2 = "Name" and the
 # times, one row per volunteer from row 3; column A = the names, the first day's quarter
@@ -39,9 +39,10 @@ HOUR_FILL = "FCE5CD"
 PALETTE = ["B4A7D6", "EA9999", "A4C2F4", "B6D7A8", "D0E0E3", "D5A6BD", "FBE69C", "A2C4C9",
            "F9CB9C"]
 
-# Sizes (checked by rendering the tab to a picture): a shift's text is two lines (post and
-# times); a shift of at most SHORT_SHIFT_BLOCKS blocks is narrow, so it gets a smaller font.
-ROW_HEIGHT = 36
+# Sizes (checked by rendering the tab to a picture): a shift's text is two or three lines
+# (post, maybe a detail, times), up to four when a narrow shift wraps, hence 45 points; a
+# shift of at most SHORT_SHIFT_BLOCKS blocks is narrow, so it gets a smaller font.
+ROW_HEIGHT = 45
 BLOCK_COLUMN_WIDTH = 5.6
 NAME_COLUMN_WIDTH = 20
 SEPARATOR_COLUMN_WIDTH = 1.5
@@ -97,14 +98,13 @@ def create_full_overview_sheet(workbook: Workbook, problem: Problem,
         _write_separator(sheet, separator_column, last_row)
 
     # 5. One row per volunteer: the name cell, the free cells, then the shifts on top.
-    colour_of_post = {}
-    for post in problem.posts:
-        colour_of_post[post.name] = post.colour
+    colour_of_post = post_colours(problem)
+    colour_of_team = team_colours(problem)
 
     row = FIRST_ROW
     for volunteer in volunteers:
         sheet.row_dimensions[row].height = ROW_HEIGHT
-        _write_name_cell(sheet, row, volunteer, problem.team_colours)
+        _write_name_cell(sheet, row, volunteer, colour_of_team)
 
         for block, block_column in column_of_block.items():
             cell = sheet.cell(row=row, column=block_column)
@@ -158,11 +158,15 @@ def overview_days(problem: Problem) -> list[tuple[str, list[int]]]:
 def shift_text(post: str, first_block: int, block_after_last: int, settings: Settings) -> str:
     """The text of a shift: the post, then the times on a second line ("Tickets\\n14:00-16:00").
 
-    A shift that runs to the very end of the convention ends at "06:00" (end_time_of).
+    A post named "post - detail" gets the detail on a line of its own (only the first " - "
+    is broken), like UKPC's post / detail / times. A shift that runs to the very end of the
+    convention ends at "06:00" (end_time_of).
     """
     _, start_time = day_and_time_of(first_block, settings)
     end_time = end_time_of(block_after_last, settings)
-    return f"{post}\n{start_time}-{end_time}"
+    # The 1 in replace: only the first " - " becomes a new line.
+    post_lines = post.replace(" - ", "\n", 1)
+    return f"{post_lines}\n{start_time}-{end_time}"
 
 
 def block_is_white(volunteer: Volunteer, block: int, problem: Problem) -> bool:
@@ -191,7 +195,24 @@ def post_colours(problem: Problem) -> dict[str, str]:
     colour get the palette colours in the order of the Posts tab, starting again at the
     first colour after the last one.
     """
-    raise NotImplementedError("post_colours is not written yet")
+    # 1. The groups that need a palette colour, in the order of the Posts tab. A post without
+    #    a group stands for itself (its name is its "group").
+    groups_without_colour = []
+    for post in problem.posts:
+        group = _colour_group(post)
+        if post.colour == "" and group not in groups_without_colour:
+            groups_without_colour.append(group)
+
+    # 2. Every post: its own colour, or the palette colour of its group. The % starts again
+    #    at the first palette colour after the last one.
+    colours = {}
+    for post in problem.posts:
+        if post.colour != "":
+            colours[post.name] = post.colour
+        else:
+            index = groups_without_colour.index(_colour_group(post))
+            colours[post.name] = PALETTE[index % len(PALETTE)]
+    return colours
 
 
 def team_colours(problem: Problem) -> dict[str, str]:
@@ -200,7 +221,15 @@ def team_colours(problem: Problem) -> dict[str, str]:
     The teams are those of problem.team_colours (in that order); the teams without a colour
     get the palette colours in turn, starting again after the last one.
     """
-    raise NotImplementedError("team_colours is not written yet")
+    colours = {}
+    teams_given_a_palette_colour = 0
+    for team, colour in problem.team_colours.items():
+        if colour != "":
+            colours[team] = colour
+        else:
+            colours[team] = PALETTE[teams_given_a_palette_colour % len(PALETTE)]
+            teams_given_a_palette_colour = teams_given_a_palette_colour + 1
+    return colours
 
 
 def split_at_day_boundaries(first_block: int, block_after_last: int) -> list[tuple[int, int]]:
@@ -261,7 +290,7 @@ def _write_separator(sheet: Worksheet, column: int, last_row: int) -> None:
 
 
 def _write_name_cell(sheet: Worksheet, row: int, volunteer: Volunteer,
-                     team_colours: dict[str, str]) -> None:
+                     colour_of_team: dict[str, str]) -> None:
     """The nickname in bold, the team in brackets on a second line, in the team's colour."""
     pieces = [TextBlock(InlineFont(b=True), volunteer.name)]
     if volunteer.team != "":
@@ -270,7 +299,7 @@ def _write_name_cell(sheet: Worksheet, row: int, volunteer: Volunteer,
     cell.alignment = Alignment(vertical="center", wrap_text=True)
     cell.font = Font(sz=FONT_SIZE)
     if volunteer.team != "":
-        cell.fill = _fill(team_colours.get(volunteer.team, ""))
+        cell.fill = _fill(colour_of_team.get(volunteer.team, ""))
 
 
 def _write_shift(sheet: Worksheet, row: int, column_of_block: dict[int, int], first_block: int,
@@ -302,6 +331,13 @@ def _write_shift(sheet: Worksheet, row: int, column_of_block: dict[int, int], fi
         if block == block_after_last - 1:
             right = THIN
         cell.border = Border(top=THIN, bottom=THIN, left=left, right=right)
+
+
+def _colour_group(post: Post) -> str:
+    """The group a post shares its palette colour with: its group, or its own name."""
+    if post.group == "":
+        return post.name
+    return post.group
 
 
 def _fill(colour: str) -> PatternFill:
