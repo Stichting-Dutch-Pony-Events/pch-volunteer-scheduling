@@ -95,7 +95,31 @@ def create_team_overview_sheets(workbook: Workbook, problem: Problem,
     columns as the Full overview. A tab name that is already in the workbook is a
     ValueError.
     """
-    raise NotImplementedError("create_team_overview_sheets is not written yet")
+    debug_print("create_team_overview_sheets: creating one tab per team")
+
+    # 1. The teams in tab order: first those on the Teams tab, then any other team of a
+    #    volunteer, A-Z. Only teams with volunteers.
+    teams = []
+    for team in problem.team_colours:
+        teams.append(team)
+    for volunteer in sorted(problem.volunteers, key=lambda volunteer: volunteer.team):
+        if volunteer.team != "" and volunteer.team not in teams:
+            teams.append(volunteer.team)
+
+    # 2. One tab per team with that team's volunteers (the others are left out).
+    for team in teams:
+        volunteers = []
+        for volunteer in problem.volunteers:
+            if volunteer.team == team:
+                volunteers.append(volunteer)
+        if not volunteers:
+            continue
+
+        tab_name = team_tab_name(team)
+        if tab_name in workbook.sheetnames:
+            raise ValueError(f"The workbook already has a '{tab_name}' tab.")
+        sheet: Worksheet = workbook.create_sheet(tab_name)
+        _write_overview(sheet, problem, schedule, volunteers)
 
 
 def team_tab_name(team: str) -> str:
@@ -103,7 +127,10 @@ def team_tab_name(team: str) -> str:
 
     Every character Excel forbids in a tab name (FORBIDDEN_IN_TAB_NAMES) becomes "-".
     """
-    raise NotImplementedError("team_tab_name is not written yet")
+    name = TEAM_TAB_PREFIX + team
+    for character in FORBIDDEN_IN_TAB_NAMES:
+        name = name.replace(character, "-")
+    return name[:MAX_TAB_NAME_LENGTH]
 
 
 def _write_overview(sheet: Worksheet, problem: Problem, schedule: Schedule,

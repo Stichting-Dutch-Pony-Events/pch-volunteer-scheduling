@@ -87,11 +87,11 @@ def test_characters_excel_forbids_become_a_dash():
 def test_each_team_with_volunteers_gets_a_tab_in_the_order_of_the_teams_tab():
     """One tab per team, in the order of problem.team_colours."""
     # Arrange
-    # Tech comes first on the Teams tab, although Ticketing comes first in the alphabet and
-    # Mock Mane (Ticketing) comes first in the list of volunteers.
+    # Ticketing comes first on the Teams tab, although Tech comes first in the alphabet and
+    # Testy Hooves (Tech) comes first in the list of volunteers.
     workbook = openpyxl.Workbook()
-    problem = _problem([_volunteer("Mock Mane", "Ticketing"), _volunteer("Testy Hooves", "Tech")],
-                       team_colours={"Tech": "", "Ticketing": ""})
+    problem = _problem([_volunteer("Testy Hooves", "Tech"), _volunteer("Mock Mane", "Ticketing")],
+                       team_colours={"Ticketing": "", "Tech": ""})
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
 
     # Act
@@ -99,7 +99,7 @@ def test_each_team_with_volunteers_gets_a_tab_in_the_order_of_the_teams_tab():
 
     # Assert
     # The first tab is openpyxl's own empty "Sheet".
-    assert workbook.sheetnames[1:] == ["Team Tech", "Team Ticketing"]
+    assert workbook.sheetnames[1:] == ["Team Ticketing", "Team Tech"]
 
 
 def test_team_tab_lists_only_that_teams_volunteers():

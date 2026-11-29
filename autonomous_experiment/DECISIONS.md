@@ -140,6 +140,14 @@ view: who is at my posts when). The READ ME calls them "Team Specific Views".
 - Written by `write_output` after the Full overview, always (no command line switch yet;
   the user wants the program to choose tabs later).
 
+### D17. Command line tests that list every tab
+Two overwrite tests in test_main.py compared the full list of tabs, so every new tab
+broke them (the Full overview, now the team tabs of the test workbook).
+- Options: (a) add the new tab names to the list again; (b) check only what these tests
+  are about: the new output replaced the old file (its first tab is "Schedule", the old
+  file only had "Old"). Which tabs an output has is tested in test_write_output.py.
+- Recommendation: (b).
+
 ## Insights and lessons learned (written along the way)
 
 - **Rendering beats guessing.** Excel over COM (`CopyPicture` + chart export) gives a PNG
@@ -160,3 +168,10 @@ view: who is at my posts when). The READ ME calls them "Team Specific Views".
   `
 ` inside a heredoc broke twice; writing the code to a file with the Write tool and
   splicing it in is more reliable.
+- **A mutation check also tests the reasoning behind a test.** The team order test said
+  "Tech comes first on the Teams tab, although Ticketing comes first in the alphabet",
+  but "Tech" < "Ticketing": the A-Z order and the Teams tab order were the same, so
+  removing the Teams tab order went unnoticed. Fixed by choosing an order that differs
+  from both the alphabet and the order of the volunteers.
+- **`sed -i` in Git Bash turns CRLF into LF** (also in LOCAL_CLAUDE.md): it happened once
+  anyway; `file` after every edit by script caught it before the commit.
