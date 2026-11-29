@@ -83,6 +83,18 @@ def test_written_file_contains_the_schedule(tmp_path: Path):
     assert result == expected_result
 
 
+def test_team_tabs_come_after_the_full_overview(tmp_path: Path):
+    """With teams, the team tabs follow the Full overview."""
+    # Idea: Mock Mane in team Ticketing works Tickets -> sheetnames == ["Schedule",
+    # "Individual schedules", "Full overview", "Team Ticketing"].
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
 def test_existing_file_is_overwritten(tmp_path: Path):
     """An existing file at the path is replaced by the new output."""
     # Arrange

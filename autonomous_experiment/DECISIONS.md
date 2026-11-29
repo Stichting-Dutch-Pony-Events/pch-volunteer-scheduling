@@ -139,3 +139,24 @@ view: who is at my posts when). The READ ME calls them "Team Specific Views".
 - The same columns as the Full overview (all days with demand), so the tabs line up.
 - Written by `write_output` after the Full overview, always (no command line switch yet;
   the user wants the program to choose tabs later).
+
+## Insights and lessons learned (written along the way)
+
+- **Rendering beats guessing.** Excel over COM (`CopyPicture` + chart export) gives a PNG
+  of any range in a few seconds. Two small experiments (merged vs `centerContinuous`, row
+  heights and font sizes) settled D2 and D7 before any code was written, and the first
+  render of real UKPC data found the two real problems (D13, D14) that no unit test
+  would have: the tests checked what was asked, the picture showed what was missing.
+- **The test workbook and PCH hid the UKPC problems.** Both have post and team colours
+  and short post names. A second, different dataset is worth a lot for output work.
+- **Mutation checks with a small script** (replace one line, run the new tests, restore)
+  catch weak tests quickly: 33 mutations so far, all caught. Line endings need care: the
+  repo is CRLF, the mutation strings are written with 
+.
+- **Don't run the test suite during a real-data run.** CP-SAT uses every core; with the
+  tests running alongside, a UKPC run that normally finds a first schedule after ~1.5 min
+  found none within 3 minutes (and the tests took over 2 minutes instead of 15 s).
+- **Bash heredocs and Python escapes don't mix well.** Generating test code with
+  `
+` inside a heredoc broke twice; writing the code to a file with the Write tool and
+  splicing it in is more reliable.

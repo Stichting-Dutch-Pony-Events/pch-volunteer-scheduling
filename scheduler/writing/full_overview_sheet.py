@@ -20,6 +20,11 @@ from scheduler.model import (BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Post, Problem, S
 # times, one row per volunteer from row 3; column A = the names, the first day's quarter
 # hours from column B, one separator column between two days.
 TAB_NAME = "Full overview"
+# A team tab is called "Team <team>"; Excel allows at most 31 characters in a tab name and
+# none of the characters in FORBIDDEN_IN_TAB_NAMES.
+TEAM_TAB_PREFIX = "Team "
+MAX_TAB_NAME_LENGTH = 31
+FORBIDDEN_IN_TAB_NAMES = "[]:*?/\\"
 FIRST_ROW = 3
 NAME_COLUMN = 1
 FIRST_BLOCK_COLUMN = 2
@@ -78,6 +83,27 @@ def create_full_overview_sheet(workbook: Workbook, problem: Problem,
 
     # 2. Everything else: the same for a team tab, only with fewer volunteers.
     _write_overview(sheet, problem, schedule, problem.volunteers)
+
+
+def create_team_overview_sheets(workbook: Workbook, problem: Problem,
+                                schedule: Schedule) -> None:
+    """Add one tab per team: the Full overview of only that team's volunteers.
+
+    Only teams with volunteers get a tab, named team_tab_name(team), in the order of the
+    Teams tab (problem.team_colours); a team that is not there comes after those, A-Z.
+    Volunteers without a team are only on the Full overview. Every team tab has the same
+    columns as the Full overview. A tab name that is already in the workbook is a
+    ValueError.
+    """
+    raise NotImplementedError("create_team_overview_sheets is not written yet")
+
+
+def team_tab_name(team: str) -> str:
+    """The name of a team's tab: "Team <team>", cut to MAX_TAB_NAME_LENGTH characters.
+
+    Every character Excel forbids in a tab name (FORBIDDEN_IN_TAB_NAMES) becomes "-".
+    """
+    raise NotImplementedError("team_tab_name is not written yet")
 
 
 def _write_overview(sheet: Worksheet, problem: Problem, schedule: Schedule,
