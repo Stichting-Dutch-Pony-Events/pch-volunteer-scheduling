@@ -1665,6 +1665,9 @@ After the minimal viable scheduler:
       "Colours" of test_create_individual_schedules_sheet.py; `_volunteer` got an optional
       `team`, `_problem` optional `posts` and `team_colours`, constant `TEAM_ROW = 2`. 646
       green, 9 skipped.
+      **Tests filled in (2026-11-29, user; Claude fixed rows/demand/None checks):** 6 red, the
+      3 no-fill tests green as guards. A trial in a scratch copy (fill per box cell, team row,
+      `_fill`) makes all 655 green. Next: the user implements.
 - [ ] **Output: an "Assignments" tab (user, 2026-11-24; idea, not planned yet).** A flat
       table, one row per shift (a run of consecutive blocks at one post), sorted by
       nickname then time: Nickname, Day, From, To, Post, Hours, **Notes** (empty, for the

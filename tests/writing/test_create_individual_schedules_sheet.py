@@ -42,7 +42,8 @@ def _problem(volunteers: list[Volunteer],
     # None as the default instead of a list or dict: a default like [] would be one list
     # shared by every call (the same reason Problem uses field(default_factory=dict)).
     if posts is None:
-        posts = [Post("Tickets"), Post("Infobooth")]
+        posts = [Post(name="Tickets", group="Ticketing", colour="C9DAF8"),
+                 Post(name="Infobooth", group="Infobooth", colour="AABBCC")]
     if team_colours is None:
         team_colours = {}
     return Problem(volunteers=volunteers,
@@ -603,88 +604,235 @@ def test_margin_rows_are_grey():
 def test_every_cell_of_a_box_has_its_posts_colour():
     """The top, middle and bottom cells of a box are filled with the colour of its post."""
     # Arrange
+    # Tickets 08:00-10:00 (blocks 8-15): a box of four rows (08:00, 08:30, 09:00, 09:30).
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(8, 16):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)],
+                       demand=demand,
+                       posts=[Post("Tickets", colour="C9DAF8"), Post("Infobooth")])
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 8, 16))
+
+    expected = []
+    for _ in range(4):            # top, two middle cells, bottom
+        expected.append("C9DAF8")
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    # FIRST_ROW is the margin row (07:30), so the box is in the four rows below it.
+    sheet = workbook["Individual schedules"]
+    result = []
+    for row in range(FIRST_ROW + 1, FIRST_ROW + 5):
+        result.append(_fill_colour(sheet.cell(row=row, column=FIRST_VOLUNTEER_COLUMN)))
+    assert result == expected
 
 
 def test_one_row_box_has_its_posts_colour():
     """The single cell of a one-row box is filled with the colour of its post."""
     # Arrange
+    # Tickets Friday 14:00-14:30 (blocks 32-33): a box of one row.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 34):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)],
+                       demand=demand,
+                       posts=[Post(name="Tickets", colour="C9DAF8")])
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 34))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    # FIRST_ROW is the margin row (13:30), so the box is the row below it.
+    sheet = workbook["Individual schedules"]
+    box_colour = _fill_colour(sheet.cell(row=FIRST_ROW + 1, column=FIRST_VOLUNTEER_COLUMN))
+    assert box_colour == "C9DAF8"
 
 
 def test_boxes_at_different_posts_each_get_their_own_colour():
     """Tickets then Infobooth: each box has the colour of its own post, not one for all."""
     # Arrange
+    # Tickets 08:00-10:00 (blocks 8-15), then straight on Infobooth 10:00-12:00 (16-23).
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(8, 16):
+        demand[("Tickets", block)] = 1
+    for block in range(16, 24):
+        demand[("Infobooth", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)],
+                       demand=demand,
+                       posts=[Post("Tickets", colour="C9DAF8"),
+                              Post("Infobooth", colour="AABBCC")])
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 8, 16)
+                        | _works("Mock Mane", "Infobooth", 16, 24))
+
+    expected = []
+    for _ in range(4):            # the Tickets box: 08:00-09:30
+        expected.append("C9DAF8")
+    for _ in range(4):            # the Infobooth box: 10:00-11:30
+        expected.append("AABBCC")
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    # FIRST_ROW is the margin row (07:30), so the boxes are in the eight rows below it.
+    sheet = workbook["Individual schedules"]
+    result = []
+    for row in range(FIRST_ROW + 1, FIRST_ROW + 9):
+        result.append(_fill_colour(sheet.cell(row=row, column=FIRST_VOLUNTEER_COLUMN)))
+    assert result == expected
 
 
 def test_box_at_a_post_without_a_colour_has_no_fill():
     """A box at a post with colour "" (no colour) is white: its cells have no fill."""
     # Arrange
+    # Tickets 08:00-10:00 (blocks 8-15) at a post without a colour: a box of four rows.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(8, 16):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)],
+                       demand=demand,
+                       posts=[Post("Tickets")])
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 8, 16))
+
+    expected = [None, None, None, None]   # no fill in any of the four cells
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Individual schedules"]
+    result = []
+    for row in range(FIRST_ROW + 1, FIRST_ROW + 5):
+        result.append(_fill_colour(sheet.cell(row=row, column=FIRST_VOLUNTEER_COLUMN)))
+    assert result == expected
 
 
 def test_team_label_is_in_column_b_of_the_team_row():
     """Cell B2 says "Team", so row 2 explains itself."""
     # Arrange
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(8, 16):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)],
+                       demand=demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 8, 16))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Individual schedules"]
+    assert sheet.cell(row=TEAM_ROW, column=2).value == "Team"   # column 2 = B, the Time column
 
 
 def test_team_row_shows_each_volunteers_team():
     """Row 2 shows the team of the volunteer above it."""
     # Arrange
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(8, 16):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer(name="Mock Mane",
+                                              available_blocks=ALL_DAYS,
+                                              team="Ticketing"),
+                                   _volunteer(name="Testy Hooves",
+                                              available_blocks=ALL_DAYS,
+                                              team="Infobooth")],
+                       demand=demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 8, 16))
+
+    expected = {"Mock Mane": "Ticketing",
+                "Testy Hooves": "Infobooth"}
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    # Every volunteer column, up to and including the last one (max_column).
+    sheet = workbook["Individual schedules"]
+    result = {}
+    for column in range(FIRST_VOLUNTEER_COLUMN, sheet.max_column + 1):
+        volunteer_name = sheet.cell(row=1, column=column).value
+        volunteer_team = sheet.cell(row=TEAM_ROW, column=column).value
+        result[volunteer_name] = volunteer_team
+    assert result == expected
 
 
 def test_team_cell_has_the_teams_colour():
     """The team cell in row 2 is filled with the team's colour from team_colours."""
     # Arrange
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(8, 16):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer(name="Mock Mane",
+                                              available_blocks=ALL_DAYS,
+                                              team="Ticketing")],
+                       demand=demand,
+                       team_colours={"Ticketing": "C9DAF8"})
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 8, 16))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Individual schedules"]
+    team_colour = _fill_colour(sheet.cell(row=TEAM_ROW, column=FIRST_VOLUNTEER_COLUMN))
+    assert team_colour == "C9DAF8"
 
 
 def test_team_without_a_colour_has_no_fill():
     """A team with colour "" on the Teams tab gives a team cell without fill (white)."""
     # Arrange
+    # Ticketing is on the Teams tab, but without a colour.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(8, 16):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer(name="Mock Mane",
+                                              available_blocks=ALL_DAYS,
+                                              team="Ticketing")],
+                       demand=demand,
+                       team_colours={"Ticketing": ""})
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 8, 16))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Individual schedules"]
+    assert sheet.cell(row=TEAM_ROW, column=FIRST_VOLUNTEER_COLUMN).value == "Ticketing"
+    assert _fill_colour(sheet.cell(row=TEAM_ROW, column=FIRST_VOLUNTEER_COLUMN)) is None
 
 
 def test_volunteer_without_a_team_has_an_empty_team_cell():
     """A volunteer without a team gets an empty team cell without fill."""
     # Arrange
+    # Mock Mane has no team; the team colours are there, but none belongs to Mock Mane.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(8, 16):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer(name="Mock Mane",
+                                              available_blocks=ALL_DAYS)],
+                       demand=demand,
+                       team_colours={"Ticketing": "C9DAF8",
+                                     "Infobooth": "AABBCC"})
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 8, 16))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    # An empty cell has the value None (str(None) would be "None", so no str() here).
+    sheet = workbook["Individual schedules"]
+    assert sheet.cell(row=TEAM_ROW, column=FIRST_VOLUNTEER_COLUMN).value is None
+    assert _fill_colour(sheet.cell(row=TEAM_ROW, column=FIRST_VOLUNTEER_COLUMN)) is None
