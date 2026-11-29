@@ -8,21 +8,6 @@ real volunteer data and is kept out of git for privacy.
 **And read `LOCAL_CLAUDE.md` if it exists** (not in git, `LOCAL*` in .gitignore): notes
 about that particular clone/computer, e.g. a second machine without ReferenceDocuments.
 
-> **URGENT, do this first on the personal PC (user, 2026-11-27):** update the two real
-> workbooks (PCH 2026 draft and UKPC) to **workbook format version 4**. Since commit
-> "Teams tab read by read_problem ..." the scheduler only reads version 4, so both real
-> workbooks fail ("this scheduler reads version 4") until this is done. Per workbook:
-> 1. Make a backup first (`..._before_teams_tab.xlsx` in the convention's `old/` folder).
-> 2. Add a tab **Teams right after Volunteers**: header Team, Colour, Notes (styled like
->    the Posts header), one row per team used in the Team column on Volunteers; colours as
->    6 hex digits (take the group colours from Posts where they match, else leave empty).
-> 3. Settings: Workbook format version 3 -> 4.
-> 4. ReadMe: the Teams line after the Volunteers line (copy it from the template).
-> 5. Check that every other tab is unchanged (values and conditional formatting), that
->    every Colour on Posts and Teams is valid hex, and that `read_problem` reads both
->    workbooks (reading only; solving = a real-data run, ask permission first).
-> Then remove this note and record it in DATA_NOTES.md.
-
 ## What this is
 
 A tool to automate the volunteer schedule of **PonyCon Holland**, a 3-day convention
@@ -207,8 +192,9 @@ scheduler/            __main__.py (the command line, run with `python -m schedul
                       model.py (data classes, time helpers), errors.py (WorkbookError,
                       NoScheduleFound and its children, TimeLimitReached), debug.py
                       (the --debug-time switch and debug_print)
-scheduler/reading/    workbook.py (read_problem), settings.py, volunteers.py, posts.py,
-                      skills.py, demand.py (one reader per tab), cells.py (shared helpers)
+scheduler/reading/    workbook.py (read_problem), settings.py, volunteers.py, teams.py,
+                      posts.py, skills.py, demand.py (one reader per tab), cells.py
+                      (shared helpers, incl. the parse_* functions)
 scheduler/solving/    solver.py (solve, make_cp_sat_solver, run_cp_sat, raise_if_no_schedule),
                       checks.py
                       (check_problem, find_warnings), variables.py (Works,
@@ -219,9 +205,10 @@ scheduler/writing/    output.py (write_output), schedule_sheet.py (the Schedule 
 tests/                test_debug.py; data/test_input.xlsx (made-up workbook)
 tests/model/          test_model.py, test_time_blocks.py (tests of model.py)
 tests/reading/        test_celltext.py, test_availability.py, test_find_columns.py,
-                      test_read_settings.py, test_read_volunteers.py,
-                      test_read_posts.py, test_read_skills.py, test_read_demand.py,
-                      test_read_problem.py (one test file per reader part)
+                      test_parse_values.py, test_read_settings.py,
+                      test_read_volunteers.py, test_read_teams.py, test_read_posts.py,
+                      test_read_skills.py, test_read_demand.py, test_read_problem.py
+                      (one test file per reader part)
 tests/solving/        test_checks.py, test_warnings.py, test_solver_time_limit.py;
                       hard_rules/ (test_solver_availability.py, test_solver_basics.py,
                       test_solver_work_stretches.py, test_solver_stay_at_post.py,
@@ -229,8 +216,9 @@ tests/solving/        test_checks.py, test_warnings.py, test_solver_time_limit.p
                       (test_solver_skill_score.py)
 tests/writing/        test_assign_slots.py, test_write_helpers.py,
                       test_create_schedule_sheet.py, test_write_output.py,
-                      test_individual_schedules_helpers.py (tests of writing the output
-                      workbook)
+                      test_individual_schedules_helpers.py,
+                      test_create_individual_schedules_sheet.py (tests of writing the
+                      output workbook)
 tests/command_line/   test_main.py (tests of the command line)
 templates/            VolunteerInput_template.xlsx: empty input workbook (all tabs and
                       headers, Settings with example values from PonyCon Holland 2026,
