@@ -1656,6 +1656,15 @@ After the minimal viable scheduler:
       Security F4CCCC, Gopher (no colour). **The two real workbooks still need this (personal
       PC, backups first):** until then they fail with "version 3". Next: 5d, colour the boxes
       and the team row.
+      **5d design (agreed 2026-11-29):** every cell of a box gets its post's colour (lookup
+      `colour_of_post` made once, passed to `_write_box`); a post without a colour = no fill,
+      also over a grey free cell (boxes are drawn after the free cells). Row 2: the
+      volunteer's team in the team's colour ("" = no fill; no team = empty cell); B2 says
+      "Team" (user: not important). One private helper `_fill(colour) -> PatternFill`.
+      Dark colours with black text: 5e. **Stubs written by Claude:** 9 test stubs in section
+      "Colours" of test_create_individual_schedules_sheet.py; `_volunteer` got an optional
+      `team`, `_problem` optional `posts` and `team_colours`, constant `TEAM_ROW = 2`. 646
+      green, 9 skipped.
 - [ ] **Output: an "Assignments" tab (user, 2026-11-24; idea, not planned yet).** A flat
       table, one row per shift (a run of consecutive blocks at one post), sorted by
       nickname then time: Nickname, Day, From, To, Post, Hours, **Notes** (empty, for the

@@ -14,27 +14,42 @@ RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180, min_break_minu
 
 ALL_DAYS = all_blocks(RULES)
 
-# The layout of the tab: row 1 = nicknames, row 2 = groups (empty for now), the half-hour
+# The layout of the tab: row 1 = nicknames, row 2 = their teams ("Team" in B2), the half-hour
 # rows from row 3 on; columns A and B = Day and Time, the first volunteer in column C.
 FIRST_ROW = 3
 FIRST_VOLUNTEER_COLUMN = 3
+TEAM_ROW = 2
 
 
-def _volunteer(name: str, available_blocks: set[int]) -> Volunteer:
-    """A volunteer who can do every post in these tests; only name and availability matter."""
+def _volunteer(name: str, available_blocks: set[int], team: str = "") -> Volunteer:
+    """A volunteer who can do every post in these tests; name, availability and team matter."""
     return Volunteer(name=name,
                      skills={"Tickets": 1, "Infobooth": 1},
-                     available_blocks=available_blocks)
+                     available_blocks=available_blocks,
+                     team=team)
 
 
 def _problem(volunteers: list[Volunteer],
              demand: dict[tuple[str, int], int],
-             settings: Settings = RULES) -> Problem:
-    """A problem with these volunteers and this demand; the posts are Tickets and Infobooth."""
+             settings: Settings = RULES,
+             posts: list[Post] | None = None,
+             team_colours: dict[str, str] | None = None) -> Problem:
+    """A problem with these volunteers and this demand.
+
+    The posts are Tickets and Infobooth without colours, unless other posts are given;
+    there are no team colours unless they are given.
+    """
+    # None as the default instead of a list or dict: a default like [] would be one list
+    # shared by every call (the same reason Problem uses field(default_factory=dict)).
+    if posts is None:
+        posts = [Post("Tickets"), Post("Infobooth")]
+    if team_colours is None:
+        team_colours = {}
     return Problem(volunteers=volunteers,
-                   posts=[Post("Tickets"), Post("Infobooth")],
+                   posts=posts,
                    demand=demand,
-                   settings=settings)
+                   settings=settings,
+                   team_colours=team_colours)
 
 
 def _works(name: str, post: str, first_block: int, block_after_last: int) -> set[tuple]:
@@ -580,3 +595,96 @@ def test_margin_rows_are_grey():
     result = [_fill_colour(sheet.cell(row=FIRST_ROW, column=FIRST_VOLUNTEER_COLUMN)),
               _fill_colour(sheet.cell(row=sheet.max_row, column=FIRST_VOLUNTEER_COLUMN))]
     assert result == expected
+
+
+# Colours
+
+
+def test_every_cell_of_a_box_has_its_posts_colour():
+    """The top, middle and bottom cells of a box are filled with the colour of its post."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_one_row_box_has_its_posts_colour():
+    """The single cell of a one-row box is filled with the colour of its post."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_boxes_at_different_posts_each_get_their_own_colour():
+    """Tickets then Infobooth: each box has the colour of its own post, not one for all."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_box_at_a_post_without_a_colour_has_no_fill():
+    """A box at a post with colour "" (no colour) is white: its cells have no fill."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_team_label_is_in_column_b_of_the_team_row():
+    """Cell B2 says "Team", so row 2 explains itself."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_team_row_shows_each_volunteers_team():
+    """Row 2 shows the team of the volunteer above it."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_team_cell_has_the_teams_colour():
+    """The team cell in row 2 is filled with the team's colour from team_colours."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_team_without_a_colour_has_no_fill():
+    """A team with colour "" on the Teams tab gives a team cell without fill (white)."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_volunteer_without_a_team_has_an_empty_team_cell():
+    """A volunteer without a team gets an empty team cell without fill."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
