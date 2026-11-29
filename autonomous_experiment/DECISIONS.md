@@ -114,3 +114,28 @@ have the form "post - detail".
   "Special Guest tables" / times), like UKPC's post / detail / times lines (borrowed from
   UKPC), and make the rows taller: 45 points instead of 36 (UKPC uses about 47), so four
   lines fit. Only the first " - " is broken: later ones stay in the text.
+
+## The bonus: team tabs
+
+### D15. What is a team tab?
+The UKPC sheet has one tab per team, but those are not a filtered overview: they show the
+team's *posts* in columns, time in rows, and the people as boxes inside (a team lead's
+view: who is at my posts when). The READ ME calls them "Team Specific Views".
+- Options: (a) the Full overview filtered to one team (one tab per team, same columns);
+  (b) a UKPC-like post view per post group (closer to UKPC, but a new layout: post slot
+  columns like the Schedule tab, boxes like the Individual schedules tab).
+- Recommendation: (a) for this experiment: little new code (the overview is written by
+  one helper that takes a list of volunteers), and every volunteer finds the whole team
+  on one short page. (b) is the more interesting one for team leads; recommended for
+  later, together with the planned "printable versions" of the Schedule tab (both are
+  "the Schedule tab split per group, with boxes").
+
+### D16. Details of the team tabs
+- Tab name "Team <team>" (the prefix keeps them apart from our other tabs and groups them
+  in the tab bar), cut to Excel's limit of 31 characters; characters Excel forbids in a
+  tab name (`[ ] : * ? / \`) become "-".
+- One tab per team that has volunteers, in the order of the Teams tab; volunteers without
+  a team are only on the Full overview.
+- The same columns as the Full overview (all days with demand), so the tabs line up.
+- Written by `write_output` after the Full overview, always (no command line switch yet;
+  the user wants the program to choose tabs later).

@@ -76,7 +76,17 @@ def create_full_overview_sheet(workbook: Workbook, problem: Problem,
         raise ValueError(f"The workbook already has a '{TAB_NAME}' tab.")
     sheet: Worksheet = workbook.create_sheet(TAB_NAME)
 
-    # 2. The columns: per day its blocks, one separator column between two days.
+    # 2. Everything else: the same for a team tab, only with fewer volunteers.
+    _write_overview(sheet, problem, schedule, problem.volunteers)
+
+
+def _write_overview(sheet: Worksheet, problem: Problem, schedule: Schedule,
+                    volunteers: list[Volunteer]) -> None:
+    """Fill an empty sheet with the overview of these volunteers (see
+    create_full_overview_sheet for the layout). The columns follow the demand of the
+    whole problem, so every overview tab has the same columns.
+    """
+    # 1. The columns: per day its blocks, one separator column between two days.
     column_of_block = {}      # block -> column number on the sheet
     separator_columns = []
     column = FIRST_BLOCK_COLUMN
@@ -88,16 +98,16 @@ def create_full_overview_sheet(workbook: Workbook, problem: Problem,
             column_of_block[block] = column
             column = column + 1
 
-    # 3. The volunteers A-Z, one row each from FIRST_ROW.
-    volunteers = sorted(problem.volunteers, key=lambda volunteer: volunteer.name)
+    # 2. The volunteers A-Z, one row each from FIRST_ROW.
+    volunteers = sorted(volunteers, key=lambda volunteer: volunteer.name)
     last_row = FIRST_ROW + len(volunteers) - 1
 
-    # 4. The two header rows and the column widths.
+    # 3. The two header rows and the column widths.
     _write_header(sheet, problem.settings, column_of_block)
     for separator_column in separator_columns:
         _write_separator(sheet, separator_column, last_row)
 
-    # 5. One row per volunteer: the name cell, the free cells, then the shifts on top.
+    # 4. One row per volunteer: the name cell, the free cells, then the shifts on top.
     colour_of_post = post_colours(problem)
     colour_of_team = team_colours(problem)
 
@@ -121,7 +131,7 @@ def create_full_overview_sheet(workbook: Workbook, problem: Problem,
                              colour_of_post.get(post, ""))
         row = row + 1
 
-    # 6. Keep the names and the header rows in view while scrolling.
+    # 5. Keep the names and the header rows in view while scrolling.
     sheet.freeze_panes = "B3"
 
 
