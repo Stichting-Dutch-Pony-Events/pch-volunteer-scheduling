@@ -39,8 +39,8 @@ def test_writes_a_file_at_the_given_path(tmp_path):
     assert path.exists()
 
 
-def test_file_has_the_schedule_and_individual_schedules_tabs(tmp_path: Path):
-    """The workbook has "Schedule", then "Individual schedules", without openpyxl's "Sheet"."""
+def test_file_has_the_three_tabs_in_order(tmp_path: Path):
+    """The tabs are Schedule, Individual schedules and Full overview, without openpyxl's Sheet."""
     # Arrange
     problem, schedule = _small_problem_and_schedule()
     path = tmp_path / "output.xlsx"
@@ -50,7 +50,8 @@ def test_file_has_the_schedule_and_individual_schedules_tabs(tmp_path: Path):
 
     # Assert
     workbook = openpyxl.load_workbook(path)
-    assert workbook.sheetnames == ["Schedule", "Individual schedules"]
+    assert workbook.sheetnames == ["Schedule", "Individual schedules",
+                                   "Full overview"]
 
 
 def test_written_file_contains_the_schedule(tmp_path: Path):
@@ -96,7 +97,8 @@ def test_existing_file_is_overwritten(tmp_path: Path):
 
     # Assert
     workbook = openpyxl.load_workbook(path)
-    assert workbook.sheetnames == ["Schedule", "Individual schedules"]
+    assert workbook.sheetnames == ["Schedule", "Individual schedules",
+                                   "Full overview"]
 
 
 @pytest.mark.parametrize("file_name", ["output.ods", "output.xls", "output"])
