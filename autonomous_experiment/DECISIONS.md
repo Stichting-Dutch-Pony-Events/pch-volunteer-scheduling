@@ -108,10 +108,10 @@ from a free white cell.
   (b) makes every shift the same colour; (d) only fixes one workbook.
 
 ### D14. Long post names in short shifts
-UKPC post names are long ("Autographs & Photographs - Special Guest tables") and often
+UKPC post names are long (made-up example: "Photo booth - Queue line at the stage") and often
 have the form "post - detail".
-- Recommendation: break the post name after the first " - " ("Autographs & Photographs" /
-  "Special Guest tables" / times), like UKPC's post / detail / times lines (borrowed from
+- Recommendation: break the post name after the first " - " ("Photo booth" /
+  "Queue line at the stage" / times), like UKPC's post / detail / times lines (borrowed from
   UKPC), and make the rows taller: 45 points instead of 36 (UKPC uses about 47), so four
   lines fit. Only the first " - " is broken: later ones stay in the text.
 

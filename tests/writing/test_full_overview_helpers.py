@@ -277,10 +277,10 @@ def test_post_name_is_broken_after_its_first_dash():
     # (Nothing to arrange: Friday 14:00-16:00 = blocks 32 up to 40.)
 
     # Act
-    result = shift_text("Autographs & Photographs - Selling table", 32, 40, RULES)
+    result = shift_text("Photo booth - Queue line", 32, 40, RULES)
 
     # Assert
-    assert result == "Autographs & Photographs\nSelling table\n14:00-16:00"
+    assert result == "Photo booth\nQueue line\n14:00-16:00"
 
 
 def test_only_the_first_dash_is_broken():
