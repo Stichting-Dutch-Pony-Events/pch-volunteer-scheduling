@@ -1,0 +1,88 @@
+# Decision log: the Full overview tab (autonomous experiment)
+
+Every point where Claude would normally have asked the user or proposed a direction.
+Format: the question, the options, the recommendation; Claude then went on as if the user
+had chosen the recommendation. Nothing about real data in this file (that goes in
+`ReferenceDocuments/DATA_NOTES_EXPERIMENT.md`, outside git).
+
+"Borrowed from UKPC" marks a styling choice taken from the UKPC sheet because our own
+structure had nothing for it (the user's answer 3): these are the ones to swap out later.
+
+## Before the first test
+
+### D1. How can Claude see the result?
+- Options: (a) only check cell properties in tests; (b) render the sheet to an image.
+- Recommendation: (b), via Excel over PowerShell COM (`Range.CopyPicture`, paste into a
+  chart, `Chart.Export` to PNG), on top of the tests. Tried first on our existing tab.
+- Why: "looks like" is visual; tests alone can't tell whether text fits.
+
+### D2. Merged cells for a shift?
+- Options: (a) merge the cells of a shift, like UKPC; (b) the text in the first cell with
+  `horizontal="centerContinuous"` ("Center Across Selection") on every cell of the shift;
+  (c) the text in the first cell, left aligned.
+- Recommendation: (b). Rendered side by side with (a): it looks the same, and the user
+  dislikes merged cells. (c) wraps the text inside one narrow cell and is unreadable.
+
+### D3. One name column, or the names repeated before every day (as UKPC does)?
+- Options: (a) repeat (UKPC: made for scrolling right on a phone in Google Sheets);
+  (b) one name column, frozen.
+- Recommendation: (b). Freezing keeps the names in view in Excel and LibreOffice, and it
+  saves a column per day. Revisit if the sheet is meant for phones.
+
+### D4. How to show the hours?
+- Options: (a) spacer columns after every hour (UKPC has narrow ones); (b) a thicker line
+  on the left of every whole-hour column.
+- Recommendation: (b): no extra columns, so "one column = one quarter hour" stays true.
+  Borrowed from UKPC: the dark red colour of the hour lines.
+
+### D5. How to separate the days?
+- Recommendation: one narrow black column between two days (borrowed from UKPC, which
+  uses black separators). The day name is written above every whole hour in row 1, white
+  bold italic on black (borrowed from UKPC), so you always see which day you scroll in.
+
+### D6. Which quarter hours get a column?
+- Options: (a) exactly the blocks from the first to the last demand of each day (like
+  `rows_to_show`); (b) the same, widened to whole hours; (c) a fixed window.
+- Recommendation: (b): every day starts on a whole hour and ends at the end of one, so the
+  hour lines are always at the same place in each hour. Gaps in a day's demand keep their
+  columns (like the other tabs). A day without demand gets no columns.
+
+### D7. The text of a shift
+- Recommendation: two lines, "Post" and "HH:MM-HH:MM", our own time format (leading
+  zeros, no spaces), not UKPC's "9:00 - 9:15". No "detail" line: we have no such data.
+  Row height 36 points; font 9, or font 7 for shifts of 3 blocks or fewer (rendered: this
+  fits post names like "Security - Downstairs" in 30 minutes). A 15-minute shift with a
+  long post name is still cut off; accepted, they are rare (minimum stretch 60 minutes).
+
+### D8. Free cells
+- Recommendation: like our Individual schedules tab, but per quarter hour: white when the
+  volunteer is available then and some post has demand then, grey otherwise. UKPC greys
+  out a whole row when someone is not there, which is the same idea.
+
+### D9. A shift that runs across 06:00 (the day boundary)
+- Options: (a) split it into one piece per day, each with the whole shift's times;
+  (b) each piece with its own times.
+- Recommendation: (a): the reader wants to know the real shift, the colours show which
+  part is in which day. Rare in practice.
+
+### D10. The name column
+- Recommendation: nickname in bold, the team in brackets on a second line (borrowed from
+  UKPC: "Aimee (Tech)"), the cell in the team's colour (UKPC colour-codes the name column
+  by team). Sorted A-Z (as our other tab, and UKPC: "Sorted A-Z"). No team: name only.
+
+### D11. Where does the tab go, and its name?
+- Recommendation: "Full overview", the third tab after "Individual schedules", made by
+  `create_full_overview_sheet` in `writing/full_overview_sheet.py` (user's answer 1).
+  Freeze panes at B3 (the name column and the two header rows).
+
+### D12. Which tests (normally the user approves the list)?
+- Recommendation: pure helpers first, each with its own tests, then the sheet:
+  - `overview_days(problem) -> list[tuple[str, list[int]]]`: per day with demand its
+    name and the blocks that get a column (D6);
+  - `shift_text(post, first_block, block_after_last, settings) -> str` (D7);
+  - `block_is_white(volunteer, block, problem) -> bool` (D8);
+  - `split_at_day_boundaries(first_block, block_after_last) -> list[tuple[int, int]]`
+    (D9);
+  - the sheet: name, duplicate tab, header rows, separator column, name cells, shift
+    cells (text, fill, alignment, border, font size), free cells, a shift across 06:00,
+    freeze panes.
