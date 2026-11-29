@@ -86,3 +86,31 @@ structure had nothing for it (the user's answer 3): these are the ones to swap o
   - the sheet: name, duplicate tab, header rows, separator column, name cells, shift
     cells (text, fill, alignment, border, font size), free cells, a shift across 06:00,
     freeze panes.
+
+## After the first real-data renders
+
+The first version (D1-D12) rendered well on the test workbook and on PCH. On UKPC three
+problems showed up.
+
+### D13. Posts (and teams) without a colour
+On UKPC no post and no team has a colour, so every shift is a white box, hard to tell
+from a free white cell.
+- Options: (a) leave them white; (b) one fixed default colour for every post without one
+  (like the planned "Default post colour" setting); (c) automatic colours: a post without
+  a colour gets a palette colour shared by its group (or its own when it has no group),
+  and the same for teams; (d) type colours into the UKPC input workbook.
+- Recommendation: (c), with the palette taken from the task colours of the UKPC sheet
+  itself (borrowed from UKPC: B4A7D6, EA9999, A4C2F4, B6D7A8, D0E0E3, D5A6BD, FBE69C,
+  A2C4C9, F9CB9C). It follows the user's answer 3 ("what we don't have: their styling"),
+  works for any workbook without typing, and a colour typed on Posts or Teams always
+  wins. Only on this tab: the Individual schedules tab keeps "no colour = white" for now
+  (to align later, possibly together with the planned "Default post colour" setting).
+  (b) makes every shift the same colour; (d) only fixes one workbook.
+
+### D14. Long post names in short shifts
+UKPC post names are long ("Autographs & Photographs - Special Guest tables") and often
+have the form "post - detail".
+- Recommendation: break the post name after the first " - " ("Autographs & Photographs" /
+  "Special Guest tables" / times), like UKPC's post / detail / times lines (borrowed from
+  UKPC), and make the rows taller: 45 points instead of 36 (UKPC uses about 47), so four
+  lines fit. Only the first " - " is broken: later ones stay in the text.

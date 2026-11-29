@@ -34,6 +34,10 @@ BLACK = "000000"
 WHITE = "FFFFFF"
 HOUR_LINE = "660000"
 HOUR_FILL = "FCE5CD"
+# Borrowed from UKPC: the task colours of its Full Overview, given in turn to the post
+# groups and teams that have no colour of their own (see post_colours, team_colours).
+PALETTE = ["B4A7D6", "EA9999", "A4C2F4", "B6D7A8", "D0E0E3", "D5A6BD", "FBE69C", "A2C4C9",
+           "F9CB9C"]
 
 # Sizes (checked by rendering the tab to a picture): a shift's text is two lines (post and
 # times); a shift of at most SHORT_SHIFT_BLOCKS blocks is narrow, so it gets a smaller font.
@@ -177,6 +181,26 @@ def block_is_white(volunteer: Volunteer, block: int, problem: Problem) -> bool:
         if problem.demand.get((post.name, block), 0) > 0:
             return True
     return False
+
+
+def post_colours(problem: Problem) -> dict[str, str]:
+    """The colour of every post on this tab: its own colour, else one from PALETTE.
+
+    A post without a colour gets the palette colour of its group, so a group's posts look
+    alike; a post without a group counts as a group of its own. The groups that need a
+    colour get the palette colours in the order of the Posts tab, starting again at the
+    first colour after the last one.
+    """
+    raise NotImplementedError("post_colours is not written yet")
+
+
+def team_colours(problem: Problem) -> dict[str, str]:
+    """The colour of every team on this tab: its own colour, else one from PALETTE.
+
+    The teams are those of problem.team_colours (in that order); the teams without a colour
+    get the palette colours in turn, starting again after the last one.
+    """
+    raise NotImplementedError("team_colours is not written yet")
 
 
 def split_at_day_boundaries(first_block: int, block_after_last: int) -> list[tuple[int, int]]:

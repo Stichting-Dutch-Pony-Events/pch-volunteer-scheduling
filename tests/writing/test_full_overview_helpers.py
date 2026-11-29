@@ -1,4 +1,6 @@
 """Tests of the plain helpers of the Full overview tab (no workbook needed)."""
+import pytest
+
 from scheduler.model import Post, Problem, Settings, Volunteer, all_blocks
 from scheduler.writing.full_overview_sheet import (block_is_white, overview_days, shift_text,
                                                    split_at_day_boundaries)
@@ -268,3 +270,120 @@ def test_shift_ending_exactly_at_06_00_is_one_piece():
 
     # Assert
     assert result == [(92, 96)]
+
+
+def test_post_name_is_broken_after_its_first_dash():
+    """A post named "post - detail" is written as post and detail on two lines."""
+    # Idea: "Autographs & Photographs - Selling table", 32 to 40 -> three lines:
+    # "Autographs & Photographs", "Selling table", "14:00-16:00".
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_only_the_first_dash_is_broken():
+    """Only the first " - " of a post name becomes a new line."""
+    # Idea: "Ticket check - Stairs - Balcony" -> "Ticket check", "Stairs - Balcony", times.
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+# post_colours
+
+def test_post_with_a_colour_keeps_it():
+    """A post with its own colour keeps that colour."""
+    # Idea: Tickets C9DAF8 -> {"Tickets": "C9DAF8"}.
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_post_without_a_colour_gets_the_first_palette_colour():
+    """The first post without a colour gets the first colour of the palette."""
+    # Idea: Tickets without a colour -> PALETTE[0].
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_posts_of_one_group_without_a_colour_share_a_palette_colour():
+    """Posts of the same group without a colour get the same palette colour."""
+    # Idea: Tickets and Badge check, both group Ticketing, no colours -> both PALETTE[0].
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_groups_get_palette_colours_in_the_order_of_the_posts():
+    """Each group without a colour gets the next palette colour; coloured posts skip none."""
+    # Idea: Tickets (Ticketing), Infobooth (Infobooth, colour D9EAD3), Security (Security) ->
+    # Tickets PALETTE[0], Infobooth D9EAD3, Security PALETTE[1].
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_post_without_a_group_or_colour_gets_a_palette_colour_of_its_own():
+    """A post without a group is a group of its own for the palette."""
+    # Idea: Tickets and Infobooth, no group, no colour -> PALETTE[0] and PALETTE[1].
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_palette_starts_again_after_its_last_colour():
+    """After the last palette colour the next group gets the first colour again."""
+    # Idea: len(PALETTE) + 1 posts, each its own group -> the last one gets PALETTE[0].
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+# team_colours
+
+def test_team_with_a_colour_keeps_it():
+    """A team with its own colour keeps that colour."""
+    # Idea: team_colours {"Ticketing": "C9DAF8"} -> {"Ticketing": "C9DAF8"}.
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_teams_without_a_colour_get_palette_colours_in_turn():
+    """Teams without a colour get the palette colours in the order of the Teams tab."""
+    # Idea: {"Gopher": "", "Ticketing": "C9DAF8", "Tech": ""} -> Gopher PALETTE[0], Ticketing
+    # C9DAF8, Tech PALETTE[1].
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")

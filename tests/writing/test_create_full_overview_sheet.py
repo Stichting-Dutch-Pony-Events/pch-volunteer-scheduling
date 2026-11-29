@@ -440,3 +440,25 @@ def test_free_cell_is_grey_when_the_volunteer_is_not_available():
     for column in range(FIRST_BLOCK_COLUMN, FIRST_BLOCK_COLUMN + 4):
         result.append(_fill_colour(sheet.cell(row=FIRST_ROW + 1, column=column)))
     assert result == expected
+
+
+def test_shift_of_a_post_without_a_colour_gets_a_palette_colour():
+    """A shift at a post without its own colour is filled with a palette colour."""
+    # Idea: a post Security without group or colour, the only colourless one -> PALETTE[0].
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_volunteer_rows_are_45_points_high():
+    """Every volunteer row is 45 points high, so four lines of text fit."""
+    # Idea: sheet.row_dimensions[FIRST_ROW].height == 45.
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
