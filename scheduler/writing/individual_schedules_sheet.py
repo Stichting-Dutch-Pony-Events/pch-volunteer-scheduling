@@ -58,8 +58,9 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
     Columns A and B hold the day and time of every half-hour row (half_hour_rows, with a
     margin of one row: half an hour, like the Schedule tab), then
     one column per volunteer in alphabetical order; row 1 the nicknames, row 2 their
-    group (empty for now). Each shift is a box of cells with an outside border: the post
-    in the top cell, the times in the bottom cell. A free cell is white when the volunteer
+    team in the team's colour ("Team" in B2). Each shift is a box of cells with an outside
+    border, filled with its post's colour: the post in the top cell, the times in the
+    bottom cell. A free cell is white when the volunteer
     could work then (free_cell_is_white), grey otherwise.
     """
     debug_print("create_individual_schedules_sheet: creating tab Individual schedules")
@@ -84,22 +85,31 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
                 rows.append(box.last_row)
                 rows.sort()  # Sort in place
 
-    # 4. Header: Day, Time, the nicknames in alphabetical order; row 2 (groups) empty.
+    # 4. Header: Day, Time, the nicknames in alphabetical order; row 2 "Team" in B2 and each
+    #    volunteer's team under their nickname (None = an empty cell for "no team").
     headers = ["Day", "Time"]
-    volunteer_names = []
-    for volunteer in problem.volunteers:
-        volunteer_names.append(volunteer.name)
+    team_headers = [None, "Team"]
 
     volunteer_column_of = {}
     volunteer_column = FIRST_VOLUNTEER_COLUMN
-    for name in sorted(volunteer_names):
-        headers.append(name)
-        volunteer_column_of[name] = volunteer_column
+    for volunteer in sorted(problem.volunteers, key=lambda v: v.name):
+        headers.append(volunteer.name)
+        if volunteer.team == "":
+            team_headers.append(None)
+        else:
+            team_headers.append(volunteer.team)
+        volunteer_column_of[volunteer.name] = volunteer_column
 
         volunteer_column += 1
 
     sheet.append(headers)
-    sheet.append([])
+    sheet.append(team_headers)
+
+    # The team cells in the team's colour (a team without a colour: no fill, white).
+    for volunteer in problem.volunteers:
+        if volunteer.team != "":
+            team_colour = problem.team_colours.get(volunteer.team, "")
+            sheet.cell(row=2, column=volunteer_column_of[volunteer.name]).fill = _fill(team_colour)
 
     # 5. Day and time on every row from row 3 (day_and_time_of).
     sheet_row_of = {}
@@ -124,13 +134,18 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
             sheet.cell(row=sheet_row, column=sheet_column).fill = GREY_FILL
 
     # 7. The boxes (_write_box).
+    colour_of = {}
+    for post in problem.posts:
+        colour_of[post.name] = post.colour
+
     for volunteer_name, boxes in boxes_per_volunteer.items():
         for box in boxes:
             _write_box(sheet=sheet,
                        column=volunteer_column_of[volunteer_name],
                        box=box,
                        sheet_row_of=sheet_row_of,
-                       settings=problem.settings)
+                       settings=problem.settings,
+                       colour=colour_of[box.post])
 
     # 8. Freeze panes at "C3".
     sheet.freeze_panes = "C3"
@@ -269,14 +284,15 @@ def place_shift_boxes(shifts: list[tuple[str, int, int]]) -> list[ShiftBox]:
 
 
 def _write_box(sheet: Worksheet, column: int, box: ShiftBox, sheet_row_of: dict[int, int],
-               settings: Settings) -> None:
+               settings: Settings, colour: str) -> None:
     """Write one shift box into the volunteer's column of the sheet.
 
     sheet_row_of turns a row (an even block) into the row number on the sheet. The post goes
     in the top cell and the times ("08:15-10:00", day_and_time_of and end_time_of) in the
     bottom cell; a one-row box gets both in one cell ("Tickets 14:00-14:30"). A bold time
     (box.start_bold, box.end_bold) is written as rich text (CellRichText). The box gets an
-    outside border; its cells are not merged.
+    outside border and every cell is filled with colour (the post's colour; "" = no fill);
+    its cells are not merged.
     """
     _, start_time = day_and_time_of(box.first_block, settings)
     # end_time_of, not day_and_time_of: a shift until the very end of the convention ends at
@@ -294,26 +310,63 @@ def _write_box(sheet: Worksheet, column: int, box: ShiftBox, sheet_row_of: dict[
     if box.first_row == box.last_row:
         text = [box.post, " ", start_time, hyphen, stop_time]
 
-        sheet.cell(row=sheet_row_of[box.first_row],
-                   column=column).value = CellRichText(text)
-        sheet.cell(row=sheet_row_of[box.first_row],
-                   column=column).border = BORDER_FULL
+        _box_cell(sheet=sheet,
+                  row=sheet_row_of[box.first_row],
+                  column=column,
+                  richtext=CellRichText(text),
+                  border=BORDER_FULL,
+                  colour=colour)
         return
 
     # else box_length > 1
     # Top cell
-    sheet.cell(row=sheet_row_of[box.first_row],
-               column=column).value = CellRichText(box.post)
-    sheet.cell(row=sheet_row_of[box.first_row],
-               column=column).border = BORDER_TOP
+    _box_cell(sheet=sheet,
+              row=sheet_row_of[box.first_row],
+              column=column,
+              richtext=CellRichText(box.post),
+              border=BORDER_TOP,
+              colour=colour)
 
     # Bottom cell
-    sheet.cell(row=sheet_row_of[box.last_row],
-               column=column).value = CellRichText([start_time, hyphen, stop_time])
-    sheet.cell(row=sheet_row_of[box.last_row],
-               column=column).border = BORDER_BOTTOM
+    _box_cell(sheet=sheet,
+              row=sheet_row_of[box.last_row],
+              column=column,
+              richtext=CellRichText([start_time, hyphen, stop_time]),
+              border=BORDER_BOTTOM,
+              colour=colour)
 
     # Middle cells
     for middle_row in range(box.first_row + 2, box.last_row, 2):
-        sheet.cell(row=sheet_row_of[middle_row],
-                   column=column).border = BORDER_MIDDLE
+        _box_cell(sheet=sheet,
+                  row=sheet_row_of[middle_row],
+                  column=column,
+                  richtext=None,
+                  border=BORDER_MIDDLE,
+                  colour=colour)
+
+
+def _box_cell(sheet: Worksheet, row: int, column: int, richtext: CellRichText | None = None,
+              border: Border | None = None,
+              colour: str = "") -> None:
+    """Formats a cell with a text, border and fill"""
+    # 1. add the text
+    if richtext is not None:
+        sheet.cell(row=row, column=column).value = richtext
+
+    # 2. add the border
+    if border is not None:
+        sheet.cell(row=row, column=column).border = border
+
+    # 3. add the colour
+    sheet.cell(row=row, column=column).fill = _fill(colour)
+
+
+def _fill(colour: str) -> PatternFill:
+    """A solid fill in this colour ("RRGGBB"), or no fill at all (white) for "" (no colour).
+
+    "No fill" is a fill too, so setting it also removes a grey that was there before.
+    """
+    if colour == "":
+        return PatternFill(patternType=None)
+
+    return PatternFill(patternType="solid", fgColor=colour, bgColor=colour)

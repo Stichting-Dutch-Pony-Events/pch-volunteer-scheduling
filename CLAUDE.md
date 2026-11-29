@@ -1668,6 +1668,10 @@ After the minimal viable scheduler:
       **Tests filled in (2026-11-29, user; Claude fixed rows/demand/None checks):** 6 red, the
       3 no-fill tests green as guards. A trial in a scratch copy (fill per box cell, team row,
       `_fill`) makes all 655 green. Next: the user implements.
+      **5d done (2026-11-29, user; Claude fixed the team row):** `_box_cell` (text, border,
+      fill) used by `_write_box` (new parameter `colour`), `_fill(colour)` (no fill for "");
+      row 2 = "Team" in B2 and each team (None for no team) in its colour from
+      `team_colours`. 655 green. Next: 5e (cosmetics), after the real workbooks.
 - [ ] **Output: an "Assignments" tab (user, 2026-11-24; idea, not planned yet).** A flat
       table, one row per shift (a run of consecutive blocks at one post), sorted by
       nickname then time: Nickname, Day, From, To, Post, Hours, **Notes** (empty, for the
