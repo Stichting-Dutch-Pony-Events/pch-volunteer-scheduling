@@ -96,6 +96,34 @@ likes to write tests (and often code) themselves; Claude reviews and explains.
    the times per step to `ReferenceDocuments/RUN_TIMES.md` (not in git; user, 2026-11-12).
    `ReferenceDocuments/time_runs.py` does several runs and averages each step.
 
+## Autonomous experiment (user, 2026-11-29; temporary, overrides "How we work" while on)
+
+The user is testing whether Claude can work fully on its own. **Only on branch
+`feature/UKPC_style_individual_schedules`** (made by the user); step 5e of the individual
+schedules (cosmetics) is paused meanwhile. **Status: preparing** (plan and questions given
+to the user; the autonomous part starts once the user has answered them).
+- **Task:** an output tab that looks like the "Full Overview" sheet of
+  `ReferenceDocuments/UKPC26/UKPC 2026 Staff Shift Schedules.xlsx` (read the other tabs
+  of that file too). Details and scope: see the answers the user gives, recorded below.
+- **Way of working:** the same TDD steps as usual, but Claude does them all and commits
+  each one: think about the step, suggest tests, write test stubs (commit), fill in the
+  tests (commit, red), implement (commit, green), tidy up; repeat until the result is good.
+  Code in `scheduler/` and `tests/` is written by Claude during the experiment.
+- **Decision log:** every point where Claude would have asked the user or proposed a
+  direction is written down (the decision point, the options, Claude's recommendation)
+  and Claude then carries on as if the user chose that recommendation. Insights and
+  lessons learned go in the same document.
+- **Real data:** Claude may run the scheduler on the PCH and UKPC data without asking
+  each time (still `--debug-time` and RUN_TIMES.md afterwards), and may change the input
+  workbooks, always with a backup first and a written note of exactly what changed (in
+  DATA_NOTES.md). Privacy rules stay as they are: nothing real in git.
+- **Git:** Claude may commit (one-line messages, no prefix; the hook adds it) on this
+  branch only. **Not allowed:** push (keep everything local), merge, switch branches,
+  delete commits. Amend: avoid; only when really needed.
+- **At the end:** a short report in markdown (what happened, problems, key decisions,
+  recommendations). Then the normal agreements apply again and the user and Claude carry
+  on together.
+
 ## Privacy (important)
 
 **Currently handling privacy data (user, 2026-11-08): the UKPC26 conversion.** Be extra
