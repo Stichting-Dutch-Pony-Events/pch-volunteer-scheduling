@@ -6,8 +6,15 @@ its times. create_full_overview_sheet first, then the plain helpers it uses (tes
 without writing a file), then the private helpers that write cells.
 """
 from openpyxl import Workbook
+from openpyxl.cell.rich_text import CellRichText, TextBlock
+from openpyxl.cell.text import InlineFont
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.worksheet import Worksheet
 
-from scheduler.model import Problem, Schedule, Settings, Volunteer
+from scheduler.debug import debug_print
+from scheduler.model import (BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Problem, Schedule, Settings,
+                             Volunteer, day_and_time_of, end_time_of)
 
 # The layout of the tab: row 1 = the day above every whole hour, row 2 = "Name" and the
 # times, one row per volunteer from row 3; column A = the names, the first day's quarter
@@ -17,11 +24,30 @@ FIRST_ROW = 3
 NAME_COLUMN = 1
 FIRST_BLOCK_COLUMN = 2
 
+BLOCKS_PER_HOUR = 60 // MINUTES_PER_BLOCK   # 4 quarter hours
+
 # A free cell when the volunteer can't work then (the same grey as Individual schedules).
 GREY = "D9D9D9"
-# Borrowed from UKPC: the black day separator and header band, the dark red hour lines.
+# Borrowed from UKPC: the black day separator and header band, the dark red hour lines,
+# the light orange behind the whole hours in the time row.
 BLACK = "000000"
+WHITE = "FFFFFF"
 HOUR_LINE = "660000"
+HOUR_FILL = "FCE5CD"
+
+# Sizes (checked by rendering the tab to a picture): a shift's text is two lines (post and
+# times); a shift of at most SHORT_SHIFT_BLOCKS blocks is narrow, so it gets a smaller font.
+ROW_HEIGHT = 36
+BLOCK_COLUMN_WIDTH = 5.6
+NAME_COLUMN_WIDTH = 20
+SEPARATOR_COLUMN_WIDTH = 1.5
+FONT_SIZE = 9
+SMALL_FONT_SIZE = 7
+HEADER_FONT_SIZE = 8
+SHORT_SHIFT_BLOCKS = 3
+
+THIN = Side(style="thin")
+HOUR_SIDE = Side(style="medium", color=HOUR_LINE)
 
 
 def create_full_overview_sheet(workbook: Workbook, problem: Problem,
@@ -38,7 +64,61 @@ def create_full_overview_sheet(workbook: Workbook, problem: Problem,
     block_is_white, grey otherwise. Panes frozen at B3. A workbook that already has the
     tab is a ValueError.
     """
-    raise NotImplementedError("create_full_overview_sheet is not written yet")
+    debug_print("create_full_overview_sheet: creating tab Full overview")
+
+    # 1. Guard against a second tab (create_sheet would silently call it "Full overview1").
+    if TAB_NAME in workbook.sheetnames:
+        raise ValueError(f"The workbook already has a '{TAB_NAME}' tab.")
+    sheet: Worksheet = workbook.create_sheet(TAB_NAME)
+
+    # 2. The columns: per day its blocks, one separator column between two days.
+    column_of_block = {}      # block -> column number on the sheet
+    separator_columns = []
+    column = FIRST_BLOCK_COLUMN
+    for day_index, (day, blocks) in enumerate(overview_days(problem)):
+        if day_index > 0:
+            separator_columns.append(column)
+            column = column + 1
+        for block in blocks:
+            column_of_block[block] = column
+            column = column + 1
+
+    # 3. The volunteers A-Z, one row each from FIRST_ROW.
+    volunteers = sorted(problem.volunteers, key=lambda volunteer: volunteer.name)
+    last_row = FIRST_ROW + len(volunteers) - 1
+
+    # 4. The two header rows and the column widths.
+    _write_header(sheet, problem.settings, column_of_block)
+    for separator_column in separator_columns:
+        _write_separator(sheet, separator_column, last_row)
+
+    # 5. One row per volunteer: the name cell, the free cells, then the shifts on top.
+    colour_of_post = {}
+    for post in problem.posts:
+        colour_of_post[post.name] = post.colour
+
+    row = FIRST_ROW
+    for volunteer in volunteers:
+        sheet.row_dimensions[row].height = ROW_HEIGHT
+        _write_name_cell(sheet, row, volunteer, problem.team_colours)
+
+        for block, block_column in column_of_block.items():
+            cell = sheet.cell(row=row, column=block_column)
+            if not block_is_white(volunteer, block, problem):
+                cell.fill = _fill(GREY)
+            if block % BLOCKS_PER_HOUR == 0:
+                cell.border = Border(left=HOUR_SIDE)
+
+        for post, first_block, block_after_last in schedule.shifts_of(volunteer.name):
+            text = shift_text(post, first_block, block_after_last, problem.settings)
+            for piece_start, piece_end in split_at_day_boundaries(first_block,
+                                                                  block_after_last):
+                _write_shift(sheet, row, column_of_block, piece_start, piece_end, text,
+                             colour_of_post.get(post, ""))
+        row = row + 1
+
+    # 6. Keep the names and the header rows in view while scrolling.
+    sheet.freeze_panes = "B3"
 
 
 def overview_days(problem: Problem) -> list[tuple[str, list[int]]]:
@@ -48,7 +128,27 @@ def overview_days(problem: Problem) -> list[tuple[str, list[int]]]:
     the hour of its last demand (gaps in the demand included), so every day starts on a
     whole hour. A day without demand is left out.
     """
-    raise NotImplementedError("overview_days is not written yet")
+    # 1. The first and last block with demand on each convention day (by day number).
+    first_block_of_day = {}
+    last_block_of_day = {}
+    for post, block in problem.demand:
+        day_number = block // BLOCKS_PER_DAY
+        if day_number not in first_block_of_day or block < first_block_of_day[day_number]:
+            first_block_of_day[day_number] = block
+        if day_number not in last_block_of_day or block > last_block_of_day[day_number]:
+            last_block_of_day[day_number] = block
+
+    # 2. Widen each day to whole hours. A day starts at 06:00, a whole hour, so rounding
+    #    down to the hour or up to its end never leaves the day.
+    days = []
+    for day_number in sorted(first_block_of_day):
+        first = first_block_of_day[day_number]
+        last = last_block_of_day[day_number]
+        first_of_hour = first - first % BLOCKS_PER_HOUR
+        last_of_hour = last - last % BLOCKS_PER_HOUR + BLOCKS_PER_HOUR - 1
+        blocks = list(range(first_of_hour, last_of_hour + 1))
+        days.append((problem.settings.days[day_number], blocks))
+    return days
 
 
 def shift_text(post: str, first_block: int, block_after_last: int, settings: Settings) -> str:
@@ -56,7 +156,9 @@ def shift_text(post: str, first_block: int, block_after_last: int, settings: Set
 
     A shift that runs to the very end of the convention ends at "06:00" (end_time_of).
     """
-    raise NotImplementedError("shift_text is not written yet")
+    _, start_time = day_and_time_of(first_block, settings)
+    end_time = end_time_of(block_after_last, settings)
+    return f"{post}\n{start_time}-{end_time}"
 
 
 def block_is_white(volunteer: Volunteer, block: int, problem: Problem) -> bool:
@@ -65,7 +167,16 @@ def block_is_white(volunteer: Volunteer, block: int, problem: Problem) -> bool:
     White when the volunteer is available at the block and some post (any post) has demand
     then; grey otherwise.
     """
-    raise NotImplementedError("block_is_white is not written yet")
+    # Availability first: it is one set lookup, so most grey cells are found quickly.
+    if block not in volunteer.available_blocks:
+        return False
+
+    # Some post has demand then (the convention is on). A lookup per post instead of a loop
+    # over all of problem.demand, which is much bigger on real data.
+    for post in problem.posts:
+        if problem.demand.get((post.name, block), 0) > 0:
+            return True
+    return False
 
 
 def split_at_day_boundaries(first_block: int, block_after_last: int) -> list[tuple[int, int]]:
@@ -73,4 +184,105 @@ def split_at_day_boundaries(first_block: int, block_after_last: int) -> list[tup
 
     A shift within one day stays one piece; a shift across 06:00 becomes two pieces.
     """
-    raise NotImplementedError("split_at_day_boundaries is not written yet")
+    pieces = []
+    start = first_block
+    while start < block_after_last:
+        # The first block of the next convention day: the piece may not run past it.
+        start_of_next_day = (start // BLOCKS_PER_DAY + 1) * BLOCKS_PER_DAY
+        end = min(block_after_last, start_of_next_day)
+        pieces.append((start, end))
+        start = end
+    return pieces
+
+
+def _write_header(sheet: Worksheet, settings: Settings, column_of_block: dict[int, int]) -> None:
+    """Write rows 1 and 2 and set the column widths.
+
+    Row 1: the day above every whole hour, white bold italic on black (borrowed from UKPC);
+    row 2: "Name" in A2 and the time of every block column, whole hours bold on light
+    orange with a thick line on their left.
+    """
+    sheet.cell(row=1, column=NAME_COLUMN).fill = _fill(BLACK)
+    name_header = sheet.cell(row=2, column=NAME_COLUMN, value="Name")
+    name_header.font = Font(b=True)
+    sheet.column_dimensions[get_column_letter(NAME_COLUMN)].width = NAME_COLUMN_WIDTH
+
+    for block, column in column_of_block.items():
+        day, time = day_and_time_of(block, settings)
+        whole_hour = block % BLOCKS_PER_HOUR == 0
+
+        day_cell = sheet.cell(row=1, column=column)
+        day_cell.fill = _fill(BLACK)
+        if whole_hour:
+            day_cell.value = day
+            day_cell.font = Font(b=True, i=True, color=WHITE, sz=HEADER_FONT_SIZE)
+
+        time_cell = sheet.cell(row=2, column=column, value=time)
+        time_cell.alignment = Alignment(horizontal="center")
+        if whole_hour:
+            time_cell.font = Font(b=True, sz=HEADER_FONT_SIZE)
+            time_cell.fill = _fill(HOUR_FILL)
+            time_cell.border = Border(left=HOUR_SIDE)
+        else:
+            time_cell.font = Font(sz=HEADER_FONT_SIZE)
+
+        sheet.column_dimensions[get_column_letter(column)].width = BLOCK_COLUMN_WIDTH
+
+
+def _write_separator(sheet: Worksheet, column: int, last_row: int) -> None:
+    """Make one narrow column black from row 1 down to the last volunteer: a day separator."""
+    for row in range(1, last_row + 1):
+        sheet.cell(row=row, column=column).fill = _fill(BLACK)
+    sheet.column_dimensions[get_column_letter(column)].width = SEPARATOR_COLUMN_WIDTH
+
+
+def _write_name_cell(sheet: Worksheet, row: int, volunteer: Volunteer,
+                     team_colours: dict[str, str]) -> None:
+    """The nickname in bold, the team in brackets on a second line, in the team's colour."""
+    pieces = [TextBlock(InlineFont(b=True), volunteer.name)]
+    if volunteer.team != "":
+        pieces.append(f"\n({volunteer.team})")
+    cell = sheet.cell(row=row, column=NAME_COLUMN, value=CellRichText(pieces))
+    cell.alignment = Alignment(vertical="center", wrap_text=True)
+    cell.font = Font(sz=FONT_SIZE)
+    if volunteer.team != "":
+        cell.fill = _fill(team_colours.get(volunteer.team, ""))
+
+
+def _write_shift(sheet: Worksheet, row: int, column_of_block: dict[int, int], first_block: int,
+                 block_after_last: int, text: str, colour: str) -> None:
+    """Draw one shift (or one day's piece of it) as a run of cells on the volunteer's row.
+
+    The text goes in the first cell only, centred across the whole run with
+    "centerContinuous" (Excel's "Center Across Selection"; looks like a merged cell without
+    merging). Every cell gets the post's colour and the top and bottom border; the first
+    also the left one, the last the right one.
+    """
+    size = FONT_SIZE
+    if block_after_last - first_block <= SHORT_SHIFT_BLOCKS:
+        size = SMALL_FONT_SIZE
+
+    for block in range(first_block, block_after_last):
+        cell = sheet.cell(row=row, column=column_of_block[block])
+        if block == first_block:
+            cell.value = text
+        cell.fill = _fill(colour)
+        cell.font = Font(sz=size)
+        cell.alignment = Alignment(horizontal="centerContinuous", vertical="center",
+                                   wrap_text=True)
+
+        left = None
+        if block == first_block:
+            left = THIN
+        right = None
+        if block == block_after_last - 1:
+            right = THIN
+        cell.border = Border(top=THIN, bottom=THIN, left=left, right=right)
+
+
+def _fill(colour: str) -> PatternFill:
+    """A solid fill in this colour ("RRGGBB"); no fill at all for "" (no colour)."""
+    if colour == "":
+        return PatternFill(fill_type=None)
+    # bgColor as well as fgColor: Excel needs both for some fills (see CLAUDE.md).
+    return PatternFill(fill_type="solid", fgColor=colour, bgColor=colour)
