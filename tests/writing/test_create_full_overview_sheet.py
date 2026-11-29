@@ -2,9 +2,10 @@
 import openpyxl
 import pytest
 from openpyxl.cell.cell import Cell
+from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.model import Post, Problem, Schedule, Settings, Volunteer, all_blocks
-from scheduler.writing.full_overview_sheet import (BLACK, GREY, create_full_overview_sheet)
+from scheduler.writing.full_overview_sheet import BLACK, GREY, create_full_overview_sheet
 
 
 # Passed explicitly instead of relying on the defaults in model.py. Friday = blocks 0-95,
@@ -50,6 +51,21 @@ def _works(name: str, post: str, first_block: int, block_after_last: int) -> set
     return assignments
 
 
+def _one_shift_sheet(first_block: int, block_after_last: int) -> Worksheet:
+    """The tab for Mock Mane (available all weekend) working Tickets for these blocks only.
+
+    The demand is exactly that shift, so the tab shows only the day of the shift.
+    """
+    demand = {}
+    for block in range(first_block, block_after_last):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)], demand=demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", first_block, block_after_last))
+    workbook = openpyxl.Workbook()
+    create_full_overview_sheet(workbook, problem, schedule)
+    return workbook["Full overview"]
+
+
 def _border_sides(cell: Cell) -> set[str]:
     """The sides of the cell that have a border: a subset of top, bottom, left and right."""
     sides = set()
@@ -71,217 +87,356 @@ def _fill_colour(cell: Cell) -> str | None:
 
 def test_sheet_is_called_full_overview():
     """The function adds a tab called "Full overview" to the workbook."""
-    # Idea: one volunteer, Tickets Friday 14:00-15:00; "Full overview" in sheetnames.
     # Arrange
+    workbook = openpyxl.Workbook()
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)],
+                       demand={("Tickets", 32): 1})
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 33))
 
     # Act
+    create_full_overview_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    assert "Full overview" in workbook.sheetnames
 
 
 def test_existing_full_overview_tab_raises_value_error():
     """A workbook that already has the tab is refused (e.g. the function was called twice)."""
-    # Idea: call it twice; the second call raises ValueError mentioning "Full overview".
     # Arrange
+    workbook = openpyxl.Workbook()
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)],
+                       demand={("Tickets", 32): 1})
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 33))
+    create_full_overview_sheet(workbook, problem, schedule)
 
     # Act
+    # (Act and Assert are combined: pytest.raises checks the exception while the call runs.)
 
     # Assert
-    pytest.skip("not written yet")
+    with pytest.raises(ValueError, match="Full overview"):
+        create_full_overview_sheet(workbook, problem, schedule)
 
 
 def test_names_column_and_header_rows_are_frozen():
     """Panes are frozen at B3: the name column and the two header rows stay in view."""
-    # Idea: sheet.freeze_panes == "B3".
     # Arrange
+    # (The arranging happens in _one_shift_sheet: Tickets Friday 14:00-15:00.)
 
     # Act
+    sheet = _one_shift_sheet(32, 36)
 
     # Assert
-    pytest.skip("not written yet")
+    assert sheet.freeze_panes == "B3"
 
 
 # The header rows and columns
 
 def test_second_row_has_name_and_the_time_of_every_column():
     """A2 says "Name", then row 2 has the time of every block column of the day."""
-    # Idea: demand Friday 14:00-15:00 -> row 2 = ["Name", "14:00", "14:15", "14:30", "14:45"].
     # Arrange
+    # Tickets Friday 14:00-15:00 (blocks 32-35): one day of four columns, B to E.
+    expected = ["Name", "14:00", "14:15", "14:30", "14:45"]
 
     # Act
+    sheet = _one_shift_sheet(32, 36)
 
     # Assert
-    pytest.skip("not written yet")
+    result = []
+    for column in range(1, sheet.max_column + 1):
+        result.append(sheet.cell(row=2, column=column).value)
+    assert result == expected
 
 
 def test_first_row_has_the_day_above_every_whole_hour():
     """Row 1 has the day name above each whole hour, and nothing above the other quarters."""
-    # Idea: demand Friday 14:00-16:00 -> row 1 from column B = ["Friday", None, None, None,
-    # "Friday", None, None, None].
     # Arrange
+    # Tickets Friday 14:00-16:00 (blocks 32-39, columns B to I): whole hours in B and F.
+    expected = ["Friday", None, None, None, "Friday", None, None, None]
 
     # Act
+    sheet = _one_shift_sheet(32, 40)
 
     # Assert
-    pytest.skip("not written yet")
+    result = []
+    for column in range(FIRST_BLOCK_COLUMN, FIRST_BLOCK_COLUMN + 8):
+        result.append(sheet.cell(row=1, column=column).value)
+    assert result == expected
 
 
 def test_days_are_separated_by_a_black_column():
     """Between two days there is one empty black column, then the next day starts."""
-    # Idea: demand Friday 14:00-15:00 and Saturday 10:00-11:00 -> columns B-E Friday, F the
-    # separator (no time in row 2, black fill in rows 1-3), G "10:00".
     # Arrange
+    # Friday 14:00-15:00 (blocks 32-35, columns B-E), Saturday 10:00-11:00 (blocks 112-115):
+    # column F is the separator, Saturday starts in column G.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in [*range(32, 36), *range(112, 116)]:   # * unpacks both ranges into one list
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)], demand=demand)
+    schedule = Schedule(assignments=(_works("Mock Mane", "Tickets", 32, 36)
+                                     | _works("Mock Mane", "Tickets", 112, 116)))
+
+    # No time above the separator, black from the top down to the volunteer, then Saturday.
+    expected = [None, BLACK, BLACK, BLACK, "10:00"]
 
     # Act
+    create_full_overview_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Full overview"]
+    result = [sheet.cell(row=2, column=6).value,
+              _fill_colour(sheet.cell(row=1, column=6)),
+              _fill_colour(sheet.cell(row=2, column=6)),
+              _fill_colour(sheet.cell(row=FIRST_ROW, column=6)),
+              sheet.cell(row=2, column=7).value]
+    assert result == expected
 
 
 def test_whole_hours_have_a_thick_line_on_the_left():
     """A free cell at a whole hour has a thick left border; the other quarters have none."""
-    # Idea: demand Friday 14:00-16:00, Mock Mane free: the 15:00 cell (column F) has a
-    # "medium" left side, the 15:15 cell (column G) no left side.
     # Arrange
+    # Tickets Friday 14:00-16:00 (blocks 32-39, columns B-I); nobody works, so every cell of
+    # Mock Mane's row is free. 15:00 is column F, 15:15 column G.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 40):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)], demand=demand)
+    schedule = Schedule(assignments=set())
+
+    expected = ["medium", None]
 
     # Act
+    create_full_overview_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Full overview"]
+    result = [sheet.cell(row=FIRST_ROW, column=6).border.left.style,
+              sheet.cell(row=FIRST_ROW, column=7).border.left.style]
+    assert result == expected
 
 
 # The name column
 
 def test_volunteers_are_listed_a_to_z_with_their_team_below_the_name():
     """Column A lists the volunteers A-Z from row 3, each with "(team)" on a second line."""
-    # Idea: Mock Mane (Ticketing), Dummy Dash (no team), Testy Hooves (Infobooth), given in
-    # that order -> ["Dummy Dash", "Mock Mane\n(Ticketing)", "Testy Hooves\n(Infobooth)"]
-    # (compare str() of the cell values: the name is bold, so they may be rich text).
     # Arrange
+    # Given in a mixed order, Dummy Dash without a team.
+    workbook = openpyxl.Workbook()
+    volunteers = [_volunteer("Mock Mane", ALL_DAYS, team="Ticketing"),
+                  _volunteer("Dummy Dash", ALL_DAYS),
+                  _volunteer("Testy Hooves", ALL_DAYS, team="Infobooth")]
+    problem = _problem(volunteers=volunteers, demand={("Tickets", 32): 1})
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 33))
+
+    expected = ["Dummy Dash", "Mock Mane\n(Ticketing)", "Testy Hooves\n(Infobooth)"]
 
     # Act
+    create_full_overview_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    # The nickname is bold, so the value may be rich text: compare it as plain text (str).
+    sheet = workbook["Full overview"]
+    result = []
+    for row in range(FIRST_ROW, FIRST_ROW + 3):
+        result.append(str(sheet.cell(row=row, column=1).value))
+    assert result == expected
 
 
 def test_name_cell_has_the_team_colour():
     """The name cell is filled with the team's colour; no team or no colour means no fill."""
-    # Idea: Mock Mane (Ticketing, colour C9DAF8), Testy Hooves (Gopher, no colour), Dummy Dash
-    # (no team) -> fills [None, "C9DAF8", None] in A-Z order.
     # Arrange
+    # A-Z: Dummy Dash (no team), Mock Mane (Ticketing, C9DAF8), Testy Hooves (Gopher, a team
+    # without a colour).
+    workbook = openpyxl.Workbook()
+    volunteers = [_volunteer("Mock Mane", ALL_DAYS, team="Ticketing"),
+                  _volunteer("Dummy Dash", ALL_DAYS),
+                  _volunteer("Testy Hooves", ALL_DAYS, team="Gopher")]
+    problem = _problem(volunteers=volunteers, demand={("Tickets", 32): 1},
+                       team_colours={"Ticketing": "C9DAF8", "Gopher": ""})
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 33))
+
+    expected = [None, "C9DAF8", None]
 
     # Act
+    create_full_overview_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Full overview"]
+    result = []
+    for row in range(FIRST_ROW, FIRST_ROW + 3):
+        result.append(_fill_colour(sheet.cell(row=row, column=1)))
+    assert result == expected
 
 
 # The shifts
 
 def test_shift_text_is_in_its_first_cell_only():
     """The first cell of a shift holds the post and times; its other cells are empty."""
-    # Idea: Mock Mane Tickets Friday 14:00-15:00 (blocks 32-35, columns B-E) ->
-    # ["Tickets\n14:00-15:00", None, None, None].
     # Arrange
+    # Tickets Friday 14:00-15:00 (blocks 32-35, columns B-E).
+    expected = ["Tickets\n14:00-15:00", None, None, None]
 
     # Act
+    sheet = _one_shift_sheet(32, 36)
 
     # Assert
-    pytest.skip("not written yet")
+    result = []
+    for column in range(FIRST_BLOCK_COLUMN, FIRST_BLOCK_COLUMN + 4):
+        result.append(sheet.cell(row=FIRST_ROW, column=column).value)
+    assert result == expected
 
 
 def test_every_cell_of_a_shift_has_the_post_colour():
     """All cells of the shift are filled with the colour of its post."""
-    # Idea: as above -> fills ["C9DAF8"] * 4.
     # Arrange
+    # Tickets Friday 14:00-15:00 (blocks 32-35, columns B-E); Tickets is C9DAF8.
+    expected = []
+    for column in range(FIRST_BLOCK_COLUMN, FIRST_BLOCK_COLUMN + 4):
+        expected.append("C9DAF8")
 
     # Act
+    sheet = _one_shift_sheet(32, 36)
 
     # Assert
-    pytest.skip("not written yet")
+    result = []
+    for column in range(FIRST_BLOCK_COLUMN, FIRST_BLOCK_COLUMN + 4):
+        result.append(_fill_colour(sheet.cell(row=FIRST_ROW, column=column)))
+    assert result == expected
 
 
 def test_shift_text_is_centred_across_the_shift_without_merging():
     """Every cell of the shift is aligned "centerContinuous" and no cells are merged."""
-    # Idea: horizontal alignment of the 4 cells all "centerContinuous";
-    # sheet.merged_cells.ranges is empty.
     # Arrange
+    # Tickets Friday 14:00-15:00 (blocks 32-35, columns B-E).
+    expected = (["centerContinuous", "centerContinuous", "centerContinuous", "centerContinuous"],
+                0)
 
     # Act
+    sheet = _one_shift_sheet(32, 36)
 
     # Assert
-    pytest.skip("not written yet")
+    alignments = []
+    for column in range(FIRST_BLOCK_COLUMN, FIRST_BLOCK_COLUMN + 4):
+        alignments.append(sheet.cell(row=FIRST_ROW, column=column).alignment.horizontal)
+    result = (alignments, len(sheet.merged_cells.ranges))
+    assert result == expected
 
 
 def test_shift_has_an_outside_border():
     """First cell top/bottom/left, middle cells top/bottom, last cell top/bottom/right."""
-    # Idea: Tickets 14:00-15:00 -> [{"top", "bottom", "left"}, {"top", "bottom"},
-    # {"top", "bottom"}, {"top", "bottom", "right"}].
     # Arrange
+    # Tickets Friday 14:00-15:00 (blocks 32-35, columns B-E).
+    expected = [{"top", "bottom", "left"},
+                {"top", "bottom"},
+                {"top", "bottom"},
+                {"top", "bottom", "right"}]
 
     # Act
+    sheet = _one_shift_sheet(32, 36)
 
     # Assert
-    pytest.skip("not written yet")
+    result = []
+    for column in range(FIRST_BLOCK_COLUMN, FIRST_BLOCK_COLUMN + 4):
+        result.append(_border_sides(sheet.cell(row=FIRST_ROW, column=column)))
+    assert result == expected
 
 
 def test_one_block_shift_has_a_border_on_all_four_sides():
     """A shift of a single block has a border on every side of its one cell."""
-    # Idea: Tickets Friday 14:00-14:15 (block 32) -> {"top", "bottom", "left", "right"}.
     # Arrange
+    # Tickets Friday 14:00-14:15 (block 32, column B).
+    expected = {"top", "bottom", "left", "right"}
 
     # Act
+    sheet = _one_shift_sheet(32, 33)
 
     # Assert
-    pytest.skip("not written yet")
+    result = _border_sides(sheet.cell(row=FIRST_ROW, column=FIRST_BLOCK_COLUMN))
+    assert result == expected
 
 
 @pytest.mark.parametrize("block_after_last, expected", [(36, 9), (35, 7)],
                          ids=["4 blocks", "3 blocks"])
 def test_short_shifts_get_a_smaller_font(block_after_last: int, expected: int):
     """A shift of 4 blocks or more is written in font size 9, a shorter one in size 7."""
-    # Idea: Tickets from block 32 to block_after_last -> font size of the first cell.
     # Arrange
+    # (The arranging happens in _one_shift_sheet: Tickets from 14:00, block 32.)
 
     # Act
+    sheet = _one_shift_sheet(32, block_after_last)
 
     # Assert
-    pytest.skip("not written yet")
+    result = sheet.cell(row=FIRST_ROW, column=FIRST_BLOCK_COLUMN).font.sz
+    assert result == expected
 
 
 def test_shift_across_the_day_boundary_shows_in_both_days():
     """A shift across 06:00 is drawn in both days, each piece with the whole shift's times."""
-    # Idea: demand Friday 05:00 to Saturday 07:00 (blocks 92-99); the first cell of each day's
-    # piece says "Tickets\n05:00-07:00".
     # Arrange
+    # Tickets Friday 05:00 to Saturday 07:00 (blocks 92-99): Friday's columns are B-E (92-95),
+    # F is the separator, Saturday's columns are G-J (96-99).
+    expected = ["Tickets\n05:00-07:00", "Tickets\n05:00-07:00"]
 
     # Act
+    sheet = _one_shift_sheet(92, 100)
 
     # Assert
-    pytest.skip("not written yet")
+    result = [sheet.cell(row=FIRST_ROW, column=2).value,
+              sheet.cell(row=FIRST_ROW, column=7).value]
+    assert result == expected
 
 
 # Free cells
 
 def test_free_cell_is_white_when_the_volunteer_could_work():
     """A free cell of a volunteer who is available while the convention is on has no fill."""
-    # Idea: Testy Hooves (available all weekend) free while Mock Mane works -> fills [None].
     # Arrange
+    # Mock Mane works Tickets Friday 14:00-15:00 (columns B-E); Testy Hooves (row 4, A-Z) is
+    # available all weekend and free then.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS),
+                                   _volunteer("Testy Hooves", ALL_DAYS)],
+                       demand=demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
+
+    expected = [None, None, None, None]
 
     # Act
+    create_full_overview_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Full overview"]
+    result = []
+    for column in range(FIRST_BLOCK_COLUMN, FIRST_BLOCK_COLUMN + 4):
+        result.append(_fill_colour(sheet.cell(row=FIRST_ROW + 1, column=column)))
+    assert result == expected
 
 
 def test_free_cell_is_grey_when_the_volunteer_is_not_available():
     """A free cell of a volunteer who is not available then is grey."""
-    # Idea: Testy Hooves available only on Saturday, Friday demand -> GREY.
     # Arrange
+    # As above, but Testy Hooves is only there on Saturday (blocks 96-191).
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS),
+                                   _volunteer("Testy Hooves", set(range(96, 192)))],
+                       demand=demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
+
+    expected = [GREY, GREY, GREY, GREY]
 
     # Act
+    create_full_overview_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Full overview"]
+    result = []
+    for column in range(FIRST_BLOCK_COLUMN, FIRST_BLOCK_COLUMN + 4):
+        result.append(_fill_colour(sheet.cell(row=FIRST_ROW + 1, column=column)))
+    assert result == expected
