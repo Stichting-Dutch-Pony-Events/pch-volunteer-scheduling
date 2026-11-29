@@ -1,9 +1,8 @@
 """Tests of the plain helpers of the Full overview tab (no workbook needed)."""
-import pytest
-
 from scheduler.model import Post, Problem, Settings, Volunteer, all_blocks
-from scheduler.writing.full_overview_sheet import (block_is_white, overview_days, shift_text,
-                                                   split_at_day_boundaries)
+from scheduler.writing.full_overview_sheet import (PALETTE, block_is_white, overview_days,
+                                                   post_colours, shift_text,
+                                                   split_at_day_boundaries, team_colours)
 
 
 # Passed explicitly instead of relying on the defaults in model.py. Friday = blocks 0-95,
@@ -274,116 +273,144 @@ def test_shift_ending_exactly_at_06_00_is_one_piece():
 
 def test_post_name_is_broken_after_its_first_dash():
     """A post named "post - detail" is written as post and detail on two lines."""
-    # Idea: "Autographs & Photographs - Selling table", 32 to 40 -> three lines:
-    # "Autographs & Photographs", "Selling table", "14:00-16:00".
     # Arrange
+    # (Nothing to arrange: Friday 14:00-16:00 = blocks 32 up to 40.)
 
     # Act
+    result = shift_text("Autographs & Photographs - Selling table", 32, 40, RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == "Autographs & Photographs\nSelling table\n14:00-16:00"
 
 
 def test_only_the_first_dash_is_broken():
     """Only the first " - " of a post name becomes a new line."""
-    # Idea: "Ticket check - Stairs - Balcony" -> "Ticket check", "Stairs - Balcony", times.
     # Arrange
+    # (Nothing to arrange: Friday 14:00-16:00 = blocks 32 up to 40.)
 
     # Act
+    result = shift_text("Ticket check - Stairs - Balcony", 32, 40, RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == "Ticket check\nStairs - Balcony\n14:00-16:00"
 
 
 # post_colours
 
+def _problem_with_posts(posts: list[Post]) -> Problem:
+    """A problem with only these posts (no volunteers, no demand): enough for the colours."""
+    return Problem(volunteers=[], posts=posts, demand={}, settings=RULES)
+
+
 def test_post_with_a_colour_keeps_it():
     """A post with its own colour keeps that colour."""
-    # Idea: Tickets C9DAF8 -> {"Tickets": "C9DAF8"}.
     # Arrange
+    problem = _problem_with_posts([Post(name="Tickets", group="Ticketing", colour="C9DAF8")])
 
     # Act
+    result = post_colours(problem)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == {"Tickets": "C9DAF8"}
 
 
 def test_post_without_a_colour_gets_the_first_palette_colour():
     """The first post without a colour gets the first colour of the palette."""
-    # Idea: Tickets without a colour -> PALETTE[0].
     # Arrange
+    problem = _problem_with_posts([Post(name="Tickets", group="Ticketing")])
 
     # Act
+    result = post_colours(problem)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == {"Tickets": PALETTE[0]}
 
 
 def test_posts_of_one_group_without_a_colour_share_a_palette_colour():
     """Posts of the same group without a colour get the same palette colour."""
-    # Idea: Tickets and Badge check, both group Ticketing, no colours -> both PALETTE[0].
     # Arrange
+    problem = _problem_with_posts([Post(name="Tickets", group="Ticketing"),
+                                   Post(name="Badge check", group="Ticketing")])
 
     # Act
+    result = post_colours(problem)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == {"Tickets": PALETTE[0], "Badge check": PALETTE[0]}
 
 
 def test_groups_get_palette_colours_in_the_order_of_the_posts():
     """Each group without a colour gets the next palette colour; coloured posts skip none."""
-    # Idea: Tickets (Ticketing), Infobooth (Infobooth, colour D9EAD3), Security (Security) ->
-    # Tickets PALETTE[0], Infobooth D9EAD3, Security PALETTE[1].
     # Arrange
+    # Infobooth has its own colour, so it does not use up a palette colour: Security gets
+    # the second one.
+    problem = _problem_with_posts([Post(name="Tickets", group="Ticketing"),
+                                   Post(name="Infobooth", group="Infobooth", colour="D9EAD3"),
+                                   Post(name="Security", group="Security")])
+
+    expected = {"Tickets": PALETTE[0], "Infobooth": "D9EAD3", "Security": PALETTE[1]}
 
     # Act
+    result = post_colours(problem)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == expected
 
 
 def test_post_without_a_group_or_colour_gets_a_palette_colour_of_its_own():
     """A post without a group is a group of its own for the palette."""
-    # Idea: Tickets and Infobooth, no group, no colour -> PALETTE[0] and PALETTE[1].
     # Arrange
+    problem = _problem_with_posts([Post(name="Tickets"), Post(name="Infobooth")])
 
     # Act
+    result = post_colours(problem)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == {"Tickets": PALETTE[0], "Infobooth": PALETTE[1]}
 
 
 def test_palette_starts_again_after_its_last_colour():
     """After the last palette colour the next group gets the first colour again."""
-    # Idea: len(PALETTE) + 1 posts, each its own group -> the last one gets PALETTE[0].
     # Arrange
+    # One post more than there are palette colours, each its own group: "Post 0", "Post 1",
+    # ...; the last one comes after the end of the palette.
+    posts = []
+    for number in range(0, len(PALETTE) + 1):
+        posts.append(Post(name=f"Post {number}"))
+    problem = _problem_with_posts(posts)
 
     # Act
+    result = post_colours(problem)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result[f"Post {len(PALETTE)}"] == PALETTE[0]
 
 
 # team_colours
 
 def test_team_with_a_colour_keeps_it():
     """A team with its own colour keeps that colour."""
-    # Idea: team_colours {"Ticketing": "C9DAF8"} -> {"Ticketing": "C9DAF8"}.
     # Arrange
+    problem = Problem(volunteers=[], posts=[], demand={}, settings=RULES,
+                      team_colours={"Ticketing": "C9DAF8"})
 
     # Act
+    result = team_colours(problem)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == {"Ticketing": "C9DAF8"}
 
 
 def test_teams_without_a_colour_get_palette_colours_in_turn():
     """Teams without a colour get the palette colours in the order of the Teams tab."""
-    # Idea: {"Gopher": "", "Ticketing": "C9DAF8", "Tech": ""} -> Gopher PALETTE[0], Ticketing
-    # C9DAF8, Tech PALETTE[1].
     # Arrange
+    problem = Problem(volunteers=[], posts=[], demand={}, settings=RULES,
+                      team_colours={"Gopher": "", "Ticketing": "C9DAF8", "Tech": ""})
+
+    expected = {"Gopher": PALETTE[0], "Ticketing": "C9DAF8", "Tech": PALETTE[1]}
 
     # Act
+    result = team_colours(problem)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == expected

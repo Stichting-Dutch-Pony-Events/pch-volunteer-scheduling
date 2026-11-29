@@ -5,7 +5,8 @@ from openpyxl.cell.cell import Cell
 from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.model import Post, Problem, Schedule, Settings, Volunteer, all_blocks
-from scheduler.writing.full_overview_sheet import BLACK, GREY, create_full_overview_sheet
+from scheduler.writing.full_overview_sheet import (BLACK, GREY, PALETTE,
+                                                   create_full_overview_sheet)
 
 
 # Passed explicitly instead of relying on the defaults in model.py. Friday = blocks 0-95,
@@ -244,10 +245,10 @@ def test_volunteers_are_listed_a_to_z_with_their_team_below_the_name():
 
 
 def test_name_cell_has_the_team_colour():
-    """The name cell is filled with the team's colour; no team or no colour means no fill."""
+    """The name cell has the team's colour (a palette one if it has none); no team: no fill."""
     # Arrange
     # A-Z: Dummy Dash (no team), Mock Mane (Ticketing, C9DAF8), Testy Hooves (Gopher, a team
-    # without a colour).
+    # without a colour: the first palette colour, decision D13).
     workbook = openpyxl.Workbook()
     volunteers = [_volunteer("Mock Mane", ALL_DAYS, team="Ticketing"),
                   _volunteer("Dummy Dash", ALL_DAYS),
@@ -256,7 +257,7 @@ def test_name_cell_has_the_team_colour():
                        team_colours={"Ticketing": "C9DAF8", "Gopher": ""})
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 33))
 
-    expected = [None, "C9DAF8", None]
+    expected = [None, "C9DAF8", PALETTE[0]]
 
     # Act
     create_full_overview_sheet(workbook, problem, schedule)
@@ -444,21 +445,36 @@ def test_free_cell_is_grey_when_the_volunteer_is_not_available():
 
 def test_shift_of_a_post_without_a_colour_gets_a_palette_colour():
     """A shift at a post without its own colour is filled with a palette colour."""
-    # Idea: a post Security without group or colour, the only colourless one -> PALETTE[0].
     # Arrange
+    # Security has no group and no colour: the only post that needs a palette colour, so it
+    # gets the first one. Mock Mane works it Friday 14:00-15:00 (columns B-E).
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Security", block)] = 1
+    problem = Problem(volunteers=[Volunteer(name="Mock Mane", skills={"Security": 1},
+                                            available_blocks=ALL_DAYS)],
+                      posts=[Post(name="Tickets", colour="C9DAF8"), Post(name="Security")],
+                      demand=demand,
+                      settings=RULES)
+    schedule = Schedule(assignments=_works("Mock Mane", "Security", 32, 36))
 
     # Act
+    create_full_overview_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Full overview"]
+    result = _fill_colour(sheet.cell(row=FIRST_ROW, column=FIRST_BLOCK_COLUMN))
+    assert result == PALETTE[0]
 
 
 def test_volunteer_rows_are_45_points_high():
     """Every volunteer row is 45 points high, so four lines of text fit."""
-    # Idea: sheet.row_dimensions[FIRST_ROW].height == 45.
     # Arrange
+    # (The arranging happens in _one_shift_sheet: Tickets Friday 14:00-15:00.)
 
     # Act
+    sheet = _one_shift_sheet(32, 36)
 
     # Assert
-    pytest.skip("not written yet")
+    assert sheet.row_dimensions[FIRST_ROW].height == 45
