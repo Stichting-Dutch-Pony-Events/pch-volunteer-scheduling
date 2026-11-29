@@ -1672,6 +1672,11 @@ After the minimal viable scheduler:
       fill) used by `_write_box` (new parameter `colour`), `_fill(colour)` (no fill for "");
       row 2 = "Team" in B2 and each team (None for no team) in its colour from
       `team_colours`. 655 green. Next: 5e (cosmetics), after the real workbooks.
+      **Real workbooks done (2026-11-29, personal PC, Claude on request):** both have a Teams
+      tab after Volunteers (one row per team used on Volunteers; colour = the Posts group
+      colour with the same name, else empty), version 4 and the ReadMe line; backups
+      `..._before_teams_tab.xlsx` in their `old/` folders; other tabs checked identical; both
+      read with `read_problem` (details in DATA_NOTES.md). **Next: 5e, cosmetics.**
 - [ ] **Output: an "Assignments" tab (user, 2026-11-24; idea, not planned yet).** A flat
       table, one row per shift (a run of consecutive blocks at one post), sorted by
       nickname then time: Nickname, Day, From, To, Post, Hours, **Notes** (empty, for the
