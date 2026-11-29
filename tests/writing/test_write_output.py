@@ -3,7 +3,7 @@ from pathlib import Path
 import openpyxl
 import pytest
 
-from scheduler.model import Post, Problem, Schedule, Settings
+from scheduler.model import Post, Problem, Schedule, Settings, Volunteer
 from scheduler.reading.workbook import read_problem
 from scheduler.solving.solver import solve
 from scheduler.writing.output import write_output
@@ -85,14 +85,26 @@ def test_written_file_contains_the_schedule(tmp_path: Path):
 
 def test_team_tabs_come_after_the_full_overview(tmp_path: Path):
     """With teams, the team tabs follow the Full overview."""
-    # Idea: Mock Mane in team Ticketing works Tickets -> sheetnames == ["Schedule",
-    # "Individual schedules", "Full overview", "Team Ticketing"].
     # Arrange
+    # As _small_problem_and_schedule, but Mock Mane is a volunteer in team Ticketing.
+    _, schedule = _small_problem_and_schedule()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    volunteer = Volunteer(name="Mock Mane", skills={"Tickets": 1},
+                          available_blocks=set(range(32, 36)), team="Ticketing")
+    problem = Problem(volunteers=[volunteer], posts=[Post("Tickets")], demand=demand,
+                      settings=RULES, team_colours={"Ticketing": ""})
+    path = tmp_path / "output.xlsx"
+
+    expected = ["Schedule", "Individual schedules", "Full overview", "Team Ticketing"]
 
     # Act
+    write_output(problem, schedule, path)
 
     # Assert
-    pytest.skip("not written yet")
+    workbook = openpyxl.load_workbook(path)
+    assert workbook.sheetnames == expected
 
 
 def test_existing_file_is_overwritten(tmp_path: Path):
