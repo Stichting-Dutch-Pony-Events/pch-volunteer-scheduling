@@ -290,12 +290,12 @@ def place_shift_boxes(shifts: list[tuple[str, int, int]]) -> list[ShiftBox]:
     return shiftblocks
 
 
-def column_width(texts: list[str]) -> float:
-    """The width of a volunteer column that holds these texts.
+def column_width(texts: list[str], minimum: int, maximum: int, padding: int) -> float:
+    """The width of a column that holds these texts.
 
-    The length of the longest text plus COLUMN_PADDING, but never less than
-    MIN_COLUMN_WIDTH and never more than MAX_COLUMN_WIDTH. No texts at all gives the
-    minimum.
+    The length of the longest text plus padding, but never less than minimum and never
+    more than maximum. No texts at all gives the minimum. No defaults: each sheet passes
+    its own widths (this tab: MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, COLUMN_PADDING).
     """
     raise NotImplementedError
 

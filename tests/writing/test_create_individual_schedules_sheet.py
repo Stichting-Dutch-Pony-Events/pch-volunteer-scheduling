@@ -838,56 +838,118 @@ def test_volunteer_without_a_team_has_an_empty_team_cell():
     assert _fill_colour(sheet.cell(row=TEAM_ROW, column=FIRST_VOLUNTEER_COLUMN)) is None
 
 
-# Column widths. Read with sheet.column_dimensions["C"].width (columns by letter).
+# Column widths. Read with sheet.column_dimensions["C"].width (columns by letter: A = Day,
+# B = Time, C = the first volunteer in alphabetical order, D = the second). The widths of
+# this tab are 12 at least, 25 at most, the longest text + 2 in between.
 
 def test_day_and_time_columns_have_their_fixed_widths():
     """Column A (Day) is 10 wide and column B (Time) 7."""
     # Arrange
+    # Mock Mane works Tickets 14:00-15:00 (blocks 32-35); any schedule will do here.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer(name="Mock Mane", available_blocks=ALL_DAYS)],
+                       demand=demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Individual schedules"]
+    assert sheet.column_dimensions["A"].width == 10
+    assert sheet.column_dimensions["B"].width == 7
 
 
 def test_volunteer_column_fits_a_long_post_name():
     """A volunteer at a post with a long name gets a wider column than one at Tickets."""
     # Arrange
-    # Idea: two volunteers, one at Tickets, one at "Event setup - Panel" (19 + 2 = 21);
-    # posts passed to _problem, both boxes longer than one row (post and times separate).
+    # Both work 14:00-16:00 (blocks 32-39), so post and times are in separate cells.
+    # Mock Mane (column C) at "Event setup - Panel": 19 + 2 = 21.
+    # Testy Hooves (column D) at Tickets: the longest text is the nickname, 12 + 2 = 14.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 40):
+        demand[("Event setup - Panel", block)] = 1
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer(name="Mock Mane", available_blocks=ALL_DAYS),
+                                   _volunteer(name="Testy Hooves", available_blocks=ALL_DAYS)],
+                       demand=demand,
+                       posts=[Post(name="Tickets"), Post(name="Event setup - Panel")])
+    schedule = Schedule(assignments=(_works("Mock Mane", "Event setup - Panel", 32, 40)
+                                     | _works("Testy Hooves", "Tickets", 32, 40)))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Individual schedules"]
+    assert sheet.column_dimensions["C"].width == 21
+    assert sheet.column_dimensions["D"].width == 14
 
 
 def test_volunteer_column_fits_the_text_of_a_one_row_box():
     """A one-row box counts as one text: "Infobooth 14:00-14:30" (21) gives a width of 23."""
     # Arrange
+    # Mock Mane works Infobooth 14:00-14:30 (blocks 32-33): one row, post and times together.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 34):
+        demand[("Infobooth", block)] = 1
+    problem = _problem(volunteers=[_volunteer(name="Mock Mane", available_blocks=ALL_DAYS)],
+                       demand=demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Infobooth", 32, 34))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Individual schedules"]
+    assert sheet.column_dimensions["C"].width == 23
 
 
 def test_volunteer_column_fits_a_long_nickname():
     """A long nickname in row 1 widens the column ("Placeholder Pip": 15 + 2 = 17)."""
     # Arrange
+    # Placeholder Pip works Tickets 14:00-16:00 (blocks 32-39): "Tickets" and "14:00-16:00"
+    # are shorter than the nickname.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 40):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer(name="Placeholder Pip",
+                                              available_blocks=ALL_DAYS)],
+                       demand=demand)
+    schedule = Schedule(assignments=_works("Placeholder Pip", "Tickets", 32, 40))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Individual schedules"]
+    assert sheet.column_dimensions["C"].width == 17
 
 
 def test_volunteer_column_fits_a_long_team_name():
-    """A long team name in row 2 widens the column, like a long nickname."""
+    """A long team name in row 2 widens the column ("Event assistance": 16 + 2 = 18)."""
     # Arrange
-    # Idea: team "Event assistance" (16 + 2 = 18), a short nickname and a short shift.
+    # Mock Mane (9) works Tickets 14:00-16:00 (blocks 32-39); every text is shorter than
+    # the team name.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 40):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer(name="Mock Mane",
+                                              available_blocks=ALL_DAYS,
+                                              team="Event assistance")],
+                       demand=demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 40))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Individual schedules"]
+    assert sheet.column_dimensions["C"].width == 18

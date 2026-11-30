@@ -1657,6 +1657,14 @@ After the minimal viable scheduler:
             test_individual_schedules_helpers.py) and 5 (section "Column widths" of
             test_create_individual_schedules_sheet.py: Day/Time fixed, long post name,
             one-row box text, long nickname, long team name). 712 green, 9 skipped.
+            **Revised (user, 2026-11-30):** `column_width(texts, minimum, maximum, padding)`
+            with required parameters, no defaults, so other sheets can reuse it with their
+            own widths (move it to a shared module once a second sheet does). Tests pass
+            MIN_WIDTH/MAX_WIDTH/PADDING (12/25/2, top of the test file); 3 more tests each
+            change one value (`test_column_width_uses_the_given_padding/minimum/maximum`).
+            Invalid widths (user): a negative minimum, maximum or padding, or a maximum
+            below the minimum = ValueError; padding above the maximum is fine (simply gives
+            the maximum).
       **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
       `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
       in the parse_colour tests (step 5a).
