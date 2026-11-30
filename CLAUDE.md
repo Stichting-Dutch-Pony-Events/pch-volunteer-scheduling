@@ -96,6 +96,53 @@ likes to write tests (and often code) themselves; Claude reviews and explains.
    the times per step to `ReferenceDocuments/RUN_TIMES.md` (not in git; user, 2026-11-12).
    `ReferenceDocuments/time_runs.py` does several runs and averages each step.
 
+## Autonomous experiment (user, 2026-11-29; temporary, overrides "How we work" while on)
+
+The user is testing whether Claude can work fully on its own. **Only on branch
+`feature/UKPC_style_individual_schedules`** (made by the user); step 5e of the individual
+schedules (cosmetics) is paused meanwhile. **Status (2026-11-30): done, report written**
+(`autonomous_experiment/REPORT.md`, decisions D1-D17 in `DECISIONS.md`). The normal
+agreements apply again; the user reviews the branch. Result: `writing/full_overview_sheet.py`
+(the Full overview tab and one "Team <team>" tab per team, both written by
+`write_output`), 712 green.
+- **Task:** an output tab that looks like the "Full Overview" sheet of
+  `ReferenceDocuments/UKPC26/UKPC 2026 Staff Shift Schedules.xlsx` (read the other tabs
+  of that file too). Details and scope: see the answers the user gives, recorded below.
+- **Way of working:** the same TDD steps as usual, but Claude does them all and commits
+  each one: think about the step, suggest tests, write test stubs (commit), fill in the
+  tests (commit, red), implement (commit, green), tidy up; repeat until the result is good.
+  Code in `scheduler/` and `tests/` is written by Claude during the experiment.
+- **Decision log:** every point where Claude would have asked the user or proposed a
+  direction is written down (the decision point, the options, Claude's recommendation)
+  and Claude then carries on as if the user chose that recommendation. Insights and
+  lessons learned go in the same document.
+- **Real data:** Claude may run the scheduler on the PCH and UKPC data without asking
+  each time (still `--debug-time` and RUN_TIMES.md afterwards), and may change the input
+  workbooks, always with a backup first and a written note of exactly what changed (in
+  DATA_NOTES.md). Privacy rules stay as they are: nothing real in git.
+- **Git:** Claude may commit (one-line messages, no prefix; the hook adds it) on this
+  branch only. **Not allowed:** push (keep everything local), merge, switch branches,
+  delete commits. Amend: avoid; only when really needed.
+- **At the end:** a short report in markdown (what happened, problems, key decisions,
+  recommendations). Then the normal agreements apply again and the user and Claude carry
+  on together.
+- **The user's answers (2026-11-29):**
+  1. A **new, separate tab** in a new module `writing/full_overview_sheet.py`; the
+     existing Individual schedules tab stays. Later (not now) the command line may choose
+     one or the other.
+  2. Scope: the Full Overview grid; the team tabs as a bonus. **No milestones / events.**
+  3. Our structure, readability, colours and data; for anything we don't have, use
+     UKPC's styling for now, and write down each such choice so it can be changed later.
+  4. The user dislikes merged cells: avoid them if possible, but Claude decides.
+  5. Log, insights and report go in a folder **`autonomous_experiment/`** (in git), with
+     nothing about real data in it; real-data notes go in
+     `ReferenceDocuments/DATA_NOTES_EXPERIMENT.md` (not in git).
+  6. Code outside `writing/` may be changed if needed (the user reviews via git).
+  7. Seeing the result: no LibreOffice, but **Excel via PowerShell COM** works: open the
+     output, `UsedRange.CopyPicture(1, 2)`, paste into a `ChartObjects().Add(...)` chart,
+     `Chart.Export("x.png")`, then read the PNG (tried 2026-11-29 on the test workbook
+     output; a PDF export works too, but PDFs can't be read without poppler).
+
 ## Privacy (important)
 
 **Currently handling privacy data (user, 2026-11-08): the UKPC26 conversion.** Be extra
@@ -201,7 +248,8 @@ scheduler/solving/    solver.py (solve, make_cp_sat_solver, run_cp_sat, raise_if
                       create_variables, lookup helpers), hard_rules.py (add_<name>_rule)
 scheduler/writing/    output.py (write_output), schedule_sheet.py (the Schedule tab and
                       its helpers), individual_schedules_sheet.py (the Individual
-                      schedules tab and its helpers)
+                      schedules tab and its helpers), full_overview_sheet.py (the Full
+                      overview tab and the team tabs, from the autonomous experiment)
 tests/                test_debug.py; data/test_input.xlsx (made-up workbook)
 tests/model/          test_model.py, test_time_blocks.py (tests of model.py)
 tests/reading/        test_celltext.py, test_availability.py, test_find_columns.py,
@@ -217,7 +265,9 @@ tests/solving/        test_checks.py, test_warnings.py, test_solver_time_limit.p
 tests/writing/        test_assign_slots.py, test_write_helpers.py,
                       test_create_schedule_sheet.py, test_write_output.py,
                       test_individual_schedules_helpers.py,
-                      test_create_individual_schedules_sheet.py (tests of writing the
+                      test_create_individual_schedules_sheet.py,
+                      test_full_overview_helpers.py, test_create_full_overview_sheet.py,
+                      test_create_team_overview_sheets.py (tests of writing the
                       output workbook)
 tests/command_line/   test_main.py (tests of the command line)
 templates/            VolunteerInput_template.xlsx: empty input workbook (all tabs and

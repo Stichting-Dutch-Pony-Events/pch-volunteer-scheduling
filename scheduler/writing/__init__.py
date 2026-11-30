@@ -5,4 +5,6 @@
     individual_schedules_sheet.py
                         the tab "Individual schedules": create_individual_schedules_sheet()
                         and its helpers
+    full_overview_sheet.py
+                        the tab "Full overview": create_full_overview_sheet() and its helpers
 """
