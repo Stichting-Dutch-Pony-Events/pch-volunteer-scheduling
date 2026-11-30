@@ -134,7 +134,8 @@ agreements apply again; the user reviews the branch. Result: `writing/full_overv
   3. Our structure, readability, colours and data; for anything we don't have, use
      UKPC's styling for now, and write down each such choice so it can be changed later.
   4. The user dislikes merged cells: avoid them if possible, but Claude decides.
-  5. Log, insights and report go in a folder **`autonomous_experiment/`** (in git), with
+  5. Log, insights and report go in a folder **`autonomous_experiment/`** (in git during
+     the experiment; in .gitignore since 2026-11-30, user), with
      nothing about real data in it; real-data notes go in
      `ReferenceDocuments/DATA_NOTES_EXPERIMENT.md` (not in git).
   6. Code outside `writing/` may be changed if needed (the user reviews via git).

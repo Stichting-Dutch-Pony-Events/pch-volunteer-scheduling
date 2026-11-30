@@ -36,3 +36,5 @@ desktop.ini
 
 # --- Other Local Stuff ----------------------------------------
 LOCAL*
+# The report and decision log of the autonomous experiment (2026-11-29/30)
+autonomous_experiment/
