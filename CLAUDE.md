@@ -1645,6 +1645,18 @@ After the minimal viable scheduler:
             colour.
          e. Cosmetics: column widths (`_fit_column_width`), header style (bold, rotation?),
             maybe post colours in the Schedule tab's header.
+            **Order agreed (2026-11-30), each its own TDD step:** 1. column widths, 2. wrap
+            and centre the box text, 3. header bold (no rotation), 4. the same colours as
+            the Full overview (palette for posts/teams without a colour; move
+            `post_colours`/`team_colours` to a shared module, e.g. `writing/colours.py`),
+            5. maybe later post colours in the Schedule tab's header.
+            **Step 1 stubs written by Claude (2026-11-30):** constants DAY_COLUMN_WIDTH 10,
+            TIME_COLUMN_WIDTH 7, MIN_COLUMN_WIDTH 12, MAX_COLUMN_WIDTH 25, COLUMN_PADDING 2;
+            `column_width(texts) -> float` (NotImplementedError; longest text + padding,
+            within min/max); 4 test stubs (section "column_width" of
+            test_individual_schedules_helpers.py) and 5 (section "Column widths" of
+            test_create_individual_schedules_sheet.py: Day/Time fixed, long post name,
+            one-row box text, long nickname, long team name). 712 green, 9 skipped.
       **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
       `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
       in the parse_colour tests (step 5a).

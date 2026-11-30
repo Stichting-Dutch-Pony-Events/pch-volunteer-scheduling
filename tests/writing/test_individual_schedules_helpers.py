@@ -1,8 +1,9 @@
 import pytest
 
 from scheduler.model import Post, Problem, Settings, Volunteer, all_blocks
-from scheduler.writing.individual_schedules_sheet import (ShiftBox, free_cell_is_white,
-                                                          half_hour_rows, place_shift_boxes)
+from scheduler.writing.individual_schedules_sheet import (ShiftBox, column_width,
+                                                          free_cell_is_white, half_hour_rows,
+                                                          place_shift_boxes)
 
 
 # Passed explicitly instead of relying on the defaults in model.py. Friday = blocks 0-95,
@@ -574,3 +575,48 @@ def test_one_row_box_can_push_the_next_box_down():
 
     # Assert
     assert placed_boxes == expected
+
+
+# column_width: the width of a volunteer column from the texts in it. MIN_COLUMN_WIDTH = 12,
+# MAX_COLUMN_WIDTH = 25, COLUMN_PADDING = 2 (concrete numbers in the tests, not the constants).
+
+def test_column_is_as_wide_as_its_longest_text_plus_padding():
+    """The longest text "Event setup - Panel" (19 characters) gives a width of 21."""
+    # Arrange
+    # Idea: texts ["Mock Mane", "Event setup - Panel", "08:00-10:00"].
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_column_is_never_narrower_than_the_minimum():
+    """Only a short text ("Pip") still gives the minimum width of 12."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_column_is_never_wider_than_the_maximum():
+    """A text of 40 characters gives the maximum width of 25."""
+    # Arrange
+    # Idea: a made-up post name such as "Event setup - Workshop room and balcony" (39).
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_column_without_any_text_gets_the_minimum():
+    """No texts at all (an empty list) give the minimum width of 12."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")

@@ -21,6 +21,13 @@ from scheduler.writing.schedule_sheet import rows_to_show
 FIRST_ROW = 3
 FIRST_VOLUNTEER_COLUMN = 3
 
+# Column widths, in Excel's unit (about one character of the default font).
+DAY_COLUMN_WIDTH = 10
+TIME_COLUMN_WIDTH = 7
+MIN_COLUMN_WIDTH = 12   # "08:00-10:00" always fits
+MAX_COLUMN_WIDTH = 25   # a longer text wraps instead (step 2 of the cosmetics)
+COLUMN_PADDING = 2      # a little room on both sides of the longest text
+
 # The fill of a free cell when the volunteer can't work then (not available, or the
 # convention is not going on). A white cell has no fill at all.
 GREY = "D9D9D9"
@@ -281,6 +288,16 @@ def place_shift_boxes(shifts: list[tuple[str, int, int]]) -> list[ShiftBox]:
         previous_last_row = last_row
 
     return shiftblocks
+
+
+def column_width(texts: list[str]) -> float:
+    """The width of a volunteer column that holds these texts.
+
+    The length of the longest text plus COLUMN_PADDING, but never less than
+    MIN_COLUMN_WIDTH and never more than MAX_COLUMN_WIDTH. No texts at all gives the
+    minimum.
+    """
+    raise NotImplementedError
 
 
 def _write_box(sheet: Worksheet, column: int, box: ShiftBox, sheet_row_of: dict[int, int],

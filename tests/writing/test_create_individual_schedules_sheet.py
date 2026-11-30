@@ -836,3 +836,58 @@ def test_volunteer_without_a_team_has_an_empty_team_cell():
     sheet = workbook["Individual schedules"]
     assert sheet.cell(row=TEAM_ROW, column=FIRST_VOLUNTEER_COLUMN).value is None
     assert _fill_colour(sheet.cell(row=TEAM_ROW, column=FIRST_VOLUNTEER_COLUMN)) is None
+
+
+# Column widths. Read with sheet.column_dimensions["C"].width (columns by letter).
+
+def test_day_and_time_columns_have_their_fixed_widths():
+    """Column A (Day) is 10 wide and column B (Time) 7."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_volunteer_column_fits_a_long_post_name():
+    """A volunteer at a post with a long name gets a wider column than one at Tickets."""
+    # Arrange
+    # Idea: two volunteers, one at Tickets, one at "Event setup - Panel" (19 + 2 = 21);
+    # posts passed to _problem, both boxes longer than one row (post and times separate).
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_volunteer_column_fits_the_text_of_a_one_row_box():
+    """A one-row box counts as one text: "Infobooth 14:00-14:30" (21) gives a width of 23."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_volunteer_column_fits_a_long_nickname():
+    """A long nickname in row 1 widens the column ("Placeholder Pip": 15 + 2 = 17)."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_volunteer_column_fits_a_long_team_name():
+    """A long team name in row 2 widens the column, like a long nickname."""
+    # Arrange
+    # Idea: team "Event assistance" (16 + 2 = 18), a short nickname and a short shift.
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
