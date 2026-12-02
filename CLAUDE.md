@@ -1689,7 +1689,12 @@ After the minimal viable scheduler:
             changes; drop `wrap_text`, Excel ignores shrink to fit while wrapping).
             **Soft maximum: considered and dropped (user, 2026-12-02):** a column that
             grows past the maximum by a part of the rest; not needed, anyone can widen a
-            column by hand if a shrunk name gets too small.
+            column by hand if a shrunk name gets too small. **Step 2 done (2026-12-02).**
+            **Step 3, header (agreed 2026-12-02):** row 1 (Day, Time, nicknames) bold; row 2
+            (Team, team names) not bold; nicknames and team names centred (Day/Time/Team stay
+            left); a thin line under row 2. 5 test stubs in section "Header" of
+            test_create_individual_schedules_sheet.py (bold row 1, row 2 not bold, centred,
+            line under row 2, row 3 not bold).
       **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
       `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
       in the parse_colour tests (step 5a).

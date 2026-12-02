@@ -1050,3 +1050,98 @@ def test_free_cell_keeps_the_default_alignment():
     alignment = sheet.cell(row=FIRST_ROW, column=FIRST_VOLUNTEER_COLUMN).alignment
     assert alignment.horizontal is None
     assert not alignment.shrink_to_fit
+
+
+# Header: row 1 (Day, Time, the nicknames) bold; row 2 (Team, the team names) not bold;
+# nicknames and team names centred; a thin line under row 2. Read with cell.font.b,
+# cell.alignment.horizontal and _border_sides(cell).
+
+def _header_test_input() -> tuple[openpyxl.Workbook, Problem, Schedule]:
+    """The input of every header test: an empty workbook, a problem and a schedule.
+
+    Mock Mane (team Ticketing) works Tickets 14:00-15:00 (blocks 32-35), so the tab has a
+    nickname in C1, a team in C2 and rows from FIRST_ROW (the margin row, 13:30) on.
+    """
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS, team="Ticketing")],
+                       demand=demand,
+                       team_colours={"Ticketing": "C9DAF8"})
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
+    return workbook, problem, schedule
+
+
+def test_day_time_and_nicknames_in_the_header_are_bold():
+    """A1 (Day), B1 (Time) and C1 (the first nickname) are bold."""
+    # Arrange
+    workbook, problem, schedule = _header_test_input()
+
+    # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Individual schedules"]
+    assert sheet["A1"].font.b is True
+    assert sheet["B1"].font.b is True
+    assert sheet["C1"].font.b is True
+
+
+def test_team_row_is_not_bold():
+    """B2 ("Team") and C2 (the first volunteer's team) are not bold."""
+    # Arrange
+    workbook, problem, schedule = _header_test_input()
+
+    # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
+
+    # Assert
+    # Not bold is font.b False or None (openpyxl's default), so "not" instead of "is False".
+    sheet = workbook["Individual schedules"]
+    assert not sheet["B2"].font.b
+    assert not sheet["C2"].font.b
+
+
+def test_nicknames_and_team_names_are_centred():
+    """C1 (the nickname) and C2 (their team) are centred."""
+    # Arrange
+    workbook, problem, schedule = _header_test_input()
+
+    # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Individual schedules"]
+    assert sheet["C1"].alignment.horizontal == "center"
+    assert sheet["C2"].alignment.horizontal == "center"
+
+
+def test_team_row_has_a_line_below_it():
+    """B2 and C2 have a border at the bottom, separating the header from the schedule."""
+    # Arrange
+    workbook, problem, schedule = _header_test_input()
+
+    # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Individual schedules"]
+    assert "bottom" in _border_sides(sheet["B2"])
+    assert "bottom" in _border_sides(sheet["C2"])
+
+
+def test_day_and_time_below_the_header_are_not_bold():
+    """A3 and B3 (the first day and time) are not bold: bold stops at the header."""
+    # Arrange
+    workbook, problem, schedule = _header_test_input()
+
+    # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
+
+    # Assert
+    # Row 3 is the margin row (Friday 13:30); it shows a day and time like every other row.
+    sheet = workbook["Individual schedules"]
+    assert sheet["A3"].value == "Friday"
+    assert not sheet["A3"].font.b
+    assert not sheet["B3"].font.b
