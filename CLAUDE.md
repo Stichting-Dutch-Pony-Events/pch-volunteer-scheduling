@@ -1712,7 +1712,19 @@ After the minimal viable scheduler:
             `make_assignments` (plain `volunteer` / `problem` would clash with local
             variables), `_bold_parts` / `_border_sides` / `_fill_colour` without `_`.
             Imported as `from tests.writing.individual_schedules_test_tools import ...`
-            (after the scheduler imports). Same 42 tests, 738 green.
+            (after the scheduler imports). Same 42 tests, 738 green. Then (user's idea) the
+            team colours moved into `_style_header(sheet, problem, volunteer_column_of)`, so
+            all header styling is in one place (pure refactor, 738 green).
+            **Continue here next session (status end of 2026-12-02):** 5e steps 1-3 done.
+            Next: **step 4**, the same colours as the Full overview (move `post_colours` /
+            `team_colours` from full_overview_sheet.py to a shared module, e.g.
+            `writing/colours.py`; posts/teams without a colour get palette colours on this
+            tab too; tests first), ending with a PCH (and maybe UKPC) render, with the
+            user's permission. Step 5 (post colours in the Schedule tab's header): Claude
+            suggests dropping it, user to decide. Small open points: optional guard test
+            "Day/Time/Team stay left-aligned"; PCH post group "General" (E6E6E6) is close
+            to the grey D9D9D9 (input colour or a darker grey). After 5e: README Status,
+            PR of `feature/individual_schedules` into `develop`.
       **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
       `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
       in the parse_colour tests (step 5a).
