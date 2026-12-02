@@ -26,7 +26,7 @@ FIRST_VOLUNTEER_COLUMN = 3
 DAY_COLUMN_WIDTH = 10
 TIME_COLUMN_WIDTH = 7
 MIN_COLUMN_WIDTH = 12   # "08:00-10:00" always fits
-MAX_COLUMN_WIDTH = 25   # a longer text wraps instead (step 2 of the cosmetics)
+MAX_COLUMN_WIDTH = 25   # a longer text shrinks to fit instead (BOX_ALIGNMENT)
 COLUMN_PADDING = 2      # a little room on both sides of the longest text
 
 # The fill of a free cell when the volunteer can't work then (not available, or the
@@ -45,9 +45,9 @@ BORDER_MIDDLE = Border(left=LINE, right=LINE)
 BORDER_BOTTOM = Border(left=LINE, right=LINE, bottom=LINE)
 BORDER_FULL = Border(top=LINE, left=LINE, right=LINE, bottom=LINE)
 
-# The text of a box: centred both ways and wrapped (a second line is cut off for now: the
-# rows keep their height).
-BOX_ALIGNMENT = Alignment(horizontal="center", vertical="center", wrap_text=True)
+# The text of a box: centred both ways and shrunk to fit (a text too long for the column
+# gets smaller, so the rows keep their height; wrapping made Excel grow those rows).
+BOX_ALIGNMENT = Alignment(horizontal="center", vertical="center", shrink_to_fit=True)
 
 
 @dataclass(frozen=True)
@@ -405,7 +405,7 @@ def _box_cell(sheet: Worksheet, row: int, column: int, richtext: CellRichText | 
               border: Border | None = None,
               colour: str = "") -> None:
     """Formats a cell of a box with a text, border, fill and the box alignment (centred,
-    wrapped)."""
+    shrunk to fit)."""
     # 1. add the text
     if richtext is not None:
         sheet.cell(row=row, column=column).value = richtext

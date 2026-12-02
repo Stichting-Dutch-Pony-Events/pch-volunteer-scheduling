@@ -1683,6 +1683,13 @@ After the minimal viable scheduler:
             `NO_BREAK_SPACE = " "` between post and times; the two tests that compare a
             one-row text now expect ` `. Checked in a second PCH render. Note: write
             `" "` as an escape in the source (an invisible real one slipped in once).
+            **Back to shrink to fit (user, 2026-12-02):** wrapping made Excel grow rows
+            (uneven half hours); a copy of the PCH output with shrink to fit rendered evenly.
+            The alignment tests expect `shrink_to_fit` again (3 red until BOX_ALIGNMENT
+            changes; drop `wrap_text`, Excel ignores shrink to fit while wrapping).
+            **Soft maximum: considered and dropped (user, 2026-12-02):** a column that
+            grows past the maximum by a part of the rest; not needed, anyone can widen a
+            column by hand if a shrunk name gets too small.
       **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
       `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
       in the parse_colour tests (step 5a).
