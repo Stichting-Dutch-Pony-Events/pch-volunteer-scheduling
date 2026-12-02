@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from openpyxl import Workbook
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
-from openpyxl.styles import Border, PatternFill, Side
+from openpyxl.styles import Alignment, Border, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -40,6 +40,10 @@ BORDER_TOP = Border(top=LINE, left=LINE, right=LINE)
 BORDER_MIDDLE = Border(left=LINE, right=LINE)
 BORDER_BOTTOM = Border(left=LINE, right=LINE, bottom=LINE)
 BORDER_FULL = Border(top=LINE, left=LINE, right=LINE, bottom=LINE)
+
+# The text of a box: centred both ways and wrapped (a second line is cut off for now: the
+# rows keep their height).
+BOX_ALIGNMENT = Alignment(horizontal="center", vertical="center", wrap_text=True)
 
 
 @dataclass(frozen=True)
@@ -396,7 +400,8 @@ def _write_box(sheet: Worksheet, column: int, box: ShiftBox, sheet_row_of: dict[
 def _box_cell(sheet: Worksheet, row: int, column: int, richtext: CellRichText | None = None,
               border: Border | None = None,
               colour: str = "") -> None:
-    """Formats a cell with a text, border and fill"""
+    """Formats a cell of a box with a text, border, fill and the box alignment (centred,
+    wrapped)."""
     # 1. add the text
     if richtext is not None:
         sheet.cell(row=row, column=column).value = richtext
@@ -407,6 +412,9 @@ def _box_cell(sheet: Worksheet, row: int, column: int, richtext: CellRichText | 
 
     # 3. add the colour
     sheet.cell(row=row, column=column).fill = _fill(colour)
+
+    # 4. add the box alignment
+    sheet.cell(row=row, column=column).alignment = BOX_ALIGNMENT
 
 
 def _fill(colour: str) -> PatternFill:
