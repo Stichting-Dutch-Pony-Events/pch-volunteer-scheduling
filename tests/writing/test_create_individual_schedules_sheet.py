@@ -955,49 +955,97 @@ def test_volunteer_column_fits_a_long_team_name():
     assert sheet.column_dimensions["C"].width == 18
 
 
-# Text alignment: the text of a box is centred and shrunk to fit (Excel makes a text that
-# is too long for the column smaller instead of cutting it off; no wrapping, so the rows
-# keep their height). Read with cell.alignment.horizontal / .vertical / .shrink_to_fit.
+# Text alignment: the text of a box is centred and wrapped (a text too long for the column
+# goes on to a second line; the rows keep their height, so for now that line is cut off,
+# user's choice). Read with cell.alignment.horizontal / .vertical / .wrap_text.
+# In each test FIRST_ROW is the margin row (13:30), so a box from 14:00 starts one row
+# below it.
 
-def test_post_name_in_the_top_cell_is_centred_and_shrunk_to_fit():
-    """The top cell of a box (the post) is centred both ways and shrinks to fit."""
+def test_post_name_in_the_top_cell_is_centred_and_wrapped():
+    """The top cell of a box (the post) is centred both ways and wrapped."""
     # Arrange
-    # Idea: Mock Mane at Tickets 14:00-16:00 (blocks 32-39): a box of four rows; top cell
-    # in sheet row FIRST_ROW + the index of row 32 among the rows (watch the margin row).
+    # Mock Mane at Tickets 14:00-16:00 (blocks 32-39): a box of four rows, 14:00 to 15:30.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 40):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)], demand=demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 40))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    # The top cell is the 14:00 row, one below the margin row.
+    sheet = workbook["Individual schedules"]
+    alignment = sheet.cell(row=FIRST_ROW + 1, column=FIRST_VOLUNTEER_COLUMN).alignment
+    assert alignment.horizontal == "center"
+    assert alignment.vertical == "center"
+    assert alignment.wrap_text is True
 
 
-def test_times_in_the_bottom_cell_are_centred_and_shrunk_to_fit():
-    """The bottom cell of a box (the times) is centred both ways and shrinks to fit."""
+def test_times_in_the_bottom_cell_are_centred_and_wrapped():
+    """The bottom cell of a box (the times) is centred both ways and wrapped."""
     # Arrange
+    # Mock Mane at Tickets 14:00-16:00 (blocks 32-39): a box of four rows, 14:00 to 15:30.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 40):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)], demand=demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 40))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    # The bottom cell is the 15:30 row, four below the margin row.
+    sheet = workbook["Individual schedules"]
+    alignment = sheet.cell(row=FIRST_ROW + 4, column=FIRST_VOLUNTEER_COLUMN).alignment
+    assert alignment.horizontal == "center"
+    assert alignment.vertical == "center"
+    assert alignment.wrap_text is True
 
 
-def test_text_of_a_one_row_box_is_centred_and_shrunk_to_fit():
-    """The only cell of a one-row box (post and times) is centred and shrinks to fit."""
+def test_text_of_a_one_row_box_is_centred_and_wrapped():
+    """The only cell of a one-row box (post and times) is centred and wrapped."""
     # Arrange
-    # Idea: Mock Mane at Infobooth 14:00-14:30 (blocks 32-33).
+    # Mock Mane at Infobooth 14:00-14:30 (blocks 32-33): one row.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 34):
+        demand[("Infobooth", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)], demand=demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Infobooth", 32, 34))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    sheet = workbook["Individual schedules"]
+    alignment = sheet.cell(row=FIRST_ROW + 1, column=FIRST_VOLUNTEER_COLUMN).alignment
+    assert alignment.horizontal == "center"
+    assert alignment.vertical == "center"
+    assert alignment.wrap_text is True
 
 
 def test_free_cell_keeps_the_default_alignment():
-    """A free cell gets no alignment of its own (horizontal None, no shrink to fit)."""
+    """A free cell gets no alignment of its own (horizontal None, no wrapping)."""
     # Arrange
-    # Idea: the same box as above; check a free cell in the margin row before it.
+    # Mock Mane at Tickets 14:00-16:00 (blocks 32-39); the margin row (13:30) is free.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 40):
+        demand[("Tickets", block)] = 1
+    problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)], demand=demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 40))
 
     # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    pytest.skip("not written yet")
+    # openpyxl's default: horizontal None and wrap_text None or False (not True).
+    sheet = workbook["Individual schedules"]
+    alignment = sheet.cell(row=FIRST_ROW, column=FIRST_VOLUNTEER_COLUMN).alignment
+    assert alignment.horizontal is None
+    assert not alignment.wrap_text
