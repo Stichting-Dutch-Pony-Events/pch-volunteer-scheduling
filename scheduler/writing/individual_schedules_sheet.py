@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from openpyxl import Workbook
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
-from openpyxl.styles import Alignment, Border, PatternFill, Side
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -49,6 +49,11 @@ BORDER_FULL = Border(top=LINE, left=LINE, right=LINE, bottom=LINE)
 # gets smaller, so the rows keep their height; wrapping made Excel grow those rows).
 BOX_ALIGNMENT = Alignment(horizontal="center", vertical="center", shrink_to_fit=True)
 
+# The header: row 1 (Day, Time, the nicknames) bold; the nicknames and teams centred above
+# their column (Day, Time and Team stay left, like the times below them).
+HEADER_FONT = Font(bold=True)
+HEADER_ALIGNMENT = Alignment(horizontal="center")
+
 
 @dataclass(frozen=True)
 class ShiftBox:
@@ -74,7 +79,8 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
     Columns A and B hold the day and time of every half-hour row (half_hour_rows, with a
     margin of one row: half an hour, like the Schedule tab), then
     one column per volunteer in alphabetical order; row 1 the nicknames, row 2 their
-    team in the team's colour ("Team" in B2). Each shift is a box of cells with an outside
+    team in the team's colour ("Team" in B2); row 1 bold, nicknames and teams centred, a
+    line under row 2. Each shift is a box of cells with an outside
     border, filled with its post's colour: the post in the top cell, the times in the
     bottom cell. A free cell is white when the volunteer
     could work then (free_cell_is_white), grey otherwise. Day and Time have fixed widths;
@@ -121,6 +127,9 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
 
     sheet.append(headers)
     sheet.append(team_headers)
+
+    # 4a. Header style: row 1 bold, nicknames and teams centred, a line under row 2.
+    _style_header(sheet, volunteer_column_of)
 
     # The team cells in the team's colour (a team without a colour: no fill, white).
     for volunteer in problem.volunteers:
@@ -337,6 +346,26 @@ def column_width(texts: list[str], minimum: int, maximum: int, padding: int) -> 
     longest = max((len(text) for text in texts), default=0)
 
     return min(max(longest + padding, minimum), maximum)
+
+
+def _style_header(sheet: Worksheet, volunteer_column_of: dict[str, int]) -> None:
+    """Style the two header rows: row 1 bold, nicknames and teams centred, a line under row 2.
+
+    volunteer_column_of gives each volunteer's column number. The line runs under all of
+    row 2 (from column A on), so it separates the header from the schedule in one piece.
+    """
+    # Row 1 bold: sheet[1] is every cell of row 1, so Day, Time and all nicknames.
+    for cell in sheet[1]:
+        cell.font = HEADER_FONT
+
+    # Only the volunteer columns are centred; Day, Time and Team keep the default (left).
+    for column in volunteer_column_of.values():
+        sheet.cell(row=1, column=column).alignment = HEADER_ALIGNMENT
+        sheet.cell(row=2, column=column).alignment = HEADER_ALIGNMENT
+
+    # A line under row 2.
+    for cell in sheet[2]:
+        cell.border = Border(bottom=LINE)
 
 
 def _write_box(sheet: Worksheet, column: int, box: ShiftBox, sheet_row_of: dict[int, int],
