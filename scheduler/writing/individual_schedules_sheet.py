@@ -10,7 +10,8 @@ from dataclasses import dataclass
 from openpyxl import Workbook
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
-from openpyxl.styles import Border, Side, PatternFill
+from openpyxl.styles import Border, PatternFill, Side
+from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.debug import debug_print
@@ -68,7 +69,8 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
     team in the team's colour ("Team" in B2). Each shift is a box of cells with an outside
     border, filled with its post's colour: the post in the top cell, the times in the
     bottom cell. A free cell is white when the volunteer
-    could work then (free_cell_is_white), grey otherwise.
+    could work then (free_cell_is_white), grey otherwise. Day and Time have fixed widths;
+    each volunteer column fits its longest text (column_width).
     """
     debug_print("create_individual_schedules_sheet: creating tab Individual schedules")
 
@@ -156,6 +158,23 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
 
     # 8. Freeze panes at "C3".
     sheet.freeze_panes = "C3"
+
+    # 9. Add column widths
+    sheet.column_dimensions["A"].width = DAY_COLUMN_WIDTH
+    sheet.column_dimensions["B"].width = TIME_COLUMN_WIDTH
+    for volunteer in problem.volunteers:
+        column = volunteer_column_of[volunteer.name]
+
+        texts = []
+        for row in range(1, sheet.max_row + 1):
+            text = sheet.cell(row=row, column=column).value
+            if text is not None:
+                texts.append(str(text))
+
+        width = column_width(texts, MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, COLUMN_PADDING)
+
+        letter = get_column_letter(column)
+        sheet.column_dimensions[letter].width = width
 
 
 def half_hour_rows(problem: Problem, margin_rows: int = 0) -> list[int]:
@@ -297,7 +316,19 @@ def column_width(texts: list[str], minimum: int, maximum: int, padding: int) -> 
     more than maximum. No texts at all gives the minimum. No defaults: each sheet passes
     its own widths (this tab: MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, COLUMN_PADDING).
     """
-    raise NotImplementedError
+    if minimum < 0:
+        raise ValueError(f"minimum ({minimum}) may not be negative.")
+    if maximum < 0:
+        raise ValueError(f"maximum ({minimum}) may not be negative.")
+    if padding < 0:
+        raise ValueError(f"padding ({minimum}) may not be negative.")
+
+    if maximum < minimum:
+        raise ValueError(f"maximum ({maximum}) is smaller than minimum ({minimum})")
+
+    longest = max((len(text) for text in texts), default=0)
+
+    return min(max(longest + padding, minimum), maximum)
 
 
 def _write_box(sheet: Worksheet, column: int, box: ShiftBox, sheet_row_of: dict[int, int],
