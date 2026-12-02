@@ -128,14 +128,9 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
     sheet.append(headers)
     sheet.append(team_headers)
 
-    # 4a. Header style: row 1 bold, nicknames and teams centred, a line under row 2.
-    _style_header(sheet, volunteer_column_of)
-
-    # The team cells in the team's colour (a team without a colour: no fill, white).
-    for volunteer in problem.volunteers:
-        if volunteer.team != "":
-            team_colour = problem.team_colours.get(volunteer.team, "")
-            sheet.cell(row=2, column=volunteer_column_of[volunteer.name]).fill = _fill(team_colour)
+    # 4a. Header style: row 1 bold, nicknames and teams centred, teams in their colour,
+    #     a line under row 2.
+    _style_header(sheet, problem, volunteer_column_of)
 
     # 5. Day and time on every row from row 3 (day_and_time_of).
     sheet_row_of = {}
@@ -348,8 +343,10 @@ def column_width(texts: list[str], minimum: int, maximum: int, padding: int) -> 
     return min(max(longest + padding, minimum), maximum)
 
 
-def _style_header(sheet: Worksheet, volunteer_column_of: dict[str, int]) -> None:
-    """Style the two header rows: row 1 bold, nicknames and teams centred, a line under row 2.
+def _style_header(sheet: Worksheet, problem: Problem,
+                  volunteer_column_of: dict[str, int]) -> None:
+    """Style the two header rows: row 1 bold, nicknames and teams centred, each team cell
+    in its team's colour, a line under row 2.
 
     volunteer_column_of gives each volunteer's column number. The line runs under all of
     row 2 (from column A on), so it separates the header from the schedule in one piece.
@@ -362,6 +359,12 @@ def _style_header(sheet: Worksheet, volunteer_column_of: dict[str, int]) -> None
     for column in volunteer_column_of.values():
         sheet.cell(row=1, column=column).alignment = HEADER_ALIGNMENT
         sheet.cell(row=2, column=column).alignment = HEADER_ALIGNMENT
+
+    # The team cells in the team's colour (a team without a colour: no fill, white).
+    for volunteer in problem.volunteers:
+        if volunteer.team != "":
+            team_colour = problem.team_colours.get(volunteer.team, "")
+            sheet.cell(row=2, column=volunteer_column_of[volunteer.name]).fill = _fill(team_colour)
 
     # A line under row 2.
     for cell in sheet[2]:
