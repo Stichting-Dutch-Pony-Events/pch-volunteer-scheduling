@@ -1664,7 +1664,14 @@ After the minimal viable scheduler:
             change one value (`test_column_width_uses_the_given_padding/minimum/maximum`).
             Invalid widths (user): a negative minimum, maximum or padding, or a maximum
             below the minimum = ValueError; padding above the maximum is fine (simply gives
-            the maximum).
+            the maximum). **Step 1 done (2026-12-02, user), 729 green.**
+            **Step 2 (user, 2026-12-02): shrink to fit, not wrap.** Every box cell with text
+            (top, bottom, one-row) gets `horizontal="center"`, `vertical="center"`,
+            `shrink_to_fit=True`; rows keep their height (openpyxl sets no heights and Excel
+            does not grow wrapped rows on opening). Watch long one-row texts (tiny font);
+            render PCH/UKPC afterwards. 4 test stubs in section "Text alignment" of
+            test_create_individual_schedules_sheet.py (top, bottom, one-row, a free cell keeps
+            the default).
       **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
       `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
       in the parse_colour tests (step 5a).

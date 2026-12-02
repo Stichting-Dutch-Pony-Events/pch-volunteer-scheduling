@@ -953,3 +953,51 @@ def test_volunteer_column_fits_a_long_team_name():
     # Assert
     sheet = workbook["Individual schedules"]
     assert sheet.column_dimensions["C"].width == 18
+
+
+# Text alignment: the text of a box is centred and shrunk to fit (Excel makes a text that
+# is too long for the column smaller instead of cutting it off; no wrapping, so the rows
+# keep their height). Read with cell.alignment.horizontal / .vertical / .shrink_to_fit.
+
+def test_post_name_in_the_top_cell_is_centred_and_shrunk_to_fit():
+    """The top cell of a box (the post) is centred both ways and shrinks to fit."""
+    # Arrange
+    # Idea: Mock Mane at Tickets 14:00-16:00 (blocks 32-39): a box of four rows; top cell
+    # in sheet row FIRST_ROW + the index of row 32 among the rows (watch the margin row).
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_times_in_the_bottom_cell_are_centred_and_shrunk_to_fit():
+    """The bottom cell of a box (the times) is centred both ways and shrinks to fit."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_text_of_a_one_row_box_is_centred_and_shrunk_to_fit():
+    """The only cell of a one-row box (post and times) is centred and shrinks to fit."""
+    # Arrange
+    # Idea: Mock Mane at Infobooth 14:00-14:30 (blocks 32-33).
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_free_cell_keeps_the_default_alignment():
+    """A free cell gets no alignment of its own (horizontal None, no shrink to fit)."""
+    # Arrange
+    # Idea: the same box as above; check a free cell in the margin row before it.
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
