@@ -265,8 +265,12 @@ tests/solving/        test_checks.py, test_warnings.py, test_solver_time_limit.p
                       (test_solver_skill_score.py)
 tests/writing/        test_assign_slots.py, test_write_helpers.py,
                       test_create_schedule_sheet.py, test_write_output.py,
-                      test_individual_schedules_helpers.py,
-                      test_create_individual_schedules_sheet.py,
+                      test_individual_schedules_helpers.py (the pure helpers),
+                      test_individual_schedules_sheet_layout.py / _boxes.py / _style.py
+                      (the tab itself; split 2026-12-02) and their shared
+                      individual_schedules_test_tools.py (not a test file: RULES, layout
+                      constants, make_volunteer / make_problem / make_assignments, readers
+                      bold_parts / border_sides / fill_colour),
                       test_full_overview_helpers.py, test_create_full_overview_sheet.py,
                       test_create_team_overview_sheets.py (tests of writing the
                       output workbook)
@@ -1694,7 +1698,21 @@ After the minimal viable scheduler:
             (Team, team names) not bold; nicknames and team names centred (Day/Time/Team stay
             left); a thin line under row 2. 5 test stubs in section "Header" of
             test_create_individual_schedules_sheet.py (bold row 1, row 2 not bold, centred,
-            line under row 2, row 3 not bold).
+            line under row 2, row 3 not bold). **Step 3 done (2026-12-02, user; Claude:
+            constants HEADER_FONT / HEADER_ALIGNMENT and `_style_header`), 738 green.**
+            **Test file split (2026-12-02, Claude on request):**
+            test_create_individual_schedules_sheet.py (1110 lines) became
+            test_individual_schedules_sheet_layout.py (the tab, header and rows, free cells),
+            _boxes.py and _style.py (colours, widths, alignment, header style), plus
+            `tests/writing/individual_schedules_test_tools.py` for what they share. Named
+            "test tools", not "helpers", so it can't be confused with
+            test_individual_schedules_helpers.py (the tests of the pure helpers) or the
+            sheet's helpers. Its functions lost their `_` (used by other modules):
+            `_volunteer` -> `make_volunteer`, `_problem` -> `make_problem`, `_works` ->
+            `make_assignments` (plain `volunteer` / `problem` would clash with local
+            variables), `_bold_parts` / `_border_sides` / `_fill_colour` without `_`.
+            Imported as `from tests.writing.individual_schedules_test_tools import ...`
+            (after the scheduler imports). Same 42 tests, 738 green.
       **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
       `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
       in the parse_colour tests (step 5a).
