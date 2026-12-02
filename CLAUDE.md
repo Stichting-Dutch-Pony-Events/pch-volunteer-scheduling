@@ -1672,7 +1672,17 @@ After the minimal viable scheduler:
             so a second line is cut off. Render PCH/UKPC afterwards; if it bothers: taller
             rows, shrink to fit, or taller rows only where needed. 4 tests in section "Text
             alignment" of test_create_individual_schedules_sheet.py (top, bottom, one-row, a
-            free cell keeps the default), filled in by Claude.
+            free cell keeps the default), filled in by Claude. **Done (2026-12-02, user).**
+            **Rendered on PCH (2026-12-02):** column widths look good. Correction: Excel
+            *does* grow a row that has no height set when wrapped text needs it (seen in the
+            render), so nothing is cut off, but those rows become taller and the half hours
+            uneven. **Bug found (older):** a one-row box shows "Music ticket check22:30-23:00":
+            the separate " " piece of the CellRichText is written as `<t> </t>` without
+            `xml:space="preserve"`, and Excel drops it (a piece starting/ending with a space
+            would lose it too). **Fixed (2026-12-02, Claude on request):** constant
+            `NO_BREAK_SPACE = " "` between post and times; the two tests that compare a
+            one-row text now expect ` `. Checked in a second PCH render. Note: write
+            `" "` as an escape in the source (an invisible real one slipped in once).
       **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
       `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
       in the parse_colour tests (step 5a).

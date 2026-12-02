@@ -34,6 +34,10 @@ COLUMN_PADDING = 2      # a little room on both sides of the longest text
 GREY = "D9D9D9"
 GREY_FILL = PatternFill(fill_type="solid", fgColor=GREY, bgColor=GREY)
 BOLD = InlineFont(b=True)
+# Between the post and the times of a one-row box. A plain space on its own in a rich text
+# piece is dropped by Excel (openpyxl writes it without xml:space="preserve"); a
+# non-breaking space is kept.
+NO_BREAK_SPACE = "\u00a0"
 
 LINE = Side(style="thin")
 BORDER_TOP = Border(top=LINE, left=LINE, right=LINE)
@@ -360,7 +364,7 @@ def _write_box(sheet: Worksheet, column: int, box: ShiftBox, sheet_row_of: dict[
         stop_time = TextBlock(BOLD, stop_time)
 
     if box.first_row == box.last_row:
-        text = [box.post, " ", start_time, hyphen, stop_time]
+        text = [box.post, NO_BREAK_SPACE, start_time, hyphen, stop_time]
 
         _box_cell(sheet=sheet,
                   row=sheet_row_of[box.first_row],

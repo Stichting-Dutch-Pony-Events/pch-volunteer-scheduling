@@ -321,7 +321,8 @@ def test_one_row_box_has_the_post_and_times_in_one_cell():
     sheet = workbook["Individual schedules"]
     box_text = str(sheet.cell(row=FIRST_ROW + 1, column=FIRST_VOLUNTEER_COLUMN).value)
 
-    assert box_text == "Tickets 14:00-14:30"
+    # Between post and times a non-breaking space (\u00a0): Excel drops a plain one there.
+    assert box_text == "Tickets\u00a014:00-14:30"
 
 
 def test_time_off_the_half_hour_is_bold():
@@ -470,7 +471,7 @@ def test_box_pushed_past_the_end_of_its_day_still_gets_its_row():
     # The Tickets box fills the rows 05:00 and 05:30, so the Infobooth box is pushed to the
     # next row: block 96 = Saturday 06:00. Saturday has no demand and the margin stays
     # within Friday, so without the box that row would not be on the tab at all.
-    expected = (("Saturday", "06:00"), "Infobooth 05:45-06:00")
+    expected = (("Saturday", "06:00"), "Infobooth\u00a005:45-06:00")  # \u00a0: no-break space
 
     # Act
     create_individual_schedules_sheet(workbook, problem, schedule)
