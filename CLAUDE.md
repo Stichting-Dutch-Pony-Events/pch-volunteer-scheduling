@@ -1427,7 +1427,16 @@ up to date with `main`):
 4. Output: individual schedules tab (user: very much needed for usability, the
    Schedule tab is hard to read). Independent of the solver, so it can move forward if
    needed. **Started 2026-11-24** (branch `feature/individual_schedules`); design under
-   the individual schedules item below.
+   the individual schedules item below. **Done 2026-12-06** (5e steps 1-4; the Full
+   overview and team tabs from the autonomous experiment are in it too); PR into
+   `develop`. Still to do on the usual computer: a PCH render to look at the result.
+5. **Schedule tab cosmetics (user, 2026-12-06), own branch** (e.g.
+   `feature/schedule_cosmetics`): post colours in the header (the user finds this
+   important; `writing/colours.py` is ready for it), and the cosmetics agreed earlier for
+   that tab: auto column widths, bold header, a line between days, meal times light
+   orange in Day/Time (read from the Settings rows), dark grey outside demand and light
+   grey for a slot not needed then (the grey interpretation still to confirm). Revisit
+   the whole list with the user before starting.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 

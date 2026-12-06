@@ -65,7 +65,11 @@ Version 1.1 makes the schedule nicer and easier to read.
       far: it says when it has found a first schedule, Ctrl+C stops the search and keeps
       the best schedule so far, and at the end it says whether the schedule is the best
       possible, and if not, how much better the best possible could be)
-- [ ] Individual schedules in the output: per volunteer their shifts
+- [x] Individual schedules in the output: per volunteer their shifts, in the colours of
+      their posts and teams; plus a full overview (everyone's weekend on one row) and a tab
+      per team
+- [ ] A nicer post schedule: post colours in the header, fitting column widths, a line
+      between days, meal times highlighted
 
 ### Later
 
