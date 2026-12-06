@@ -54,7 +54,10 @@ likes to write tests (and often code) themselves; Claude reviews and explains.
 4. **The user handles version control** in VS Code / Sourcetree.
    Do not commit, push, branch or run other git commands that change state, unless the
    user specifically asks for that one action (confirmed 2026-11-05). Suggest a
-   commit message when a step is done. Read-only git commands (status, log, branch) are fine.
+   commit message when a step is done: **one line only** (user, 2026-11-24). **No branch
+   name or topic in front** (user, 2026-11-25): a commit hook on both computers adds
+   `[<last part of the branch name>] ` itself, so don't repeat it (e.g. no "Individual
+   schedules: ..." on `feature/individual_schedules`); start with what changed. Read-only git commands (status, log, branch) are fine.
    **Branches (agreed 2026-11-01):** `main` = working versions (merge at milestones such
    as version 1.0, maybe tag `v1.0`). `develop` = everyday work; small one-session steps
    go straight on it. Bigger steps that take several sessions get a short-lived feature
@@ -92,6 +95,54 @@ likes to write tests (and often code) themselves; Claude reviews and explains.
    are fine. **After every real-data run** (PCH or UKPC), run with `--debug-time` and add
    the times per step to `ReferenceDocuments/RUN_TIMES.md` (not in git; user, 2026-11-12).
    `ReferenceDocuments/time_runs.py` does several runs and averages each step.
+
+## Autonomous experiment (user, 2026-11-29; temporary, overrides "How we work" while on)
+
+The user is testing whether Claude can work fully on its own. **Only on branch
+`feature/UKPC_style_individual_schedules`** (made by the user); step 5e of the individual
+schedules (cosmetics) is paused meanwhile. **Status (2026-11-30): done, report written**
+(`autonomous_experiment/REPORT.md`, decisions D1-D17 in `DECISIONS.md`). The normal
+agreements apply again; the user reviews the branch. Result: `writing/full_overview_sheet.py`
+(the Full overview tab and one "Team <team>" tab per team, both written by
+`write_output`), 712 green.
+- **Task:** an output tab that looks like the "Full Overview" sheet of
+  `ReferenceDocuments/UKPC26/UKPC 2026 Staff Shift Schedules.xlsx` (read the other tabs
+  of that file too). Details and scope: see the answers the user gives, recorded below.
+- **Way of working:** the same TDD steps as usual, but Claude does them all and commits
+  each one: think about the step, suggest tests, write test stubs (commit), fill in the
+  tests (commit, red), implement (commit, green), tidy up; repeat until the result is good.
+  Code in `scheduler/` and `tests/` is written by Claude during the experiment.
+- **Decision log:** every point where Claude would have asked the user or proposed a
+  direction is written down (the decision point, the options, Claude's recommendation)
+  and Claude then carries on as if the user chose that recommendation. Insights and
+  lessons learned go in the same document.
+- **Real data:** Claude may run the scheduler on the PCH and UKPC data without asking
+  each time (still `--debug-time` and RUN_TIMES.md afterwards), and may change the input
+  workbooks, always with a backup first and a written note of exactly what changed (in
+  DATA_NOTES.md). Privacy rules stay as they are: nothing real in git.
+- **Git:** Claude may commit (one-line messages, no prefix; the hook adds it) on this
+  branch only. **Not allowed:** push (keep everything local), merge, switch branches,
+  delete commits. Amend: avoid; only when really needed.
+- **At the end:** a short report in markdown (what happened, problems, key decisions,
+  recommendations). Then the normal agreements apply again and the user and Claude carry
+  on together.
+- **The user's answers (2026-11-29):**
+  1. A **new, separate tab** in a new module `writing/full_overview_sheet.py`; the
+     existing Individual schedules tab stays. Later (not now) the command line may choose
+     one or the other.
+  2. Scope: the Full Overview grid; the team tabs as a bonus. **No milestones / events.**
+  3. Our structure, readability, colours and data; for anything we don't have, use
+     UKPC's styling for now, and write down each such choice so it can be changed later.
+  4. The user dislikes merged cells: avoid them if possible, but Claude decides.
+  5. Log, insights and report go in a folder **`autonomous_experiment/`** (in git during
+     the experiment; in .gitignore since 2026-11-30, user), with
+     nothing about real data in it; real-data notes go in
+     `ReferenceDocuments/DATA_NOTES_EXPERIMENT.md` (not in git).
+  6. Code outside `writing/` may be changed if needed (the user reviews via git).
+  7. Seeing the result: no LibreOffice, but **Excel via PowerShell COM** works: open the
+     output, `UsedRange.CopyPicture(1, 2)`, paste into a `ChartObjects().Add(...)` chart,
+     `Chart.Export("x.png")`, then read the PNG (tried 2026-11-29 on the test workbook
+     output; a PDF export works too, but PDFs can't be read without poppler).
 
 ## Privacy (important)
 
@@ -182,33 +233,49 @@ Fixture** for a volunteer who is clearly the preferred one ("star volunteer"; ad
 ## Repository layout
 
 ```
-ReferenceDocuments/   (not in git) real data, DATA_NOTES.md, draft input workbook
+ReferenceDocuments/   (not in git) real data: DATA_NOTES.md, RUN_TIMES.md, time_runs.py;
+                      one folder per convention (PCH2026/, UKPC26/), each with old/
+                      for input backups and older outputs (see DATA_NOTES.md)
 scheduler/            __main__.py (the command line, run with `python -m scheduler`),
                       model.py (data classes, time helpers), errors.py (WorkbookError,
                       NoScheduleFound and its children, TimeLimitReached), debug.py
                       (the --debug-time switch and debug_print)
-scheduler/reading/    workbook.py (read_problem), settings.py, volunteers.py, posts.py,
-                      skills.py, demand.py (one reader per tab), cells.py (shared helpers)
+scheduler/reading/    workbook.py (read_problem), settings.py, volunteers.py, teams.py,
+                      posts.py, skills.py, demand.py (one reader per tab), cells.py
+                      (shared helpers, incl. the parse_* functions)
 scheduler/solving/    solver.py (solve, make_cp_sat_solver, run_cp_sat, raise_if_no_schedule),
                       checks.py
                       (check_problem, find_warnings), variables.py (Works,
                       create_variables, lookup helpers), hard_rules.py (add_<name>_rule)
 scheduler/writing/    output.py (write_output), schedule_sheet.py (the Schedule tab and
-                      its helpers)
+                      its helpers), individual_schedules_sheet.py (the Individual
+                      schedules tab and its helpers), full_overview_sheet.py (the Full
+                      overview tab and the team tabs, from the autonomous experiment),
+                      colours.py (PALETTE, post_colours, team_colours, fill: shared by the tabs)
 tests/                test_debug.py; data/test_input.xlsx (made-up workbook)
 tests/model/          test_model.py, test_time_blocks.py (tests of model.py)
 tests/reading/        test_celltext.py, test_availability.py, test_find_columns.py,
-                      test_read_settings.py, test_read_volunteers.py,
-                      test_read_posts.py, test_read_skills.py, test_read_demand.py,
-                      test_read_problem.py (one test file per reader part)
+                      test_parse_values.py, test_read_settings.py,
+                      test_read_volunteers.py, test_read_teams.py, test_read_posts.py,
+                      test_read_skills.py, test_read_demand.py, test_read_problem.py
+                      (one test file per reader part)
 tests/solving/        test_checks.py, test_warnings.py, test_solver_time_limit.py;
                       hard_rules/ (test_solver_availability.py, test_solver_basics.py,
                       test_solver_work_stretches.py, test_solver_stay_at_post.py,
                       test_solver_maximum_hours.py); soft_rules/
                       (test_solver_skill_score.py)
 tests/writing/        test_assign_slots.py, test_write_helpers.py,
-                      test_create_schedule_sheet.py, test_write_output.py (tests of
-                      writing the output workbook)
+                      test_create_schedule_sheet.py, test_write_output.py,
+                      test_individual_schedules_helpers.py (the pure helpers),
+                      test_individual_schedules_sheet_layout.py / _boxes.py / _style.py
+                      (the tab itself; split 2026-12-02) and their shared
+                      individual_schedules_test_tools.py (not a test file: RULES, layout
+                      constants, make_volunteer / make_problem / make_assignments, readers
+                      bold_parts / border_sides / fill_colour),
+                      test_full_overview_helpers.py, test_create_full_overview_sheet.py,
+                      test_colours.py,
+                      test_create_team_overview_sheets.py (tests of writing the
+                      output workbook)
 tests/command_line/   test_main.py (tests of the command line)
 templates/            VolunteerInput_template.xlsx: empty input workbook (all tabs and
                       headers, Settings with example values from PonyCon Holland 2026,
@@ -281,7 +348,7 @@ Meals: Saturday lunch 12:00-14:00, Saturday dinner 18:00-19:00, Sunday lunch 12:
 
 ## Input workbook format
 
-Tabs: ReadMe, Settings, Volunteers, Posts, Skills, Events, Demand, Wishes, Fixed (there
+Tabs: ReadMe, Settings, Volunteers, Teams, Posts, Skills, Events, Demand, Wishes, Fixed (there
 is no separate Meals tab; the meal windows are rows in Settings).
 The workbook has its own ReadMe tab explaining each tab. **Formatting (user,
 2026-11-11):** header row coloured, everything below it white (no fixed fills; the
@@ -1359,7 +1426,17 @@ up to date with `main`):
    run, `--verbose` (CP-SAT log), maybe more from the wish list.
 4. Output: individual schedules tab (user: very much needed for usability, the
    Schedule tab is hard to read). Independent of the solver, so it can move forward if
-   needed.
+   needed. **Started 2026-11-24** (branch `feature/individual_schedules`); design under
+   the individual schedules item below. **Done 2026-12-06** (5e steps 1-4; the Full
+   overview and team tabs from the autonomous experiment are in it too); PR into
+   `develop`. Still to do on the usual computer: a PCH render to look at the result.
+5. **Schedule tab cosmetics (user, 2026-12-06), own branch** (e.g.
+   `feature/schedule_cosmetics`): post colours in the header (the user finds this
+   important; `writing/colours.py` is ready for it), and the cosmetics agreed earlier for
+   that tab: auto column widths, bold header, a line between days, meal times light
+   orange in Day/Time (read from the Settings rows), dark grey outside demand and light
+   grey for a slot not needed then (the grey interpretation still to confirm). Revisit
+   the whole list with the user before starting.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 
@@ -1392,6 +1469,369 @@ After the minimal viable scheduler:
       reader then also reads Group and Colour). Showing the colour on the Posts tab
       itself was considered and skipped for now (options: fixed fills, or conditional
       formatting with a fixed palette of group colours).
+      **Layout (user, 2026-11-24): a 2D grid.** One row per 30 minutes, one column per
+      volunteer. Each shift (a run of consecutive blocks at one post) is one block of
+      cells in the volunteer's column, in the post's colour with an outside border: the
+      top row holds the post name, the bottom row the times written out ("8:00-10:00"),
+      so a start or end on :15/:45 is still shown exactly although the rows are 30 min.
+      Example: Mock Mane, Ticketing 08:00-10:00 = rows 08:00, 08:30, 09:00, 09:30. The
+      user will show the hand-made PCH example later (from the usual computer).
+      **Decided (user, 2026-11-24):**
+      - Tab name "Individual schedules". Columns A/B = Day and Time (like the Schedule
+        tab, day on every row, times "08:00" with leading zeros everywhere); rows every
+        30 minutes, per day from the half hour of the first to the half hour of the last
+        demand (like `rows_to_show`, rounded to half hours).
+      - A shift covers every row it touches (08:15-10:00 = rows 08:00 to 09:30); the
+        bottom row says "08:15-10:00".
+      - Two shifts in one row (a post switch on :15/:45 inside a work stretch; breaks are
+        >= 30 min, so separate stretches never collide): the **second shift starts one
+        row later**.
+      - **Bold:** the start time and the end time each separately, only when it does not
+        line up with the rows of its box: a start or end on :15/:45, and a start pushed
+        one row down by the shift before it.
+      - A one-row shift: post and times in one cell ("Tickets 08:00-08:30").
+      - Volunteer columns in **alphabetical order**; under the nickname (a second header
+        row) their group (team). **Team colours: later, not important** (user: the post
+        colours matter more); a team without a colour = white.
+      - Free cells: **white** when the volunteer is available for at least part of the
+        half hour and it is within convention hours; **grey** otherwise. Convention hours
+        = a half-hour row with demand at some post in at least one of its blocks. No
+        event wishes on this tab (the solver already took them into account).
+        Maybe later (user): light grey for shifts before the doors open (usually 10:00).
+      - **The hand-made example** (user, 2026-11-25): the "Individual Schedules" tab of
+        `ReferenceDocuments/PCH2026/030 - Volunteer schedule 2026.ods`. It differs (times
+        on top without leading zeros, teams merged in row 1, three event columns, meal
+        rows coloured); **what is agreed above supersedes it** (user): Day, Time, one
+        column per volunteer, post on top, times at the bottom with leading zeros.
+        **Later wish (user):** event columns (the programme per room) next to Day/Time,
+        once the Events tab is read.
+      - Order of work: plain blocks first (borders and text, no colour), then reading
+        Group and Colour from Posts and colouring the shifts and the group cells.
+      Branch `feature/individual_schedules` made by the user (2026-11-24).
+      **Step 1 (agreed 2026-11-24): `Schedule.shifts_of(volunteer_name) -> list[tuple[str,
+      int, int]]`** in model.py, (post, first_block, block_after_last) in time order, next
+      to `work_stretches_of` (a post switch starts a new shift, unlike a stretch). Stub
+      plus 7 test stubs in tests/model/test_model.py written by Claude; filled in by the
+      user (2026-11-24), all 7 red. Test 4 became an A-B-A case (Tickets, Infobooth,
+      Tickets: catches "runs per post, not sorted by time"); the user likes
+      `[*range(0, 4), *range(8, 12)]` for several ranges of the same kind (with a short
+      comment on what `*` does). **Done (2026-11-24, user):** blocks per post, runs per
+      post via `runs_of_consecutive_blocks`, one list sorted with
+      `key=lambda shift: (shift[1], shift[0])` (start, then post; not a dict keyed on the
+      start block, which would silently drop a double-booked shift in a hand-edited
+      schedule read back later). 545 green.
+      **Step 2 design (agreed 2026-11-24): module `writing/individual_schedules_sheet.py`**,
+      `create_individual_schedules_sheet(workbook, problem, schedule)` as the table of
+      contents (guard against a second tab, header, rows, free cells, boxes, freeze panes),
+      then the pure helpers, each with its own tests, then private writing helpers:
+      - `half_hour_rows(problem) -> list[int]`: the even block of every 30-minute row,
+        built on `rows_to_show` (`block - block % 2`, no duplicates).
+      - `place_shift_boxes(shifts) -> list[ShiftBox]` (frozen dataclass in the module: post,
+        first_block, block_after_last, first_row, last_row, start_bold, end_bold; rows
+        are named by their even block). Push down: a box whose first row is on or above
+        the previous box's last row starts at that row + 2. **A pushed box is shortened
+        if possible**, but always at least one row: if it would end before it starts, it
+        becomes one row (both times bold) and may push the next one down in turn (a
+        cascade, exceedingly rare; user).
+      - `shift_times(first_block, block_after_last, settings) -> tuple[str, str]`.
+      - `free_cell_is_white(volunteer, row, problem) -> bool`: available in at least one
+        of the row's two blocks and demand at some post in one of them.
+      - `_write_box(...)` etc.: text in the top and bottom cells (one cell for a one-row
+        box), rich text for the bold times (`CellRichText`), outside border.
+      - **Row 2 (the group/team row under the nicknames) is added now** (user), empty
+        until Team is read in the colours step.
+      - **Cells of a box are not merged** (user): an outside border only. Reading the
+        tab back is not needed; the Assignments tab will be for that.
+      - Order: first a small refactor, `_end_time` in solving/checks.py becomes public
+        `end_time_of(block_after_last, settings)` in model.py (used by checks.py and the
+        new tab), then `half_hour_rows`, `shift_times`, `free_cell_is_white`, then
+        `place_shift_boxes`, then the sheet itself.
+      - **Refactor done (2026-11-24, Claude, on request):** `end_time_of` in model.py
+        right after `day_and_time_of` (code unchanged), `_end_time` removed from
+        checks.py (`Settings` no longer imported there). 545 green. 2 direct tests in
+        tests/model/test_time_blocks.py written by the user (with a `RULES` of three days),
+        547 green; each goes red when its branch of `end_time_of` is broken (checked by
+        Claude in a scratch copy). `shift_times` dropped (only `day_and_time_of` +
+        `end_time_of`, both tested; `_write_box` calls them itself).
+      - **Margin rows (user, 2026-11-24), first:** `rows_to_show` (so both sheets) gets
+        half an hour (`MARGIN_BLOCKS = 2`, a constant in schedule_sheet.py) before the
+        first and after the last demand of each day, so the days are separated by rows
+        without demand (grey on the individual tab, empty on Schedule). Not before block
+        0 or after the last block of the convention; overlapping margins of two days give
+        each row once. 5 tests written by Claude at the end of the rows_to_show section of
+        test_write_helpers.py (3 red, the two boundary guards green until implemented).
+        A trial in a scratch copy makes all 5 green and turns 11 old tests red (6 in
+        test_write_helpers.py, 4 in test_create_schedule_sheet.py, 1 in
+        test_write_output.py) for the user to update. Then `half_hour_rows` and
+        `free_cell_is_white` (9 tests, 10 cases, agreed).
+        **Revised (user, 2026-11-24): the margin is a parameter,
+        `rows_to_show(problem, margin: int = 0)`** (in blocks; 0 = no margin, so the old
+        tests stay as they are); the caller passes it (`MARGIN_BLOCKS = 2` at the top of
+        schedule_sheet.py, still to add to the call in `create_schedule_sheet`; then 4
+        tests in test_create_schedule_sheet.py and 1 in test_write_output.py go red).
+        Clamped **within the margin's own day** (user's idea), so margins of two days can
+        never overlap. Tests renamed `test_margin_...` and call `margin=2`. 552 green;
+        each clamp reds its own guard test (checked in a scratch copy).
+      **Continue here next session (status at the end of 2026-11-24, worked on the second
+      computer, see LOCAL_CLAUDE.md there):** branch `feature/individual_schedules`.
+      Done: `Schedule.shifts_of`, `end_time_of` (moved from checks.py), the margin
+      parameter of `rows_to_show`; 552 green. Next, in this order:
+      1. `MARGIN_BLOCKS = 2` at the top of schedule_sheet.py and
+         `rows_to_show(problem, margin=MARGIN_BLOCKS)` in `create_schedule_sheet`; then
+         fix the 4 tests in test_create_schedule_sheet.py and 1 in test_write_output.py
+         that go red (rows shift down by the margin).
+      2. New module `writing/individual_schedules_sheet.py` (add it to the map in
+         `writing/__init__.py`) with stubs `create_individual_schedules_sheet`,
+         `half_hour_rows` and `free_cell_is_white`; the 9 approved tests (10 cases) in
+         `tests/writing/test_individual_schedules_helpers.py`; `half_hour_rows` uses
+         `rows_to_show(problem, margin=2)`, so write its expected rows with the margin
+         (the tests in the proposal above were listed without it).
+      **Points 1 and 2 done (2026-11-25, private computer, Claude on request):**
+      `MARGIN_BLOCKS = 2` in schedule_sheet.py, the 5 tests updated (552 green). The
+      module with the three stubs and 9 test stubs (10 cases, with "Idea:" comments and
+      the expected values including the margin). The list of the 9 tests was agreed on
+      the company laptop and not written down, so Claude rebuilt it from the design:
+      half_hour_rows: on the half hour; quarter hours fall in their half hour's row
+      (parametrized: start on :15, end on :15); each day its own rows; no demand = no
+      rows. free_cell_is_white: available in convention hours = white; not available =
+      grey; available for part of the half hour = white; no demand in the row = grey;
+      demand at a post they're not qualified for still counts. 552 green, 10 skipped.
+      **Revised (user, 2026-11-25): `half_hour_rows(problem, margin_rows: int = 0)`, the
+      margin in half-hour rows** (1 = half an hour), added before/after each day's rows and
+      kept within that day; `create_individual_schedules_sheet` will pass 1. Tests: first
+      without a margin (on the half hour, quarter hours, each day, no demand), then with
+      one (one row each side, two rows, counted in whole rows from a :15 start, stays
+      within its day: block 0 and the day's end, parametrized). 8 test functions, 11
+      cases (the no-demand test is parametrized over no margin / a margin, user), filled
+      in by the user, all red; plus the 5 free cell stubs.
+      **Both helpers done (2026-11-25, user; Claude tidied comments):** `half_hour_rows`
+      (rows per day via `block - block % 2`, margin `2 * margin_rows` blocks clamped to
+      the day) and `free_cell_is_white` (odd row = ValueError; available in row or row + 1;
+      demand at any post in row or row + 1). free_cell tests extended by the user: demand
+      and availability in only one block of the row (parametrized: on :15 before/after),
+      plus the odd-row test. 572 green; in a scratch copy every part of both functions
+      reds at least one test when broken.
+      3. `place_shift_boxes` + `ShiftBox` (push down, shorten, bold flags), tests first.
+         **Renamed (user, 2026-11-25):** `shift_boxes` -> `place_shift_boxes` (it decides
+         where each box goes). `create_` was avoided: in this project that prefix means
+         "adds something to something else" (create_schedule_sheet, create_variables);
+         functions that only compute a result are named after it or start with a verb.
+         `ShiftBox` dataclass and 10 test stubs written by Claude (2026-11-25); colour is
+         not a ShiftBox field (it belongs to the post, looked up when drawing).
+      4. The sheet itself (`_write_box` with rich text and borders, grey/white cells,
+         empty group row 2, freeze panes), a line in `write_output`; then step 2 of the
+         layout: read Group/Colour from Posts (and Team) and colour the boxes.
+         **Done (2026-11-26, user; Claude wrote the end-of-convention test and fix):**
+         `create_individual_schedules_sheet` (rows from `half_hour_rows(margin_rows=1)` plus
+         any missing box row, `sheet_row_of` dict, `GREY = "D9D9D9"` / `GREY_FILL`,
+         `_write_box` with `end_time_of` for the end), called from `write_output` after the
+         Schedule tab. 19 tests in test_create_individual_schedules_sheet.py; 601 green.
+      5. **Next: post and team colours (agreed 2026-11-26).** Colours are written as hex
+         codes in the workbooks (user: easier than coloured cells). Team colours on a new
+         **Teams tab** (columns Team, Colour; one row per team), not a colour column on
+         Volunteers (the colour belongs to the team; ~40 repeated cells could disagree).
+         No Team class: `read_teams` returns a plain `dict[str, str]` (team -> colour).
+         Teams matter little otherwise (skills already say who does what). Order, each
+         step with stubs first:
+         a. `parse_colour(name, text) -> str` in reading/cells.py (shared by Posts and
+            Teams): empty = "" (no colour, white), else 6 hex digits; case and a leading
+            `#` ignored, stored in capitals ("#c9daf8" -> "C9DAF8"); anything else
+            ValueError naming the setting/column. Tests in test_parse_values.py.
+            **Stubs written by Claude (2026-11-26):** `parse_colour` in cells.py
+            (NotImplementedError), 6 test stubs (14 cases) in section "parse_colour" of
+            test_parse_values.py (capitals kept; small letters -> capitals; leading `#`
+            dropped; empty = ""; invalid: 5/7/8 digits, not hex, two hashes, hash alone,
+            space inside, colour name; message names column and value). Note for the ReadMe
+            tab: a colour of only digits typed without `#` becomes a number in Excel
+            ("001122" -> 1122, then an error); typing the `#` keeps it text.
+            **Later (user, 2026-11-26):** an optional Settings row "Default post colour"
+            (default white), used for a post with an empty Colour.
+         b. Model fields with empty defaults (existing calls unchanged): `Post.group: str =
+            ""`, `Post.colour: str = ""`, `Volunteer.team: str = ""`. read_posts reads
+            Group (free text, may be empty) and Colour; read_volunteers reads Team (free
+            text). Required headers (every workbook already has them).
+         c. Teams tab: own module `reading/teams.py` with `read_teams`; a team on Volunteers
+            that is not on Teams = WorkbookError (catches typos); a team without a colour =
+            white. To confirm: an empty Team on Volunteers is allowed (row 2 stays empty).
+            New required tab -> **workbook format version 4**; add the tab to the template,
+            the test workbook and both real workbooks (backups of the real ones first);
+            `Problem` gets the teams (e.g. `team_colours: dict[str, str]`, empty default).
+         d. Output: boxes filled with their post's colour, row 2 = team name in the team's
+            colour.
+         e. Cosmetics: column widths (`_fit_column_width`), header style (bold, rotation?),
+            maybe post colours in the Schedule tab's header.
+            **Order agreed (2026-11-30), each its own TDD step:** 1. column widths, 2. wrap
+            and centre the box text, 3. header bold (no rotation), 4. the same colours as
+            the Full overview (palette for posts/teams without a colour; move
+            `post_colours`/`team_colours` to a shared module, e.g. `writing/colours.py`),
+            5. maybe later post colours in the Schedule tab's header.
+            **Step 1 stubs written by Claude (2026-11-30):** constants DAY_COLUMN_WIDTH 10,
+            TIME_COLUMN_WIDTH 7, MIN_COLUMN_WIDTH 12, MAX_COLUMN_WIDTH 25, COLUMN_PADDING 2;
+            `column_width(texts) -> float` (NotImplementedError; longest text + padding,
+            within min/max); 4 test stubs (section "column_width" of
+            test_individual_schedules_helpers.py) and 5 (section "Column widths" of
+            test_create_individual_schedules_sheet.py: Day/Time fixed, long post name,
+            one-row box text, long nickname, long team name). 712 green, 9 skipped.
+            **Revised (user, 2026-11-30):** `column_width(texts, minimum, maximum, padding)`
+            with required parameters, no defaults, so other sheets can reuse it with their
+            own widths (move it to a shared module once a second sheet does). Tests pass
+            MIN_WIDTH/MAX_WIDTH/PADDING (12/25/2, top of the test file); 3 more tests each
+            change one value (`test_column_width_uses_the_given_padding/minimum/maximum`).
+            Invalid widths (user): a negative minimum, maximum or padding, or a maximum
+            below the minimum = ValueError; padding above the maximum is fine (simply gives
+            the maximum). **Step 1 done (2026-12-02, user), 729 green.**
+            **Step 2 (user, 2026-12-02; first shrink to fit, then reconsidered): wrap, and
+            accept the cut-off for now.** Every box cell with text (top, bottom, one-row) gets
+            `horizontal="center"`, `vertical="center"`, `wrap_text=True`; rows keep their
+            height (openpyxl sets no heights and Excel does not grow wrapped rows on opening),
+            so a second line is cut off. Render PCH/UKPC afterwards; if it bothers: taller
+            rows, shrink to fit, or taller rows only where needed. 4 tests in section "Text
+            alignment" of test_create_individual_schedules_sheet.py (top, bottom, one-row, a
+            free cell keeps the default), filled in by Claude. **Done (2026-12-02, user).**
+            **Rendered on PCH (2026-12-02):** column widths look good. Correction: Excel
+            *does* grow a row that has no height set when wrapped text needs it (seen in the
+            render), so nothing is cut off, but those rows become taller and the half hours
+            uneven. **Bug found (older):** a one-row box shows "Music ticket check22:30-23:00":
+            the separate " " piece of the CellRichText is written as `<t> </t>` without
+            `xml:space="preserve"`, and Excel drops it (a piece starting/ending with a space
+            would lose it too). **Fixed (2026-12-02, Claude on request):** constant
+            `NO_BREAK_SPACE = " "` between post and times; the two tests that compare a
+            one-row text now expect ` `. Checked in a second PCH render. Note: write
+            `" "` as an escape in the source (an invisible real one slipped in once).
+            **Back to shrink to fit (user, 2026-12-02):** wrapping made Excel grow rows
+            (uneven half hours); a copy of the PCH output with shrink to fit rendered evenly.
+            The alignment tests expect `shrink_to_fit` again (3 red until BOX_ALIGNMENT
+            changes; drop `wrap_text`, Excel ignores shrink to fit while wrapping).
+            **Soft maximum: considered and dropped (user, 2026-12-02):** a column that
+            grows past the maximum by a part of the rest; not needed, anyone can widen a
+            column by hand if a shrunk name gets too small. **Step 2 done (2026-12-02).**
+            **Step 3, header (agreed 2026-12-02):** row 1 (Day, Time, nicknames) bold; row 2
+            (Team, team names) not bold; nicknames and team names centred (Day/Time/Team stay
+            left); a thin line under row 2. 5 test stubs in section "Header" of
+            test_create_individual_schedules_sheet.py (bold row 1, row 2 not bold, centred,
+            line under row 2, row 3 not bold). **Step 3 done (2026-12-02, user; Claude:
+            constants HEADER_FONT / HEADER_ALIGNMENT and `_style_header`), 738 green.**
+            **Test file split (2026-12-02, Claude on request):**
+            test_create_individual_schedules_sheet.py (1110 lines) became
+            test_individual_schedules_sheet_layout.py (the tab, header and rows, free cells),
+            _boxes.py and _style.py (colours, widths, alignment, header style), plus
+            `tests/writing/individual_schedules_test_tools.py` for what they share. Named
+            "test tools", not "helpers", so it can't be confused with
+            test_individual_schedules_helpers.py (the tests of the pure helpers) or the
+            sheet's helpers. Its functions lost their `_` (used by other modules):
+            `_volunteer` -> `make_volunteer`, `_problem` -> `make_problem`, `_works` ->
+            `make_assignments` (plain `volunteer` / `problem` would clash with local
+            variables), `_bold_parts` / `_border_sides` / `_fill_colour` without `_`.
+            Imported as `from tests.writing.individual_schedules_test_tools import ...`
+            (after the scheduler imports). Same 42 tests, 738 green. Then (user's idea) the
+            team colours moved into `_style_header(sheet, problem, volunteer_column_of)`, so
+            all header styling is in one place (pure refactor, 738 green).
+            **Continue here next session (status end of 2026-12-02):** 5e steps 1-3 done.
+            Next: **step 4**, the same colours as the Full overview (move `post_colours` /
+            `team_colours` from full_overview_sheet.py to a shared module, e.g.
+            `writing/colours.py`; posts/teams without a colour get palette colours on this
+            tab too; tests first), ending with a PCH (and maybe UKPC) render, with the
+            user's permission. Step 5 (post colours in the Schedule tab's header): Claude
+            suggests dropping it, user to decide. Small open points: optional guard test
+            "Day/Time/Team stay left-aligned"; PCH post group "General" (E6E6E6) is close
+            to the grey D9D9D9 (input colour or a darker grey). After 5e: README Status,
+            PR of `feature/individual_schedules` into `develop`.
+            **Step 4a done (2026-12-06, Claude on request, work laptop):** PALETTE,
+            `post_colours`, `team_colours` and `_colour_group` moved unchanged from
+            full_overview_sheet.py to `writing/colours.py`, their 8 tests to
+            tests/writing/test_colours.py; 738 green. Then (user, same day) the two copies
+            of `_fill` (Full overview, Individual schedules) became one public `fill(colour)`
+            in colours.py, with 2 direct tests in test_colours.py; 740 green. **4b done
+            (2026-12-06):** 4 tests by Claude (palette colour for a post / team without one;
+            two posts get different ones; teams in the order of the Teams tab, not of the
+            columns), implemented by the user (`post_colours` for the boxes, `team_colours`
+            in `_style_header`); 742 green. **Step 4 done.** Next: decide on step 5 (post
+            colours in the Schedule tab's header; Claude suggests dropping it), the small open
+            points, a PCH render (usual computer), then README Status and the PR.
+            Guard test `test_day_time_and_team_labels_keep_the_default_alignment` added
+            (Claude, 2026-12-06; green, red when all of rows 1-2 are centred). The user wants
+            step 5 (post colours in the Schedule tab's header): branch still to decide.
+      **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
+      `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
+      in the parse_colour tests (step 5a).
+      Tests filled in by the user (2026-11-27): 15 cases, all red; `name` kept (for the
+      message, like the other parse functions), empty gives "" (not None).
+      **5a done (2026-11-27):** `parse_colour` implemented by the user, 616 green.
+      **5b stubs written by Claude (2026-11-27):** `Volunteer.team`, `Post.group` and
+      `Post.colour` (all `str = ""`) in model.py; 10 test stubs: 2 in test_model.py
+      (no team / no group or colour unless given), 4 in test_read_posts.py (section
+      "Group and colour": read, empty = "", invalid colour names row/post/value,
+      missing Group or Colour column), 3 in test_read_volunteers.py (section "Team":
+      read, empty = "", missing column), 1 in test_read_problem.py (test workbook:
+      Tickets Ticketing/C9DAF8, Mock Mane Ticketing). 616 green, 11 skipped. Team is
+      free text (no parsing; the check against the Teams tab in 5c catches typos).
+      Expected red after implementing: test_each_row_gives_a_post_in_the_order_of_the_
+      sheet, every test with `_good_workbook()` (its Posts tab has only a Post header)
+      and GOOD_PROBLEM (teams), test_the_test_workbook_can_be_read (posts).
+      **5b done (2026-11-27, user; Claude tidied):** read_posts reads Group and Colour
+      (parse_colour; "Posts, row N (post), Colour: ..."), read_volunteers reads Team; a row
+      with only a Group/Colour (Posts) or Team (Volunteers) but no name is now an error (new
+      test; the old reader skipped it). Missing-column tests on Volunteers merged into one
+      parametrized test (Nickname, Team, both hour limits). 631 green. **Next:** on the
+      personal PC check that both real workbooks still read (valid hex colours), then 5c.
+      **5c stubs written by Claude (2026-11-27).** Decided (user): an empty Team on Volunteers
+      is fine; a Teams tab with only a header gives {}. `Problem.team_colours: dict[str, str]
+      = field(default_factory=dict)` in model.py; `reading/teams.py` with `read_teams`
+      (NotImplementedError, not yet called from read_problem); 9 test stubs in
+      tests/reading/test_read_teams.py, 3 in test_read_problem.py (team not on Teams =
+      error; no team is fine; test workbook team colours), 1 in test_model.py. 631 green,
+      14 skipped. Still to do when implementing: "Teams" in REQUIRED_TABS and in the
+      missing-tab test, WORKBOOK_FORMAT_VERSION 4 (+ GOOD_ROWS), a Teams tab in
+      `_good_workbook()` and team_colours in GOOD_PROBLEM, the Teams tab + version 4 in the
+      template and the test workbook (Claude), the real workbooks on the personal PC.
+      **Order (user, 2026-11-27): the Teams tab right after Volunteers** in the workbooks,
+      REQUIRED_TABS, the missing-tab test and read_problem. In Problem `team_colours` stays
+      at the end (it has a default; fields with a default must come after those without).
+      **read_teams done (2026-11-27, user; Claude fixed the review points):** tests filled in
+      by the user, read_problem tests and the model test by Claude; 643 green, 2 red (the
+      read_problem team check and the test workbook's team colours). Next: wire read_teams
+      into read_problem (REQUIRED_TABS, version 4, GOOD_ROWS, _good_workbook, GOOD_PROBLEM),
+      then the Teams tab in the test workbook and the template.
+      **5c done (2026-11-27, Claude on request), 646 green:** read_problem reads Teams right
+      after Volunteers ("Teams" in REQUIRED_TABS), checks every non-empty team on Volunteers
+      against it ("Volunteers, <nickname>: the team '...' is not on the Teams tab.") and passes
+      `team_colours` to Problem; WORKBOOK_FORMAT_VERSION = 4. Test workbook and template: a
+      Teams tab after Volunteers (Team, Colour, Notes; header styled like Posts), version 4,
+      a ReadMe line about Teams; test workbook teams Ticketing C9DAF8, Infobooth D9EAD3,
+      Security F4CCCC, Gopher (no colour). **The two real workbooks still need this (personal
+      PC, backups first):** until then they fail with "version 3". Next: 5d, colour the boxes
+      and the team row.
+      **5d design (agreed 2026-11-29):** every cell of a box gets its post's colour (lookup
+      `colour_of_post` made once, passed to `_write_box`); a post without a colour = no fill,
+      also over a grey free cell (boxes are drawn after the free cells). Row 2: the
+      volunteer's team in the team's colour ("" = no fill; no team = empty cell); B2 says
+      "Team" (user: not important). One private helper `_fill(colour) -> PatternFill`.
+      Dark colours with black text: 5e. **Stubs written by Claude:** 9 test stubs in section
+      "Colours" of test_create_individual_schedules_sheet.py; `_volunteer` got an optional
+      `team`, `_problem` optional `posts` and `team_colours`, constant `TEAM_ROW = 2`. 646
+      green, 9 skipped.
+      **Tests filled in (2026-11-29, user; Claude fixed rows/demand/None checks):** 6 red, the
+      3 no-fill tests green as guards. A trial in a scratch copy (fill per box cell, team row,
+      `_fill`) makes all 655 green. Next: the user implements.
+      **5d done (2026-11-29, user; Claude fixed the team row):** `_box_cell` (text, border,
+      fill) used by `_write_box` (new parameter `colour`), `_fill(colour)` (no fill for "");
+      row 2 = "Team" in B2 and each team (None for no team) in its colour from
+      `team_colours`. 655 green. Next: 5e (cosmetics), after the real workbooks.
+      **Real workbooks done (2026-11-29, personal PC, Claude on request):** both have a Teams
+      tab after Volunteers (one row per team used on Volunteers; colour = the Posts group
+      colour with the same name, else empty), version 4 and the ReadMe line; backups
+      `..._before_teams_tab.xlsx` in their `old/` folders; other tabs checked identical; both
+      read with `read_problem` (details in DATA_NOTES.md). **Next: 5e, cosmetics.**
+- [ ] **Output: an "Assignments" tab (user, 2026-11-24; idea, not planned yet).** A flat
+      table, one row per shift (a run of consecutive blocks at one post), sorted by
+      nickname then time: Nickname, Day, From, To, Post, Hours, **Notes** (empty, for the
+      user's own explanations). A post switch inside a work stretch = two rows; night
+      shifts under their convention day; a shift to the very end of the convention ends
+      at "06:00". Filter on a nickname = that person's schedule. **Later use: read it
+      back in** from an existing (hand-edited) schedule, to double-check it against the
+      rules (see `check_schedule` below) or to make changes and re-run (see fixed
+      shifts). Shares the helper that turns a schedule into shifts with the individual
+      schedules tab.
 - [ ] Output: a set time window for the Schedule rows (agreed 2026-11-05, postponed by
       the user; version 1.0 fits the rows to the demand). Optional Settings row, e.g.
       `Schedule shows` = `08:00-02:00`, same format and rules as an availability range

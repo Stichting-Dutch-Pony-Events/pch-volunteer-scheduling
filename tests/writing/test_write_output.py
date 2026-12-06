@@ -3,7 +3,7 @@ from pathlib import Path
 import openpyxl
 import pytest
 
-from scheduler.model import Post, Problem, Schedule, Settings
+from scheduler.model import Post, Problem, Schedule, Settings, Volunteer
 from scheduler.reading.workbook import read_problem
 from scheduler.solving.solver import solve
 from scheduler.writing.output import write_output
@@ -39,8 +39,8 @@ def test_writes_a_file_at_the_given_path(tmp_path):
     assert path.exists()
 
 
-def test_file_has_only_the_schedule_tab(tmp_path):
-    """The written workbook has just the "Schedule" tab, without openpyxl's default "Sheet"."""
+def test_file_has_the_three_tabs_in_order(tmp_path: Path):
+    """The tabs are Schedule, Individual schedules and Full overview, without openpyxl's Sheet."""
     # Arrange
     problem, schedule = _small_problem_and_schedule()
     path = tmp_path / "output.xlsx"
@@ -50,18 +50,25 @@ def test_file_has_only_the_schedule_tab(tmp_path):
 
     # Assert
     workbook = openpyxl.load_workbook(path)
-    assert workbook.sheetnames == ["Schedule"]
+    assert workbook.sheetnames == ["Schedule", "Individual schedules",
+                                   "Full overview"]
 
 
-def test_written_file_contains_the_schedule(tmp_path):
+def test_written_file_contains_the_schedule(tmp_path: Path):
     """The header and the nicknames can be read back from the saved file."""
     # Arrange
     problem, schedule = _small_problem_and_schedule()
     path = tmp_path / "output.xlsx"
 
+    # The header, then the demand (14:00-15:00) with half an hour of empty margin rows
+    # before and after it.
     expected_result = [("Day", "Time", "Tickets")]
+    for time in ["13:30", "13:45"]:
+        expected_result.append(("Friday", time, None))
     for time in ["14:00", "14:15", "14:30", "14:45"]:
         expected_result.append(("Friday", time, "Mock Mane"))
+    for time in ["15:00", "15:15"]:
+        expected_result.append(("Friday", time, None))
 
     # Act
     write_output(problem, schedule, path)
@@ -69,14 +76,38 @@ def test_written_file_contains_the_schedule(tmp_path):
     # Assert
     sheet = openpyxl.load_workbook(path)["Schedule"]
     result = []
-    for row in range(1, 6):
+    for row in range(1, 10):
         result.append((sheet.cell(row=row, column=1).value,
                        sheet.cell(row=row, column=2).value,
                        sheet.cell(row=row, column=3).value))
     assert result == expected_result
 
 
-def test_existing_file_is_overwritten(tmp_path):
+def test_team_tabs_come_after_the_full_overview(tmp_path: Path):
+    """With teams, the team tabs follow the Full overview."""
+    # Arrange
+    # As _small_problem_and_schedule, but Mock Mane is a volunteer in team Ticketing.
+    _, schedule = _small_problem_and_schedule()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    volunteer = Volunteer(name="Mock Mane", skills={"Tickets": 1},
+                          available_blocks=set(range(32, 36)), team="Ticketing")
+    problem = Problem(volunteers=[volunteer], posts=[Post("Tickets")], demand=demand,
+                      settings=RULES, team_colours={"Ticketing": ""})
+    path = tmp_path / "output.xlsx"
+
+    expected = ["Schedule", "Individual schedules", "Full overview", "Team Ticketing"]
+
+    # Act
+    write_output(problem, schedule, path)
+
+    # Assert
+    workbook = openpyxl.load_workbook(path)
+    assert workbook.sheetnames == expected
+
+
+def test_existing_file_is_overwritten(tmp_path: Path):
     """An existing file at the path is replaced by the new output."""
     # Arrange
     problem, schedule = _small_problem_and_schedule()
@@ -90,7 +121,8 @@ def test_existing_file_is_overwritten(tmp_path):
 
     # Assert
     workbook = openpyxl.load_workbook(path)
-    assert workbook.sheetnames == ["Schedule"]
+    assert workbook.sheetnames == ["Schedule", "Individual schedules",
+                                   "Full overview"]
 
 
 @pytest.mark.parametrize("file_name", ["output.ods", "output.xls", "output"])

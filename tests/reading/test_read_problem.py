@@ -20,13 +20,16 @@ TEST_WORKBOOK = Path(__file__).parent.parent / "data" / "test_input.xlsx"
 GOOD_PROBLEM = Problem(
     volunteers=[
         Volunteer(name="Mock Mane", skills={"Tickets": 3},
-                  available_blocks=set(range(0, 96)),         # all of Friday
-                  max_minutes_per_day=480, max_minutes_total=960),   # the defaults
+                  available_blocks=set(range(0, 96)),               # all of Friday
+                  max_minutes_per_day=480, max_minutes_total=960,   # the defaults
+                  team="Ticketing"),
         Volunteer(name="Testy Hooves", skills={"Tickets": 1, "Infobooth": 3},
                   available_blocks=set(range(112, 128)),      # Saturday 10:00-14:00
-                  max_minutes_per_day=480, max_minutes_total=960),
+                  max_minutes_per_day=480, max_minutes_total=960,
+                  team="Infobooth"),
     ],
-    posts=[Post(name="Tickets"), Post(name="Infobooth")],
+    posts=[Post(name="Tickets", group="Ticketing", colour="C9DAF8"),
+           Post(name="Infobooth", group="Infobooth", colour="D9EAD3")],
     demand={("Tickets", 32): 1, ("Tickets", 33): 1,           # Friday 14:00-15:00
             ("Tickets", 34): 1, ("Tickets", 35): 1,
             ("Infobooth", 112): 1, ("Infobooth", 113): 1,     # Saturday 10:00-11:00
@@ -34,7 +37,8 @@ GOOD_PROBLEM = Problem(
     settings=Settings(min_stretch_minutes=60, max_stretch_minutes=180,
                       min_break_minutes=30, days=("Friday", "Saturday"),
                       default_max_minutes_per_day=480, default_max_minutes_total=960,
-                      soft_rules=ALL_SOFT_RULES))
+                      soft_rules=ALL_SOFT_RULES),
+    team_colours={"Ticketing": "C9DAF8", "Infobooth": ""})
 
 
 def _add_sheet(workbook: Workbook, title: str, rows: list[tuple]) -> None:
@@ -50,7 +54,7 @@ def _good_workbook() -> Workbook:
     workbook.remove(workbook.active)   # a new workbook starts with a tab "Sheet"
     _add_sheet(workbook, "Settings", [
         ("Setting", "Value"),
-        ("Workbook format version", 3),
+        ("Workbook format version", 4),
         ("Time step", 15),
         ("Day boundary", "06:00"),
         ("Days", "Friday, Saturday"),
@@ -63,10 +67,14 @@ def _good_workbook() -> Workbook:
         ("Nickname", "Team", "Friday", "Saturday", "Max hours per day", "Max hours total"),
         ("Mock Mane", "Ticketing", "yes", "no"),        # empty limits: the defaults
         ("Testy Hooves", "Infobooth", "no", "10:00-14:00")])
+    _add_sheet(workbook, "Teams", [
+        ("Team", "Colour"),
+        ("Ticketing", "C9DAF8"),
+        ("Infobooth", "")])                             # a team without a colour
     _add_sheet(workbook, "Posts", [
-        ("Post",),
-        ("Tickets",),
-        ("Infobooth",)])
+        ("Post", "Group", "Colour"),
+        ("Tickets", "Ticketing", "C9DAF8"),
+        ("Infobooth", "Infobooth", "D9EAD3")])
     _add_sheet(workbook, "Skills", [
         ("Nickname", "Team", "Tickets", "Infobooth"),
         ("Mock Mane", "Ticketing", 3, None),
@@ -173,7 +181,8 @@ def test_file_that_is_not_a_real_workbook_raises_workbook_error(tmp_path):
         read_problem(path)
 
 
-@pytest.mark.parametrize("tab", ["Settings", "Volunteers", "Posts", "Skills", "Demand"])
+@pytest.mark.parametrize("tab", ["Settings", "Volunteers", "Teams", "Posts", "Skills",
+                                 "Demand"])
 def test_missing_tab_raises_workbook_error(tmp_path, tab):
     """Each required tab must be there; a missing one is an error naming it."""
     # Arrange
@@ -289,8 +298,10 @@ def test_the_test_workbook_can_be_read():
 
     # Assert
     assert len(problem.volunteers) == 5
-    assert problem.posts == [Post(name="Tickets"), Post(name="Infobooth"),
-                             Post(name="Security - Downstairs")]
+    post_names = []                  # only the names matter here, not group or colour
+    for post in problem.posts:
+        post_names.append(post.name)
+    assert post_names == ["Tickets", "Infobooth", "Security - Downstairs"]
     assert problem.settings.days == ("Friday", "Saturday", "Sunday")
 
 
@@ -322,3 +333,71 @@ def test_read_problem_gives_each_volunteer_their_hour_limits():
     assert volunteers["Testy Hooves"].max_minutes_total is None     # "none" = no limit
     assert volunteers["Mock Mane"].max_minutes_per_day == 480       # empty: the defaults
     assert volunteers["Mock Mane"].max_minutes_total == 960         # (8 and 16 hours)
+
+
+def test_groups_colours_and_teams_are_read_from_the_test_workbook():
+    """In the test workbook Tickets has group Ticketing and colour C9DAF8; Mock Mane is in
+    team Ticketing."""
+    # Arrange
+    # (Nothing to arrange: the test workbook is TEST_WORKBOOK.)
+
+    # Act
+    problem = read_problem(TEST_WORKBOOK)
+
+    # Assert
+    posts = {}
+    for post in problem.posts:
+        posts[post.name] = post
+    volunteers = {}
+    for volunteer in problem.volunteers:
+        volunteers[volunteer.name] = volunteer
+
+    assert posts["Tickets"].group == "Ticketing"
+    assert posts["Tickets"].colour == "C9DAF8"
+    assert volunteers["Mock Mane"].team == "Ticketing"
+
+
+def test_team_on_volunteers_that_is_not_on_teams_raises_workbook_error(tmp_path: Path):
+    """A team on Volunteers that is not on the Teams tab (e.g. a typo) is an error naming
+    the volunteer and the team."""
+    # Arrange
+    workbook = _good_workbook()
+    workbook["Volunteers"].cell(row=3, column=2).value = "Infobooht"   # Testy Hooves, Team
+    path = _save(workbook, tmp_path)
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(WorkbookError, match="Testy Hooves.*Infobooht"):
+        read_problem(path)
+
+
+def test_volunteer_without_a_team_is_fine(tmp_path: Path):
+    """An empty Team cell on Volunteers needs no row on the Teams tab."""
+    # Arrange
+    workbook = _good_workbook()
+    workbook["Volunteers"].cell(row=2, column=2).value = None         # Mock Mane, Team
+    path = _save(workbook, tmp_path)
+
+    # Act
+    problem = read_problem(path)
+
+    # Assert
+    volunteers = {}
+    for volunteer in problem.volunteers:
+        volunteers[volunteer.name] = volunteer
+    assert volunteers["Mock Mane"].team == ""
+
+
+def test_team_colours_are_read_from_the_test_workbook():
+    """The test workbook's Teams tab gives every team its colour; Gopher has none ("")."""
+    # Arrange
+    # (Nothing to arrange: the test workbook is TEST_WORKBOOK.)
+
+    # Act
+    problem = read_problem(TEST_WORKBOOK)
+
+    # Assert
+    assert problem.team_colours == {"Ticketing": "C9DAF8", "Infobooth": "D9EAD3",
+                                    "Security": "F4CCCC", "Gopher": ""}

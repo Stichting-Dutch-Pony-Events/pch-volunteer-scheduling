@@ -65,7 +65,11 @@ Version 1.1 makes the schedule nicer and easier to read.
       far: it says when it has found a first schedule, Ctrl+C stops the search and keeps
       the best schedule so far, and at the end it says whether the schedule is the best
       possible, and if not, how much better the best possible could be)
-- [ ] Individual schedules in the output: per volunteer their shifts
+- [x] Individual schedules in the output: per volunteer their shifts, in the colours of
+      their posts and teams; plus a full overview (everyone's weekend on one row) and a tab
+      per team
+- [ ] A nicer post schedule: post colours in the header, fitting column widths, a line
+      between days, meal times highlighted
 
 ### Later
 
@@ -75,6 +79,8 @@ Version 1.1 makes the schedule nicer and easier to read.
 - [ ] Maybe: check any schedule against the rules, also one changed by hand afterwards
 - [ ] Event wishes (REALLY want / would like to attend), read from the form answers
 - [ ] More output: a "no double booking" check tab
+- [ ] More output: an "Assignments" tab, one row per shift with room for notes; later
+      also read back in, to check or change an existing schedule
 - [ ] Choose the times the schedule shows (e.g. 08:00-02:00), instead of only the open hours
 - [ ] More command line options
 - [ ] All input errors shown at once, instead of stopping at the first one
@@ -100,8 +106,8 @@ Input workbook (.xlsx)  (later also the form answers, .csv)
         scheduler/writing/     writes the output workbook (.xlsx)
 ```
 
-The input workbook has these tabs: ReadMe, Settings, Volunteers, Posts, Skills, Events,
-Demand, Wishes and Fixed. The ReadMe tab inside the workbook explains each one.
+The input workbook has these tabs: ReadMe, Settings, Volunteers, Teams, Posts, Skills,
+Events, Demand, Wishes and Fixed. The ReadMe tab inside the workbook explains each one.
 Time is planned in 15-minute blocks; times after midnight belong to the convention day
 before (Saturday 01:00 is the Saturday night).
 

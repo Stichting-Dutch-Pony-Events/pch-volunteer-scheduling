@@ -1,7 +1,7 @@
 """The data the scheduler works with: volunteers, posts, settings, the problem to solve
 and the schedule that comes out, plus small helpers for blocks of time.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # Time is measured in blocks of 15 minutes. Block 0 is 06:00 on the first day; a day
 # runs from 06:00 to 06:00 the next morning, so it has 24 * 4 = 96 blocks.
@@ -51,12 +51,18 @@ class Volunteer:
     # in minutes (None = no limit). The workbook gives whole hours.
     max_minutes_per_day: int | None = None
     max_minutes_total: int | None = None
+    # The team this volunteer belongs to, e.g. "Ticketing" (only for the output; "" = none).
+    team: str = ""
 
 
 @dataclass
 class Post:
     """A place or task that needs volunteers, e.g. Tickets or Infobooth."""
     name: str
+    # The group this post belongs to, e.g. "Ticketing" ("" = none), and its colour in the
+    # output as six hex digits in capitals, e.g. "C9DAF8" ("" = no colour, white).
+    group: str = ""
+    colour: str = ""
 
 
 # frozen=True: settings cannot be changed after creation. That also lets Python
@@ -115,6 +121,10 @@ class Problem:
     # (post, block) -> number of volunteers needed (missing = closed)
     demand: dict[tuple[str, int], int]
     settings: Settings = Settings()
+    # team -> colour in the output as six hex digits in capitals ("" = no colour, white).
+    # field(default_factory=dict): every Problem gets its own new, empty dict. A plain
+    # "= {}" would be one dict shared by all Problems, so dataclasses refuse it.
+    team_colours: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -150,6 +160,32 @@ class Schedule:
                 blocks.add(assigned_block)
 
         return runs_of_consecutive_blocks(blocks)
+
+    def shifts_of(self, volunteer_name: str) -> list[tuple[str, int, int]]:
+        """Shifts of this volunteer: runs of consecutive blocks at one post.
+
+        Each shift is (post, first_block, block_after_last), sorted by time. Unlike a work
+        stretch, moving straight on to another post starts a new shift.
+        Example: Tickets 0-3, then Infobooth 4-6 -> [("Tickets", 0, 4), ("Infobooth", 4, 7)]
+        """
+        # Isolate what posts the volunteer is assigned, and what blocks
+        blocks_per_post = {}  # dict(postname) -> set() blocks assigned
+        for assigned_volunteer_name, assigned_post, assigned_block in self.assignments:
+            if assigned_volunteer_name == volunteer_name:
+                if assigned_post not in blocks_per_post:
+                    blocks_per_post[assigned_post] = set()
+
+                blocks_per_post[assigned_post].add(assigned_block)
+
+        # Generate the shifts from those
+        shifts = []  # [(post, first_block, block_after_last), ...]
+        for post, blocks in blocks_per_post.items():
+            for first_block, block_after_last in runs_of_consecutive_blocks(blocks):
+                shifts.append((post, first_block, block_after_last))
+
+        # Sort by the first block (time order), then by post name when two start together.
+        shifts.sort(key=lambda shift: (shift[1], shift[0]))
+        return shifts
 
 
 def block_of(day: str, time: str, settings: Settings) -> int:
@@ -201,6 +237,24 @@ def day_and_time_of(block: int, settings: Settings) -> tuple[str, str]:
     minutes = minutes_since_day_start % 60
 
     return (day, f"{hours:02d}:{minutes:02d}")
+
+
+def end_time_of(block_after_last: int, settings: Settings) -> str:
+    """The end time ("HH:MM") of a time range that stops just before block_after_last.
+
+    Usually that is simply the time of block_after_last. But a range that runs until the
+    very end of the convention has a block_after_last that no longer exists, so day_and_time_of
+    would raise; that range ends at the day boundary (06:00).
+    """
+    final_block = (len(settings.days) * BLOCKS_PER_DAY) - 1
+
+    if block_after_last > final_block:
+        # The convention ends at 06:00, the same time of day as block 0.
+        _, end = day_and_time_of(block=0, settings=settings)
+    else:
+        _, end = day_and_time_of(block=block_after_last, settings=settings)
+
+    return end
 
 
 def day_of(block: int, settings: Settings) -> str:
