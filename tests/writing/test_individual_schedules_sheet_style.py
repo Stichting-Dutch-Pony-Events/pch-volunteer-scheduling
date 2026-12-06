@@ -2,6 +2,7 @@
 import openpyxl
 
 from scheduler.model import Post, Problem, Schedule
+from scheduler.writing.colours import PALETTE
 from scheduler.writing.individual_schedules_sheet import create_individual_schedules_sheet
 from tests.writing.individual_schedules_test_tools import (ALL_DAYS, FIRST_ROW,
                                                            FIRST_VOLUNTEER_COLUMN, TEAM_ROW,
@@ -100,10 +101,11 @@ def test_boxes_at_different_posts_each_get_their_own_colour():
     assert result == expected
 
 
-def test_box_at_a_post_without_a_colour_has_no_fill():
-    """A box at a post with colour "" (no colour) is white: its cells have no fill."""
+def test_box_at_a_post_without_a_colour_gets_a_palette_colour():
+    """A box at a post without a colour gets a palette colour, the same as on the Full overview."""
     # Arrange
-    # Tickets 08:00-10:00 (blocks 8-15) at a post without a colour: a box of four rows.
+    # Tickets 08:00-10:00 (blocks 8-15) at a post without a colour: a box of four rows. It is
+    # the only post, so its colour is the first one of the palette.
     workbook = openpyxl.Workbook()
     demand = {}
     for block in range(8, 16):
@@ -113,15 +115,54 @@ def test_box_at_a_post_without_a_colour_has_no_fill():
                            posts=[Post("Tickets")])
     schedule = Schedule(assignments=make_assignments("Mock Mane", "Tickets", 8, 16))
 
-    expected = [None, None, None, None]   # no fill in any of the four cells
+    expected = []
+    for _ in range(4):            # top, two middle cells, bottom
+        expected.append(PALETTE[0])
 
     # Act
     create_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
+    # FIRST_ROW is the margin row (07:30), so the box is in the four rows below it.
     sheet = workbook["Individual schedules"]
     result = []
     for row in range(FIRST_ROW + 1, FIRST_ROW + 5):
+        result.append(fill_colour(sheet.cell(row=row, column=FIRST_VOLUNTEER_COLUMN)))
+    assert result == expected
+
+
+def test_boxes_at_two_posts_without_a_colour_get_different_palette_colours():
+    """Two posts without a group or colour each get their own palette colour, in post order."""
+    # Arrange
+    # Tickets 08:00-10:00 (blocks 8-15), then straight on Infobooth 10:00-12:00 (16-23). Both
+    # posts have no group and no colour, so each is a group of its own: Tickets gets the
+    # first palette colour, Infobooth the second.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(8, 16):
+        demand[("Tickets", block)] = 1
+    for block in range(16, 24):
+        demand[("Infobooth", block)] = 1
+    problem = make_problem(volunteers=[make_volunteer("Mock Mane", ALL_DAYS)],
+                           demand=demand,
+                           posts=[Post("Tickets"), Post("Infobooth")])
+    schedule = Schedule(assignments=make_assignments("Mock Mane", "Tickets", 8, 16)
+                        | make_assignments("Mock Mane", "Infobooth", 16, 24))
+
+    expected = []
+    for _ in range(4):            # the Tickets box: 08:00-09:30
+        expected.append(PALETTE[0])
+    for _ in range(4):            # the Infobooth box: 10:00-11:30
+        expected.append(PALETTE[1])
+
+    # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
+
+    # Assert
+    # FIRST_ROW is the margin row (07:30), so the boxes are in the eight rows below it.
+    sheet = workbook["Individual schedules"]
+    result = []
+    for row in range(FIRST_ROW + 1, FIRST_ROW + 9):
         result.append(fill_colour(sheet.cell(row=row, column=FIRST_VOLUNTEER_COLUMN)))
     assert result == expected
 
@@ -201,10 +242,11 @@ def test_team_cell_has_the_teams_colour():
     assert team_colour == "C9DAF8"
 
 
-def test_team_without_a_colour_has_no_fill():
-    """A team with colour "" on the Teams tab gives a team cell without fill (white)."""
+def test_team_without_a_colour_gets_a_palette_colour():
+    """A team without a colour on the Teams tab gets a palette colour in its team cell."""
     # Arrange
-    # Ticketing is on the Teams tab, but without a colour.
+    # Ticketing is on the Teams tab, but without a colour. It is the only team, so its
+    # colour is the first one of the palette.
     workbook = openpyxl.Workbook()
     demand = {}
     for block in range(8, 16):
@@ -221,8 +263,45 @@ def test_team_without_a_colour_has_no_fill():
 
     # Assert
     sheet = workbook["Individual schedules"]
-    assert sheet.cell(row=TEAM_ROW, column=FIRST_VOLUNTEER_COLUMN).value == "Ticketing"
-    assert fill_colour(sheet.cell(row=TEAM_ROW, column=FIRST_VOLUNTEER_COLUMN)) is None
+    team_colour = fill_colour(sheet.cell(row=TEAM_ROW, column=FIRST_VOLUNTEER_COLUMN))
+    assert team_colour == PALETTE[0]
+
+
+def test_teams_without_a_colour_get_palette_colours_in_the_order_of_the_teams_tab():
+    """Teams without a colour get the palette colours in the order of the Teams tab."""
+    # Arrange
+    # Ticketing comes first on the Teams tab, so it gets the first palette colour and
+    # Infobooth the second. The columns are in alphabetical order, so Mock Mane (Infobooth)
+    # comes first: colours given in column order would be the other way round.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(8, 16):
+        demand[("Tickets", block)] = 1
+    problem = make_problem(volunteers=[make_volunteer(name="Mock Mane",
+                                                      available_blocks=ALL_DAYS,
+                                                      team="Infobooth"),
+                                       make_volunteer(name="Testy Hooves",
+                                                      available_blocks=ALL_DAYS,
+                                                      team="Ticketing")],
+                           demand=demand,
+                           team_colours={"Ticketing": "", "Infobooth": ""})
+    schedule = Schedule(assignments=make_assignments("Mock Mane", "Tickets", 8, 16))
+
+    expected = {"Mock Mane": PALETTE[1],
+                "Testy Hooves": PALETTE[0]}
+
+    # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
+
+    # Assert
+    # Every volunteer column, up to and including the last one (max_column).
+    sheet = workbook["Individual schedules"]
+    result = {}
+    for column in range(FIRST_VOLUNTEER_COLUMN, sheet.max_column + 1):
+        volunteer_name = sheet.cell(row=1, column=column).value
+        team_colour = fill_colour(sheet.cell(row=TEAM_ROW, column=column))
+        result[volunteer_name] = team_colour
+    assert result == expected
 
 
 def test_volunteer_without_a_team_has_an_empty_team_cell():

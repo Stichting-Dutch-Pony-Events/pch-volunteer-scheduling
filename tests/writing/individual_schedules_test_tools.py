@@ -39,8 +39,9 @@ def make_problem(volunteers: list[Volunteer],
                  team_colours: dict[str, str] | None = None) -> Problem:
     """A problem with these volunteers and this demand.
 
-    The posts are Tickets and Infobooth without colours, unless other posts are given;
-    there are no team colours unless they are given.
+    The posts are Tickets (group Ticketing, colour C9DAF8) and Infobooth (group Infobooth,
+    colour AABBCC), unless other posts are given; there are no team colours unless they
+    are given.
     """
     # None as the default instead of a list or dict: a default like [] would be one list
     # shared by every call (the same reason Problem uses field(default_factory=dict)).
