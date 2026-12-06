@@ -13,7 +13,6 @@ from tests.writing.individual_schedules_test_tools import (ALL_DAYS, FIRST_ROW,
 
 # Colours
 
-
 def test_every_cell_of_a_box_has_its_posts_colour():
     """The top, middle and bottom cells of a box are filled with the colour of its post."""
     # Arrange
