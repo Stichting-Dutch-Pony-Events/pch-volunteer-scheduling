@@ -1732,9 +1732,13 @@ After the minimal viable scheduler:
             full_overview_sheet.py to `writing/colours.py`, their 8 tests to
             tests/writing/test_colours.py; 738 green. Then (user, same day) the two copies
             of `_fill` (Full overview, Individual schedules) became one public `fill(colour)`
-            in colours.py, with 2 direct tests in test_colours.py; 740 green. Next: 4b, tests
-            that the Individual schedules tab uses post_colours/team_colours (palette
-            colours for posts/teams without one).
+            in colours.py, with 2 direct tests in test_colours.py; 740 green. **4b done
+            (2026-12-06):** 4 tests by Claude (palette colour for a post / team without one;
+            two posts get different ones; teams in the order of the Teams tab, not of the
+            columns), implemented by the user (`post_colours` for the boxes, `team_colours`
+            in `_style_header`); 742 green. **Step 4 done.** Next: decide on step 5 (post
+            colours in the Schedule tab's header; Claude suggests dropping it), the small open
+            points, a PCH render (usual computer), then README Status and the PR.
       **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
       `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
       in the parse_colour tests (step 5a).

@@ -17,7 +17,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from scheduler.debug import debug_print
 from scheduler.model import (BLOCKS_PER_DAY, Problem, Schedule, Settings, Volunteer,
                              day_and_time_of, end_time_of)
-from scheduler.writing.colours import fill
+from scheduler.writing.colours import fill, post_colours, team_colours
 from scheduler.writing.schedule_sheet import rows_to_show
 
 FIRST_ROW = 3
@@ -82,7 +82,9 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
     team in the team's colour ("Team" in B2); row 1 bold, nicknames and teams centred, a
     line under row 2. Each shift is a box of cells with an outside
     border, filled with its post's colour: the post in the top cell, the times in the
-    bottom cell. A free cell is white when the volunteer
+    bottom cell. Posts and teams keep their own colour; one without a colour gets one from
+    the palette (post_colours, team_colours in colours.py), the same as on the Full
+    overview. A free cell is white when the volunteer
     could work then (free_cell_is_white), grey otherwise. Day and Time have fixed widths;
     each volunteer column fits its longest text (column_width).
     """
@@ -155,9 +157,7 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
             sheet.cell(row=sheet_row, column=sheet_column).fill = fill(GREY)
 
     # 7. The boxes (_write_box).
-    colour_of = {}
-    for post in problem.posts:
-        colour_of[post.name] = post.colour
+    colour_of = post_colours(problem)
 
     for volunteer_name, boxes in boxes_per_volunteer.items():
         for box in boxes:
@@ -346,7 +346,8 @@ def column_width(texts: list[str], minimum: int, maximum: int, padding: int) -> 
 def _style_header(sheet: Worksheet, problem: Problem,
                   volunteer_column_of: dict[str, int]) -> None:
     """Style the two header rows: row 1 bold, nicknames and teams centred, each team cell
-    in its team's colour, a line under row 2.
+    in its team's colour (its own, else one from the palette: team_colours), a line under
+    row 2. A volunteer without a team keeps an empty cell without fill.
 
     volunteer_column_of gives each volunteer's column number. The line runs under all of
     row 2 (from column A on), so it separates the header from the schedule in one piece.
@@ -360,10 +361,11 @@ def _style_header(sheet: Worksheet, problem: Problem,
         sheet.cell(row=1, column=column).alignment = HEADER_ALIGNMENT
         sheet.cell(row=2, column=column).alignment = HEADER_ALIGNMENT
 
-    # The team cells in the team's colour (a team without a colour: no fill, white).
+    # The team cells in the team's colour (a team without a colour gets one assigned).
+    colour_of_team = team_colours(problem)
     for volunteer in problem.volunteers:
         if volunteer.team != "":
-            team_colour = problem.team_colours.get(volunteer.team, "")
+            team_colour = colour_of_team.get(volunteer.team, "")
             sheet.cell(row=2, column=volunteer_column_of[volunteer.name]).fill = fill(team_colour)
 
     # A line under row 2.
@@ -379,7 +381,8 @@ def _write_box(sheet: Worksheet, column: int, box: ShiftBox, sheet_row_of: dict[
     in the top cell and the times ("08:15-10:00", day_and_time_of and end_time_of) in the
     bottom cell; a one-row box gets both in one cell ("Tickets 14:00-14:30"). A bold time
     (box.start_bold, box.end_bold) is written as rich text (CellRichText). The box gets an
-    outside border and every cell is filled with colour (the post's colour; "" = no fill);
+    outside border and every cell is filled with colour (the post's colour from
+    post_colours; "" = no fill);
     its cells are not merged.
     """
     _, start_time = day_and_time_of(box.first_block, settings)
