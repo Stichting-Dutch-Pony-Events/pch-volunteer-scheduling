@@ -608,6 +608,22 @@ def test_nicknames_and_team_names_are_centred():
     assert sheet["C2"].alignment.horizontal == "center"
 
 
+def test_day_time_and_team_labels_keep_the_default_alignment():
+    """A1 (Day), B1 (Time) and B2 (Team) are not centred: they keep the default, on the left."""
+    # Arrange
+    workbook, problem, schedule = _header_test_input()
+
+    # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
+
+    # Assert
+    # The default alignment has horizontal None ("general": Excel puts text on the left).
+    sheet = workbook["Individual schedules"]
+    assert sheet["A1"].alignment.horizontal is None
+    assert sheet["B1"].alignment.horizontal is None
+    assert sheet["B2"].alignment.horizontal is None
+
+
 def test_team_row_has_a_line_below_it():
     """B2 and C2 have a border at the bottom, separating the header from the schedule."""
     # Arrange

@@ -1739,6 +1739,9 @@ After the minimal viable scheduler:
             in `_style_header`); 742 green. **Step 4 done.** Next: decide on step 5 (post
             colours in the Schedule tab's header; Claude suggests dropping it), the small open
             points, a PCH render (usual computer), then README Status and the PR.
+            Guard test `test_day_time_and_team_labels_keep_the_default_alignment` added
+            (Claude, 2026-12-06; green, red when all of rows 1-2 are centred). The user wants
+            step 5 (post colours in the Schedule tab's header): branch still to decide.
       **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
       `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
       in the parse_colour tests (step 5a).
