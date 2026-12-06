@@ -5,8 +5,8 @@ from openpyxl.cell.cell import Cell
 from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.model import Post, Problem, Schedule, Settings, Volunteer, all_blocks
-from scheduler.writing.full_overview_sheet import (BLACK, GREY, PALETTE,
-                                                   create_full_overview_sheet)
+from scheduler.writing.colours import PALETTE
+from scheduler.writing.full_overview_sheet import BLACK, GREY, create_full_overview_sheet
 
 
 # Passed explicitly instead of relying on the defaults in model.py. Friday = blocks 0-95,

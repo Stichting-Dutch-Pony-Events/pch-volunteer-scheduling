@@ -250,7 +250,8 @@ scheduler/solving/    solver.py (solve, make_cp_sat_solver, run_cp_sat, raise_if
 scheduler/writing/    output.py (write_output), schedule_sheet.py (the Schedule tab and
                       its helpers), individual_schedules_sheet.py (the Individual
                       schedules tab and its helpers), full_overview_sheet.py (the Full
-                      overview tab and the team tabs, from the autonomous experiment)
+                      overview tab and the team tabs, from the autonomous experiment),
+                      colours.py (PALETTE, post_colours, team_colours: shared by the tabs)
 tests/                test_debug.py; data/test_input.xlsx (made-up workbook)
 tests/model/          test_model.py, test_time_blocks.py (tests of model.py)
 tests/reading/        test_celltext.py, test_availability.py, test_find_columns.py,
@@ -272,6 +273,7 @@ tests/writing/        test_assign_slots.py, test_write_helpers.py,
                       constants, make_volunteer / make_problem / make_assignments, readers
                       bold_parts / border_sides / fill_colour),
                       test_full_overview_helpers.py, test_create_full_overview_sheet.py,
+                      test_colours.py,
                       test_create_team_overview_sheets.py (tests of writing the
                       output workbook)
 tests/command_line/   test_main.py (tests of the command line)
@@ -1725,6 +1727,11 @@ After the minimal viable scheduler:
             "Day/Time/Team stay left-aligned"; PCH post group "General" (E6E6E6) is close
             to the grey D9D9D9 (input colour or a darker grey). After 5e: README Status,
             PR of `feature/individual_schedules` into `develop`.
+            **Step 4a done (2026-12-06, Claude on request, work laptop):** PALETTE,
+            `post_colours`, `team_colours` and `_colour_group` moved unchanged from
+            full_overview_sheet.py to `writing/colours.py`, their 8 tests to
+            tests/writing/test_colours.py; 738 green. Next: 4b, tests that the Individual
+            schedules tab uses them (palette colours for posts/teams without one).
       **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
       `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
       in the parse_colour tests (step 5a).

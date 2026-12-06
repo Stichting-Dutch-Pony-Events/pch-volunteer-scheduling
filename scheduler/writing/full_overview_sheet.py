@@ -13,8 +13,9 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.debug import debug_print
-from scheduler.model import (BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Post, Problem, Schedule,
-                             Settings, Volunteer, day_and_time_of, end_time_of)
+from scheduler.model import (BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Problem, Schedule, Settings,
+                             Volunteer, day_and_time_of, end_time_of)
+from scheduler.writing.colours import post_colours, team_colours
 
 # The layout of the tab: row 1 = the day above every whole hour, row 2 = "Name" and the
 # times, one row per volunteer from row 3; column A = the names, the first day's quarter
@@ -39,11 +40,6 @@ BLACK = "000000"
 WHITE = "FFFFFF"
 HOUR_LINE = "660000"
 HOUR_FILL = "FCE5CD"
-# Borrowed from UKPC: the task colours of its Full Overview, given in turn to the post
-# groups and teams that have no colour of their own (see post_colours, team_colours).
-PALETTE = ["B4A7D6", "EA9999", "A4C2F4", "B6D7A8", "D0E0E3", "D5A6BD", "FBE69C", "A2C4C9",
-           "F9CB9C"]
-
 # Sizes (checked by rendering the tab to a picture): a shift's text is two or three lines
 # (post, maybe a detail, times), up to four when a narrow shift wraps, hence 45 points; a
 # shift of at most SHORT_SHIFT_BLOCKS blocks is narrow, so it gets a smaller font.
@@ -250,51 +246,6 @@ def block_is_white(volunteer: Volunteer, block: int, problem: Problem) -> bool:
     return False
 
 
-def post_colours(problem: Problem) -> dict[str, str]:
-    """The colour of every post on this tab: its own colour, else one from PALETTE.
-
-    A post without a colour gets the palette colour of its group, so a group's posts look
-    alike; a post without a group counts as a group of its own. The groups that need a
-    colour get the palette colours in the order of the Posts tab, starting again at the
-    first colour after the last one.
-    """
-    # 1. The groups that need a palette colour, in the order of the Posts tab. A post without
-    #    a group stands for itself (its name is its "group").
-    groups_without_colour = []
-    for post in problem.posts:
-        group = _colour_group(post)
-        if post.colour == "" and group not in groups_without_colour:
-            groups_without_colour.append(group)
-
-    # 2. Every post: its own colour, or the palette colour of its group. The % starts again
-    #    at the first palette colour after the last one.
-    colours = {}
-    for post in problem.posts:
-        if post.colour != "":
-            colours[post.name] = post.colour
-        else:
-            index = groups_without_colour.index(_colour_group(post))
-            colours[post.name] = PALETTE[index % len(PALETTE)]
-    return colours
-
-
-def team_colours(problem: Problem) -> dict[str, str]:
-    """The colour of every team on this tab: its own colour, else one from PALETTE.
-
-    The teams are those of problem.team_colours (in that order); the teams without a colour
-    get the palette colours in turn, starting again after the last one.
-    """
-    colours = {}
-    teams_given_a_palette_colour = 0
-    for team, colour in problem.team_colours.items():
-        if colour != "":
-            colours[team] = colour
-        else:
-            colours[team] = PALETTE[teams_given_a_palette_colour % len(PALETTE)]
-            teams_given_a_palette_colour = teams_given_a_palette_colour + 1
-    return colours
-
-
 def split_at_day_boundaries(first_block: int, block_after_last: int) -> list[tuple[int, int]]:
     """A shift as (first_block, block_after_last) pieces, one per convention day, in order.
 
@@ -394,13 +345,6 @@ def _write_shift(sheet: Worksheet, row: int, column_of_block: dict[int, int], fi
         if block == block_after_last - 1:
             right = THIN
         cell.border = Border(top=THIN, bottom=THIN, left=left, right=right)
-
-
-def _colour_group(post: Post) -> str:
-    """The group a post shares its palette colour with: its group, or its own name."""
-    if post.group == "":
-        return post.name
-    return post.group
 
 
 def _fill(colour: str) -> PatternFill:

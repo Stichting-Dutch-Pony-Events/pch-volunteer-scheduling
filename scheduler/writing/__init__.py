@@ -7,4 +7,6 @@
                         and its helpers
     full_overview_sheet.py
                         the tab "Full overview": create_full_overview_sheet() and its helpers
+    colours.py          post_colours(), team_colours(): the colours of posts and teams on
+                        every output tab (their own colour, else one from PALETTE)
 """
