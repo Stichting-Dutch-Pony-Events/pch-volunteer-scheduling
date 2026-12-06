@@ -251,7 +251,7 @@ scheduler/writing/    output.py (write_output), schedule_sheet.py (the Schedule 
                       its helpers), individual_schedules_sheet.py (the Individual
                       schedules tab and its helpers), full_overview_sheet.py (the Full
                       overview tab and the team tabs, from the autonomous experiment),
-                      colours.py (PALETTE, post_colours, team_colours: shared by the tabs)
+                      colours.py (PALETTE, post_colours, team_colours, fill: shared by the tabs)
 tests/                test_debug.py; data/test_input.xlsx (made-up workbook)
 tests/model/          test_model.py, test_time_blocks.py (tests of model.py)
 tests/reading/        test_celltext.py, test_availability.py, test_find_columns.py,
@@ -1730,8 +1730,11 @@ After the minimal viable scheduler:
             **Step 4a done (2026-12-06, Claude on request, work laptop):** PALETTE,
             `post_colours`, `team_colours` and `_colour_group` moved unchanged from
             full_overview_sheet.py to `writing/colours.py`, their 8 tests to
-            tests/writing/test_colours.py; 738 green. Next: 4b, tests that the Individual
-            schedules tab uses them (palette colours for posts/teams without one).
+            tests/writing/test_colours.py; 738 green. Then (user, same day) the two copies
+            of `_fill` (Full overview, Individual schedules) became one public `fill(colour)`
+            in colours.py, with 2 direct tests in test_colours.py; 740 green. Next: 4b, tests
+            that the Individual schedules tab uses post_colours/team_colours (palette
+            colours for posts/teams without one).
       **Status 2026-11-27 (company laptop):** pulled up to `0b530e7` (stubs for
       `parse_colour`); 601 green, 15 skipped (the parse_colour stubs). Next: the user fills
       in the parse_colour tests (step 5a).

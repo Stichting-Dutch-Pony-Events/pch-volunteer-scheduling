@@ -10,13 +10,14 @@ from dataclasses import dataclass
 from openpyxl import Workbook
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.styles import Alignment, Border, Font, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.debug import debug_print
 from scheduler.model import (BLOCKS_PER_DAY, Problem, Schedule, Settings, Volunteer,
                              day_and_time_of, end_time_of)
+from scheduler.writing.colours import fill
 from scheduler.writing.schedule_sheet import rows_to_show
 
 FIRST_ROW = 3
@@ -29,10 +30,9 @@ MIN_COLUMN_WIDTH = 12   # "08:00-10:00" always fits
 MAX_COLUMN_WIDTH = 25   # a longer text shrinks to fit instead (BOX_ALIGNMENT)
 COLUMN_PADDING = 2      # a little room on both sides of the longest text
 
-# The fill of a free cell when the volunteer can't work then (not available, or the
+# The colour of a free cell when the volunteer can't work then (not available, or the
 # convention is not going on). A white cell has no fill at all.
 GREY = "D9D9D9"
-GREY_FILL = PatternFill(fill_type="solid", fgColor=GREY, bgColor=GREY)
 BOLD = InlineFont(b=True)
 # Between the post and the times of a one-row box. A plain space on its own in a rich text
 # piece is dropped by Excel (openpyxl writes it without xml:space="preserve"); a
@@ -152,7 +152,7 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
 
             sheet_row = sheet_row_of[row]
             sheet_column = volunteer_column_of[volunteer.name]
-            sheet.cell(row=sheet_row, column=sheet_column).fill = GREY_FILL
+            sheet.cell(row=sheet_row, column=sheet_column).fill = fill(GREY)
 
     # 7. The boxes (_write_box).
     colour_of = {}
@@ -364,7 +364,7 @@ def _style_header(sheet: Worksheet, problem: Problem,
     for volunteer in problem.volunteers:
         if volunteer.team != "":
             team_colour = problem.team_colours.get(volunteer.team, "")
-            sheet.cell(row=2, column=volunteer_column_of[volunteer.name]).fill = _fill(team_colour)
+            sheet.cell(row=2, column=volunteer_column_of[volunteer.name]).fill = fill(team_colour)
 
     # A line under row 2.
     for cell in sheet[2]:
@@ -447,18 +447,7 @@ def _box_cell(sheet: Worksheet, row: int, column: int, richtext: CellRichText | 
         sheet.cell(row=row, column=column).border = border
 
     # 3. add the colour
-    sheet.cell(row=row, column=column).fill = _fill(colour)
+    sheet.cell(row=row, column=column).fill = fill(colour)
 
     # 4. add the box alignment
     sheet.cell(row=row, column=column).alignment = BOX_ALIGNMENT
-
-
-def _fill(colour: str) -> PatternFill:
-    """A solid fill in this colour ("RRGGBB"), or no fill at all (white) for "" (no colour).
-
-    "No fill" is a fill too, so setting it also removes a grey that was there before.
-    """
-    if colour == "":
-        return PatternFill(patternType=None)
-
-    return PatternFill(patternType="solid", fgColor=colour, bgColor=colour)

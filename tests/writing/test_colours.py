@@ -1,6 +1,6 @@
 """Tests of the colours of posts and teams in the output (no workbook needed)."""
 from scheduler.model import Post, Problem, Settings
-from scheduler.writing.colours import PALETTE, post_colours, team_colours
+from scheduler.writing.colours import PALETTE, fill, post_colours, team_colours
 
 
 # Passed explicitly instead of relying on the defaults in model.py.
@@ -127,3 +127,31 @@ def test_teams_without_a_colour_get_palette_colours_in_turn():
 
     # Assert
     assert result == expected
+
+
+# fill
+
+def test_fill_of_a_colour_is_solid_in_that_colour():
+    """A colour gives a solid fill in that colour (fgColor and bgColor, Excel needs both)."""
+    # Arrange
+    # (Nothing to arrange: the colour is the argument.)
+
+    # Act
+    result = fill("C9DAF8")
+
+    # Assert
+    assert result.fill_type == "solid"
+    assert result.fgColor.rgb == "00C9DAF8"     # openpyxl puts "00" (alpha) in front
+    assert result.bgColor.rgb == "00C9DAF8"
+
+
+def test_fill_of_no_colour_is_no_fill():
+    """An empty colour ("", no colour) gives no fill at all: the cell is white."""
+    # Arrange
+    # (Nothing to arrange: the colour is the argument.)
+
+    # Act
+    result = fill("")
+
+    # Assert
+    assert result.fill_type is None

@@ -2,7 +2,10 @@
 
 A post or team with its own colour (from the Posts or Teams tab) keeps it; one without
 gets a colour from PALETTE, so every tab shows the same colour for the same post or team.
+fill turns such a colour into the fill of a cell.
 """
+from openpyxl.styles import PatternFill
+
 from scheduler.model import Post, Problem
 
 # Borrowed from UKPC: the task colours of its Full Overview, given in turn to the post
@@ -54,6 +57,17 @@ def team_colours(problem: Problem) -> dict[str, str]:
             colours[team] = PALETTE[teams_given_a_palette_colour % len(PALETTE)]
             teams_given_a_palette_colour = teams_given_a_palette_colour + 1
     return colours
+
+
+def fill(colour: str) -> PatternFill:
+    """A solid fill in this colour ("RRGGBB"), or no fill at all (white) for "" (no colour).
+
+    "No fill" is a fill too, so setting it also removes a grey that was there before.
+    """
+    if colour == "":
+        return PatternFill(fill_type=None)
+    # bgColor as well as fgColor: Excel needs both for some fills (see CLAUDE.md).
+    return PatternFill(fill_type="solid", fgColor=colour, bgColor=colour)
 
 
 def _colour_group(post: Post) -> str:

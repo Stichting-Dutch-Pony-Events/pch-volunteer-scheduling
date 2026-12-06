@@ -8,14 +8,14 @@ without writing a file), then the private helpers that write cells.
 from openpyxl import Workbook
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.styles import Alignment, Border, Font, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.debug import debug_print
 from scheduler.model import (BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Problem, Schedule, Settings,
                              Volunteer, day_and_time_of, end_time_of)
-from scheduler.writing.colours import post_colours, team_colours
+from scheduler.writing.colours import fill, post_colours, team_colours
 
 # The layout of the tab: row 1 = the day above every whole hour, row 2 = "Name" and the
 # times, one row per volunteer from row 3; column A = the names, the first day's quarter
@@ -168,7 +168,7 @@ def _write_overview(sheet: Worksheet, problem: Problem, schedule: Schedule,
         for block, block_column in column_of_block.items():
             cell = sheet.cell(row=row, column=block_column)
             if not block_is_white(volunteer, block, problem):
-                cell.fill = _fill(GREY)
+                cell.fill = fill(GREY)
             if block % BLOCKS_PER_HOUR == 0:
                 cell.border = Border(left=HOUR_SIDE)
 
@@ -269,7 +269,7 @@ def _write_header(sheet: Worksheet, settings: Settings, column_of_block: dict[in
     row 2: "Name" in A2 and the time of every block column, whole hours bold on light
     orange with a thick line on their left.
     """
-    sheet.cell(row=1, column=NAME_COLUMN).fill = _fill(BLACK)
+    sheet.cell(row=1, column=NAME_COLUMN).fill = fill(BLACK)
     name_header = sheet.cell(row=2, column=NAME_COLUMN, value="Name")
     name_header.font = Font(b=True)
     sheet.column_dimensions[get_column_letter(NAME_COLUMN)].width = NAME_COLUMN_WIDTH
@@ -279,7 +279,7 @@ def _write_header(sheet: Worksheet, settings: Settings, column_of_block: dict[in
         whole_hour = block % BLOCKS_PER_HOUR == 0
 
         day_cell = sheet.cell(row=1, column=column)
-        day_cell.fill = _fill(BLACK)
+        day_cell.fill = fill(BLACK)
         if whole_hour:
             day_cell.value = day
             day_cell.font = Font(b=True, i=True, color=WHITE, sz=HEADER_FONT_SIZE)
@@ -288,7 +288,7 @@ def _write_header(sheet: Worksheet, settings: Settings, column_of_block: dict[in
         time_cell.alignment = Alignment(horizontal="center")
         if whole_hour:
             time_cell.font = Font(b=True, sz=HEADER_FONT_SIZE)
-            time_cell.fill = _fill(HOUR_FILL)
+            time_cell.fill = fill(HOUR_FILL)
             time_cell.border = Border(left=HOUR_SIDE)
         else:
             time_cell.font = Font(sz=HEADER_FONT_SIZE)
@@ -299,7 +299,7 @@ def _write_header(sheet: Worksheet, settings: Settings, column_of_block: dict[in
 def _write_separator(sheet: Worksheet, column: int, last_row: int) -> None:
     """Make one narrow column black from row 1 down to the last volunteer: a day separator."""
     for row in range(1, last_row + 1):
-        sheet.cell(row=row, column=column).fill = _fill(BLACK)
+        sheet.cell(row=row, column=column).fill = fill(BLACK)
     sheet.column_dimensions[get_column_letter(column)].width = SEPARATOR_COLUMN_WIDTH
 
 
@@ -313,7 +313,7 @@ def _write_name_cell(sheet: Worksheet, row: int, volunteer: Volunteer,
     cell.alignment = Alignment(vertical="center", wrap_text=True)
     cell.font = Font(sz=FONT_SIZE)
     if volunteer.team != "":
-        cell.fill = _fill(colour_of_team.get(volunteer.team, ""))
+        cell.fill = fill(colour_of_team.get(volunteer.team, ""))
 
 
 def _write_shift(sheet: Worksheet, row: int, column_of_block: dict[int, int], first_block: int,
@@ -333,7 +333,7 @@ def _write_shift(sheet: Worksheet, row: int, column_of_block: dict[int, int], fi
         cell = sheet.cell(row=row, column=column_of_block[block])
         if block == first_block:
             cell.value = text
-        cell.fill = _fill(colour)
+        cell.fill = fill(colour)
         cell.font = Font(sz=size)
         cell.alignment = Alignment(horizontal="centerContinuous", vertical="center",
                                    wrap_text=True)
@@ -345,11 +345,3 @@ def _write_shift(sheet: Worksheet, row: int, column_of_block: dict[int, int], fi
         if block == block_after_last - 1:
             right = THIN
         cell.border = Border(top=THIN, bottom=THIN, left=left, right=right)
-
-
-def _fill(colour: str) -> PatternFill:
-    """A solid fill in this colour ("RRGGBB"); no fill at all for "" (no colour)."""
-    if colour == "":
-        return PatternFill(fill_type=None)
-    # bgColor as well as fgColor: Excel needs both for some fills (see CLAUDE.md).
-    return PatternFill(fill_type="solid", fgColor=colour, bgColor=colour)
