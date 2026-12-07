@@ -37,4 +37,13 @@ def fit_column_width(sheet: Worksheet, column: int, minimum: int, maximum: int,
     Every row of the column counts, the header too; empty cells are skipped and a rich text
     (bold parts) counts as its plain text. No defaults: each sheet passes its own widths.
     """
-    raise NotImplementedError
+    texts = []
+    for row in range(1, sheet.max_row + 1):
+        text = sheet.cell(row=row, column=column).value
+        if text is not None:
+            texts.append(str(text))
+
+    width = column_width(texts, minimum, maximum, padding)
+
+    letter = get_column_letter(column)
+    sheet.column_dimensions[letter].width = width
