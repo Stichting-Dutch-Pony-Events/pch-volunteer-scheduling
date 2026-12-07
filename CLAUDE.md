@@ -1437,6 +1437,40 @@ up to date with `main`):
    orange in Day/Time (read from the Settings rows), dark grey outside demand and light
    grey for a slot not needed then (the grey interpretation still to confirm). Revisit
    the whole list with the user before starting.
+   **Proposal (Claude, 2026-12-06; continue here next session, branch
+   `feature/schedule_cosmetics` from `develop` after PR #11):** the Schedule tab now has
+   no styles at all (header Day/Time + "Tickets 1"... per slot, one row per 15 min,
+   frozen at C2). Order, each its own TDD step:
+   1. Column widths: first move `column_width` from individual_schedules_sheet.py to a
+      shared module (e.g. `writing/layout.py`, tests unchanged), then widths for Schedule.
+   2. Header: bold, each post's header cell in its colour from `post_colours`.
+   3. Greys in the body: dark A6A6A6 where the post is closed then (demand 0), light
+      D9D9D9 where the post is open but needs fewer people than this slot number (e.g.
+      Tickets 3 while Tickets needs 2); a needed slot always has a nickname (demand is met
+      exactly), so it stays white. Margin rows between days would be all dark grey.
+   4. A line between days, on **both** tabs (the Individual schedules tab has none yet,
+      though it was agreed for both).
+   5. Meal times light orange FCE4D6 in the Day/Time cells of both tabs. First a reading
+      step: the Settings rows "Lunch window start/end" and "Dinner window start/end" are
+      known but ignored so far (template: 11:30-14:00 and 17:30-19:30, one window for every
+      day).
+   **Open questions for the user:** (a) post colours only in the header (Claude's
+   recommendation: the greys carry the meaning in the body) or also lightly in the body?
+   (b) is the grey reading of step 3 right? (c) the day line: a medium line above the
+   first row of each day, across the whole width? (d) meals: highlight the window on every
+   day (so also Friday and Sunday dinner)? Which times are right: the Settings say
+   11:30-14:00 / 17:30-19:30, the Domain section here says Saturday lunch 12:00-14:00,
+   Saturday dinner 18:00-19:00, Sunday lunch 12:00-14:00 (same open point as the meal
+   breaks item). Possibly per-day windows are needed.
+   **Decided (user, 2026-12-07), branch `feature/schedule-tab-cosmetics` (renamed from
+   a typo on 2026-12-07):** the five steps as proposed, the day line and meal times on both tabs. Plus
+   a separate refactor step: `column_width` goes to a general **`writing/layout.py`**
+   (for layout helpers), and the sheet modules get the prefix **`sheet_`**
+   (`sheet_schedule.py`, `sheet_individual_schedules.py`, `sheet_full_overview.py`).
+   Answers: (a) post colours **only in the header**; (b) the greys as proposed; (c) a
+   **medium** line above the first row of each day, across the whole width; (d) meal
+   windows **per day**, e.g. a Settings row "Saturday lunch" (a known day followed by a
+   meal name); exact format still to agree (see the proposal of 2026-12-07).
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 
