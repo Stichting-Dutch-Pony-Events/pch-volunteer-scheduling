@@ -18,7 +18,7 @@ from scheduler.debug import debug_print
 from scheduler.model import (BLOCKS_PER_DAY, Problem, Schedule, Settings, Volunteer,
                              day_and_time_of, end_time_of)
 from scheduler.writing.colours import fill, post_colours, team_colours
-from scheduler.writing.layout import column_width
+from scheduler.writing.layout import fit_column_width
 from scheduler.writing.sheet_schedule import rows_to_show
 
 FIRST_ROW = 3
@@ -176,18 +176,8 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
     sheet.column_dimensions["A"].width = DAY_COLUMN_WIDTH
     sheet.column_dimensions["B"].width = TIME_COLUMN_WIDTH
     for volunteer in problem.volunteers:
-        column = volunteer_column_of[volunteer.name]
-
-        texts = []
-        for row in range(1, sheet.max_row + 1):
-            text = sheet.cell(row=row, column=column).value
-            if text is not None:
-                texts.append(str(text))
-
-        width = column_width(texts, MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, COLUMN_PADDING)
-
-        letter = get_column_letter(column)
-        sheet.column_dimensions[letter].width = width
+        fit_column_width(sheet, volunteer_column_of[volunteer.name],
+                         MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, COLUMN_PADDING)
 
 
 def half_hour_rows(problem: Problem, margin_rows: int = 0) -> list[int]:
