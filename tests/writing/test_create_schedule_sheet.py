@@ -211,3 +211,86 @@ def test_existing_schedule_sheet_raises_value_error():
     # Assert
     with pytest.raises(ValueError, match="Schedule"):
         create_schedule_sheet(workbook, problem, schedule)
+
+
+# Column widths. Read with sheet.column_dimensions["C"].width (columns by letter: A = Day,
+# B = Time, C = the first slot column). The widths of this tab are Day 10, Time 7, and for a
+# slot column 12 at least, 25 at most, the longest text + 2 in between. How that is computed
+# is tested in test_layout.py; these tests check that this tab uses it on the right columns.
+
+def test_day_and_time_columns_have_their_fixed_widths():
+    """The Day column is 10 wide and the Time column 7, whatever is in them."""
+    # Arrange
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    problem = _problem(["Tickets"], demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    assert sheet.column_dimensions["A"].width == 10
+    assert sheet.column_dimensions["B"].width == 7
+
+
+def test_slot_column_fits_a_long_post_name_in_its_header():
+    """The header "Event setup - Panel 2" (21 characters) gives its column a width of 23."""
+    # Arrange
+    # Event setup - Panel needs 2 on Friday 14:00-15:00, so its columns are C ("... Panel 1")
+    # and D ("... Panel 2"). Short nicknames, so only the header can make D this wide.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Event setup - Panel", block)] = 2
+    problem = _problem(["Event setup - Panel"], demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Event setup - Panel", 32, 36)
+                        | _works("Testy Hooves", "Event setup - Panel", 32, 36))
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    assert sheet.column_dimensions["D"].width == 23
+
+
+def test_slot_column_fits_a_long_nickname():
+    """A nickname of 15 characters ("Placeholder Pip") under "Tickets" gives a width of 17."""
+    # Arrange
+    # Tickets needs 1 on Friday 14:00-15:00: one column C with the short header "Tickets", so
+    # only the nickname below it can make the column this wide.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    problem = _problem(["Tickets"], demand)
+    schedule = Schedule(assignments=_works("Placeholder Pip", "Tickets", 32, 36))
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    assert sheet.column_dimensions["C"].width == 17
+
+
+def test_slot_column_with_only_short_texts_gets_the_minimum():
+    """"Tickets" and "Mock Mane" (9 + 2 = 11) still give the minimum width of 12."""
+    # Arrange
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    problem = _problem(["Tickets"], demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    assert sheet.column_dimensions["C"].width == 12
