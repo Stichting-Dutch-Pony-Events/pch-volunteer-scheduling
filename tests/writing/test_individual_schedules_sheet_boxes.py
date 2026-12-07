@@ -2,7 +2,7 @@
 import openpyxl
 
 from scheduler.model import Schedule
-from scheduler.writing.individual_schedules_sheet import create_individual_schedules_sheet
+from scheduler.writing.sheet_individual_schedules import create_individual_schedules_sheet
 from tests.writing.individual_schedules_test_tools import (ALL_DAYS, FIRST_ROW,
                                                            FIRST_VOLUNTEER_COLUMN, bold_parts,
                                                            border_sides, make_assignments,

@@ -19,7 +19,7 @@ from scheduler.model import (BLOCKS_PER_DAY, Problem, Schedule, Settings, Volunt
                              day_and_time_of, end_time_of)
 from scheduler.writing.colours import fill, post_colours, team_colours
 from scheduler.writing.layout import column_width
-from scheduler.writing.schedule_sheet import rows_to_show
+from scheduler.writing.sheet_schedule import rows_to_show
 
 FIRST_ROW = 3
 FIRST_VOLUNTEER_COLUMN = 3

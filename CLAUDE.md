@@ -225,8 +225,10 @@ Fixture** for a volunteer who is clearly the preferred one ("star volunteer"; ad
   helpers only it uses; `cells.py` has the helpers several readers share (`cell_text`,
   `find_columns`, `find_post_columns`, `parse_availability`, `parse_hour_limits`). A
   new tab (Events, Wishes, Fixed) gets its own module. **writing/** is the same:
-  `output.py` has `write_output` (the table of contents), one module per output tab
-  (`schedule_sheet.py`; later e.g. `individual_sheet.py`).
+  `output.py` has `write_output` (the table of contents), one module per output tab,
+  named `sheet_<tab>.py` (since 2026-12-07: `sheet_schedule.py`,
+  `sheet_individual_schedules.py`, `sheet_full_overview.py`), and shared helpers in
+  `colours.py` and `layout.py`.
 - **pytest** for tests. Version 1.0 runs from the command line; later a small program
   with a window (see the roadmap).
 
@@ -247,9 +249,9 @@ scheduler/solving/    solver.py (solve, make_cp_sat_solver, run_cp_sat, raise_if
                       checks.py
                       (check_problem, find_warnings), variables.py (Works,
                       create_variables, lookup helpers), hard_rules.py (add_<name>_rule)
-scheduler/writing/    output.py (write_output), schedule_sheet.py (the Schedule tab and
-                      its helpers), individual_schedules_sheet.py (the Individual
-                      schedules tab and its helpers), full_overview_sheet.py (the Full
+scheduler/writing/    output.py (write_output), sheet_schedule.py (the Schedule tab and
+                      its helpers), sheet_individual_schedules.py (the Individual
+                      schedules tab and its helpers), sheet_full_overview.py (the Full
                       overview tab and the team tabs, from the autonomous experiment),
                       colours.py (PALETTE, post_colours, team_colours, fill: shared by the tabs),
                       layout.py (column_width: layout helpers shared by the tabs)
@@ -1477,6 +1479,10 @@ up to date with `main`):
    example), its 9 tests (11 cases) to tests/writing/test_layout.py; the tab's width
    constants stay in individual_schedules_sheet.py. 743 green. Next: the `sheet_` rename
    (own step), then widths for the Schedule tab.
+   **Rename done (2026-12-07, Claude on request):** the sheet modules are now
+   `sheet_schedule.py`, `sheet_individual_schedules.py` and `sheet_full_overview.py`
+   (imports and module maps updated; test file names unchanged). Older notes above and
+   below still use the old names. 743 green. Next: widths for the Schedule tab.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 

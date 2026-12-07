@@ -8,7 +8,8 @@ Where to find what, in the order a run goes through them:
     solving/      checks the problem, builds the CP-SAT model and solves it: solver.py
                   (solve), checks.py (check_problem, find_warnings), variables.py,
                   hard_rules.py, soft_rules.py
-    writing/      writes the output workbook: output.py (write_output), schedule_sheet.py
+    writing/      writes the output workbook: output.py (write_output), one sheet_<tab>.py
+                  module per tab, colours.py and layout.py (shared by the tabs)
 
 Used by all of them:
 

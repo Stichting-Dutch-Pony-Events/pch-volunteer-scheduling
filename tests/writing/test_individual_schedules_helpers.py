@@ -1,7 +1,7 @@
 import pytest
 
 from scheduler.model import Post, Problem, Settings, Volunteer, all_blocks
-from scheduler.writing.individual_schedules_sheet import (ShiftBox, free_cell_is_white,
+from scheduler.writing.sheet_individual_schedules import (ShiftBox, free_cell_is_white,
                                                           half_hour_rows, place_shift_boxes)
 
 
