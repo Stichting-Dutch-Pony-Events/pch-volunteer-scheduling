@@ -1,7 +1,10 @@
 """Tests of the layout helpers shared by the output tabs (no workbook needed)."""
+import openpyxl
 import pytest
+from openpyxl.cell.rich_text import CellRichText, TextBlock
+from openpyxl.cell.text import InlineFont
 
-from scheduler.writing.layout import column_width
+from scheduler.writing.layout import column_width, fit_column_width
 
 
 # Column widths for column_width (it has no defaults; concrete numbers here, not the
@@ -147,3 +150,87 @@ def test_column_width_with_padding_above_the_maximum_gives_the_maximum():
 
     # Assert
     assert width == 25
+
+
+# fit_column_width: sets a column's width on a sheet from the texts in it (via column_width).
+# Each test builds a small sheet in memory with openpyxl.Workbook() and reads the result with
+# sheet.column_dimensions["A"].width. Every call passes MIN_WIDTH, MAX_WIDTH, PADDING.
+
+@pytest.mark.parametrize("texts", [
+    ["Event setup - Panel", "Pip", "Mock Mane"],    # longest text in the header (row 1)
+    ["Pip", "Mock Mane", "Event setup - Panel"],    # longest text in the last row (row 3)
+], ids=["longest_in_the_header", "longest_in_the_last_row"])
+def test_fitted_column_counts_every_row_including_the_header(texts: list[str]):
+    """The longest text may be in the header or further down: both count."""
+    # Arrange
+    # One text per row in column A, from row 1 on. The longest, "Event setup - Panel" (19
+    # characters), gives 19 + 2 = 21 wherever it is: a fit that skips the header or the last
+    # row would give 11 (Mock Mane, 9 + 2), so the minimum of 12.
+    sheet = openpyxl.Workbook().active
+    for row, text in enumerate(texts, start=1):    # row 1 gets texts[0], row 2 texts[1], ...
+        sheet.cell(row=row, column=1, value=text)
+
+    # Act
+    fit_column_width(sheet, column=1, minimum=MIN_WIDTH, maximum=MAX_WIDTH, padding=PADDING)
+
+    # Assert
+    width = sheet.column_dimensions["A"].width
+    assert width == 21
+
+
+@pytest.mark.parametrize("empty", ["", None], ids=["empty_string", "none"])
+def test_fitted_column_does_not_count_empty_cells_as_text(empty: str | None):
+    """A column with only empty cells gets just the padding: an empty cell is no text."""
+    # Arrange
+    # Column B holds only an empty cell, between two columns with long texts (they must not
+    # count). minimum=0 here, so only the padding is left (0 + 2 = 2). A fit that counted an
+    # empty cell (None) as the text "None" would give 4 + 2 = 6; with the usual minimum of
+    # 12 both would give 12, so the test could not tell them apart.
+    sheet = openpyxl.Workbook().active
+    texts = ["Event setup - Panel", empty, "Mock Mane"]
+    for column, text in enumerate(texts, start=1):    # column 1 (A) gets texts[0], ...
+        sheet.cell(row=1, column=column, value=text)
+
+    # Act
+    fit_column_width(sheet, column=2, minimum=0, maximum=MAX_WIDTH, padding=PADDING)
+
+    # Assert
+    width = sheet.column_dimensions["B"].width
+    assert width == 2
+
+
+def test_fitted_column_counts_rich_text_as_its_plain_text():
+    """A rich text with a bold part counts as its plain text, e.g. a one-row box."""
+    # Arrange
+    # "Infobooth 14:00-14:30" (21 characters) in two pieces, the end time bold, like a one-row
+    # box: 21 + 2 = 23. A CellRichText is a list of its pieces, so a fit that used len() on
+    # the cell value itself would count 2 pieces (2 + 2 = 4, so the minimum of 12).
+    sheet = openpyxl.Workbook().active
+    rich_text = CellRichText("Infobooth 14:00-", TextBlock(InlineFont(b=True), "14:30"))
+    sheet.cell(row=1, column=1, value=rich_text)
+
+    # Act
+    fit_column_width(sheet, column=1, minimum=MIN_WIDTH, maximum=MAX_WIDTH, padding=PADDING)
+
+    # Assert
+    width = sheet.column_dimensions["A"].width
+    assert width == 23
+
+
+def test_fitting_one_column_leaves_the_next_column_alone():
+    """Only the given column gets a width; the column next to it keeps the default."""
+    # Arrange
+    # Long texts in both A and B; only A is fitted. B's width is read before the fit (openpyxl
+    # gives a default for a column that was never set), so the test doesn't depend on what
+    # that default is. A fit of every column would make B 22 + 2 = 24.
+    sheet = openpyxl.Workbook().active
+    sheet.cell(row=1, column=1, value="Event setup - Panel")
+    sheet.cell(row=1, column=2, value="Event setup - Workshop")
+    width_before = sheet.column_dimensions["B"].width
+
+    # Act
+    fit_column_width(sheet, column=1, minimum=MIN_WIDTH, maximum=MAX_WIDTH, padding=PADDING)
+
+    # Assert
+    width_after = sheet.column_dimensions["B"].width
+    assert width_after == width_before

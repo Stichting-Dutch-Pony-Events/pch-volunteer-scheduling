@@ -1,7 +1,10 @@
 """Layout helpers shared by the output tabs (column widths, later maybe more).
 
-Plain functions without openpyxl, so they can be tested without writing a file.
+column_width is a plain function without openpyxl; fit_column_width uses it on a sheet.
+Neither needs a file: the tests build a sheet in memory.
 """
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.worksheet import Worksheet
 
 
 def column_width(texts: list[str], minimum: int, maximum: int, padding: int) -> float:
@@ -25,3 +28,13 @@ def column_width(texts: list[str], minimum: int, maximum: int, padding: int) -> 
     longest = max((len(text) for text in texts), default=0)
 
     return min(max(longest + padding, minimum), maximum)
+
+
+def fit_column_width(sheet: Worksheet, column: int, minimum: int, maximum: int,
+                     padding: int) -> None:
+    """Set the width of this column (a number, A = 1) to fit the texts in it (column_width).
+
+    Every row of the column counts, the header too; empty cells are skipped and a rich text
+    (bold parts) counts as its plain text. No defaults: each sheet passes its own widths.
+    """
+    raise NotImplementedError

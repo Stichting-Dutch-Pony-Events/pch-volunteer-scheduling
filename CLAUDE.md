@@ -1483,6 +1483,20 @@ up to date with `main`):
    `sheet_schedule.py`, `sheet_individual_schedules.py` and `sheet_full_overview.py`
    (imports and module maps updated; test file names unchanged). Older notes above and
    below still use the old names. 743 green. Next: widths for the Schedule tab.
+   **Widths for the Schedule tab (agreed 2026-12-07), two steps:** (1) the loop that
+   collects a column's texts and sets its width moves out of the Individual schedules tab
+   into `fit_column_width(sheet, column, minimum, maximum, padding) -> None` in layout.py,
+   tested once in test_layout.py (every row incl. the header counts; only empty cells =
+   minimum; rich text counts as plain text; the next column is left alone); the Individual
+   schedules tab then uses it, its 5 width tests unchanged as the guard. (2) The Schedule
+   tab gets its widths: **its own constants in sheet_schedule.py** (user: so each sheet can
+   change them later), for now the same values as Individual schedules (Day 10, Time 7,
+   minimum 12, maximum 25, padding 2); 4 tests in test_create_schedule_sheet.py (Day/Time
+   fixed; a slot column fits a long header such as "Event setup - Panel 2"; fits a long
+   nickname; only short texts = minimum). Sheet tests check only the wiring (which texts
+   a column holds), not the arithmetic (that is column_width's, in test_layout.py).
+   Stubs for (1) written by Claude: `fit_column_width` (NotImplementedError) and 4 test
+   stubs at the end of test_layout.py. 743 green, 4 skipped.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 
