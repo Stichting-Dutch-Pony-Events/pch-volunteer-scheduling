@@ -251,7 +251,8 @@ scheduler/writing/    output.py (write_output), schedule_sheet.py (the Schedule 
                       its helpers), individual_schedules_sheet.py (the Individual
                       schedules tab and its helpers), full_overview_sheet.py (the Full
                       overview tab and the team tabs, from the autonomous experiment),
-                      colours.py (PALETTE, post_colours, team_colours, fill: shared by the tabs)
+                      colours.py (PALETTE, post_colours, team_colours, fill: shared by the tabs),
+                      layout.py (column_width: layout helpers shared by the tabs)
 tests/                test_debug.py; data/test_input.xlsx (made-up workbook)
 tests/model/          test_model.py, test_time_blocks.py (tests of model.py)
 tests/reading/        test_celltext.py, test_availability.py, test_find_columns.py,
@@ -273,7 +274,7 @@ tests/writing/        test_assign_slots.py, test_write_helpers.py,
                       constants, make_volunteer / make_problem / make_assignments, readers
                       bold_parts / border_sides / fill_colour),
                       test_full_overview_helpers.py, test_create_full_overview_sheet.py,
-                      test_colours.py,
+                      test_colours.py, test_layout.py,
                       test_create_team_overview_sheets.py (tests of writing the
                       output workbook)
 tests/command_line/   test_main.py (tests of the command line)
@@ -1471,6 +1472,11 @@ up to date with `main`):
    **medium** line above the first row of each day, across the whole width; (d) meal
    windows **per day**, e.g. a Settings row "Saturday lunch" (a known day followed by a
    meal name); exact format still to agree (see the proposal of 2026-12-07).
+   **Refactor done (2026-12-07, Claude on request):** `column_width` moved unchanged to
+   `writing/layout.py` (only its docstring now names the Individual schedules tab as an
+   example), its 9 tests (11 cases) to tests/writing/test_layout.py; the tab's width
+   constants stay in individual_schedules_sheet.py. 743 green. Next: the `sheet_` rename
+   (own step), then widths for the Schedule tab.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 

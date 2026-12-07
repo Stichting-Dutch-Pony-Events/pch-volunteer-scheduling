@@ -10,4 +10,5 @@
     colours.py          post_colours(), team_colours(): the colours of posts and teams on
                         every output tab (their own colour, else one from PALETTE);
                         fill(): a colour as the fill of a cell
+    layout.py           column_width(): layout helpers shared by the output tabs
 """

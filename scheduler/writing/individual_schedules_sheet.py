@@ -18,6 +18,7 @@ from scheduler.debug import debug_print
 from scheduler.model import (BLOCKS_PER_DAY, Problem, Schedule, Settings, Volunteer,
                              day_and_time_of, end_time_of)
 from scheduler.writing.colours import fill, post_colours, team_colours
+from scheduler.writing.layout import column_width
 from scheduler.writing.schedule_sheet import rows_to_show
 
 FIRST_ROW = 3
@@ -319,28 +320,6 @@ def place_shift_boxes(shifts: list[tuple[str, int, int]]) -> list[ShiftBox]:
         previous_last_row = last_row
 
     return shiftblocks
-
-
-def column_width(texts: list[str], minimum: int, maximum: int, padding: int) -> float:
-    """The width of a column that holds these texts.
-
-    The length of the longest text plus padding, but never less than minimum and never
-    more than maximum. No texts at all gives the minimum. No defaults: each sheet passes
-    its own widths (this tab: MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, COLUMN_PADDING).
-    """
-    if minimum < 0:
-        raise ValueError(f"minimum ({minimum}) may not be negative.")
-    if maximum < 0:
-        raise ValueError(f"maximum ({minimum}) may not be negative.")
-    if padding < 0:
-        raise ValueError(f"padding ({minimum}) may not be negative.")
-
-    if maximum < minimum:
-        raise ValueError(f"maximum ({maximum}) is smaller than minimum ({minimum})")
-
-    longest = max((len(text) for text in texts), default=0)
-
-    return min(max(longest + padding, minimum), maximum)
 
 
 def _style_header(sheet: Worksheet, problem: Problem,
