@@ -7,10 +7,18 @@ from openpyxl import Workbook
 
 from scheduler.debug import debug_print
 from scheduler.model import BLOCKS_PER_DAY, Problem, Schedule, day_and_time_of
+from scheduler.writing.layout import fit_column_width
 
 # Empty rows before and after each day's demand, in blocks (2 = half an hour), so the days
 # are clearly separated.
 MARGIN_BLOCKS = 2
+
+# Column widths, in Excel's unit (about one character of the default font).
+DAY_COLUMN_WIDTH = 10
+TIME_COLUMN_WIDTH = 7
+MIN_COLUMN_WIDTH = 12   # "08:00-10:00" always fits
+MAX_COLUMN_WIDTH = 25   # a longer text shrinks to fit instead (BOX_ALIGNMENT)
+COLUMN_PADDING = 2      # a little room on both sides of the longest text
 
 
 def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedule) -> None:
@@ -56,6 +64,13 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
 
     # 5. Keep the header row and the Day and Time columns in view when scrolling.
     sheet.freeze_panes = "C2"
+
+    # 6. Add column widths
+    sheet.column_dimensions["A"].width = DAY_COLUMN_WIDTH
+    sheet.column_dimensions["B"].width = TIME_COLUMN_WIDTH
+    for column in range(3, sheet.max_column + 1):
+        fit_column_width(sheet, column,
+                         MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, COLUMN_PADDING)
 
 
 def slot_columns(problem: Problem) -> list[tuple[str, int]]:
