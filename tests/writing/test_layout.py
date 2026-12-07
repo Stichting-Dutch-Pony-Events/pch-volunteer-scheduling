@@ -106,9 +106,9 @@ def test_column_width_uses_the_given_maximum():
 # up at once instead of as a strange column.
 
 @pytest.mark.parametrize("minimum, maximum, padding, match", [
-    (-1, 25, 2, "minimum"),    # negative minimum
-    (12, -1, 2, "maximum"),    # negative maximum
-    (12, 25, -1, "padding"),   # negative padding
+    (-1, 25, 2, r"minimum \(-1\)"),    # negative minimum
+    (12, -1, 2, r"maximum \(-1\)"),    # negative maximum
+    (12, 25, -1, r"padding \(-1\)"),   # negative padding
 ])
 def test_column_width_with_a_negative_width_raises_value_error(minimum: int, maximum: int,
                                                                padding: int, match: str):

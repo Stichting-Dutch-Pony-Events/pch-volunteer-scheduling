@@ -15,9 +15,9 @@ def column_width(texts: list[str], minimum: int, maximum: int, padding: int) -> 
     if minimum < 0:
         raise ValueError(f"minimum ({minimum}) may not be negative.")
     if maximum < 0:
-        raise ValueError(f"maximum ({minimum}) may not be negative.")
+        raise ValueError(f"maximum ({maximum}) may not be negative.")
     if padding < 0:
-        raise ValueError(f"padding ({minimum}) may not be negative.")
+        raise ValueError(f"padding ({padding}) may not be negative.")
 
     if maximum < minimum:
         raise ValueError(f"maximum ({maximum}) is smaller than minimum ({minimum})")
