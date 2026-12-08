@@ -16,8 +16,8 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.debug import debug_print
 from scheduler.model import (BLOCKS_PER_DAY, Problem, Schedule, Settings, Volunteer,
-                             day_and_time_of, end_time_of)
-from scheduler.writing.colours import fill, post_colours, team_colours
+                             day_and_time_of, end_time_of, is_meal_time)
+from scheduler.writing.colours import MEAL_COLOUR, fill, post_colours, team_colours
 from scheduler.writing.layout import add_day_lines, fit_column_width
 from scheduler.writing.sheet_schedule import rows_to_show
 
@@ -89,6 +89,8 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
     could work then (free_cell_is_white), grey otherwise. Day and Time have fixed widths;
     each volunteer column fits its longest text (fit_column_width). A medium line runs above
     the first row of each day except the first, also across the boxes (add_day_lines).
+    Day and Time are light orange in a row with either of its two blocks in a meal window
+    (is_meal_time).
     """
     debug_print("create_individual_schedules_sheet: creating tab Individual schedules")
 
@@ -136,7 +138,7 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
     #     a line under row 2.
     _style_header(sheet, problem, volunteer_column_of)
 
-    # 5. Day and time on every row from row 3 (day_and_time_of).
+    # 5. Day and time on every row from row 3 (day_and_time_of), light orange at meal times.
     sheet_row_of = {}
     sheet_row = FIRST_ROW
     for row in rows:
@@ -145,6 +147,11 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
 
         sheet.cell(row=sheet_row, column=1).value = day
         sheet.cell(row=sheet_row, column=2).value = time
+
+        # A row is a half hour, so both of its blocks count: a meal from 12:15 colours 12:00.
+        if is_meal_time(first_block=row, block_after_last=row + 2, settings=problem.settings):
+            sheet.cell(row=sheet_row, column=1).fill = fill(MEAL_COLOUR)
+            sheet.cell(row=sheet_row, column=2).fill = fill(MEAL_COLOUR)
 
         sheet_row += 1
 

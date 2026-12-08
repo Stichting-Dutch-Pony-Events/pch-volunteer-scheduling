@@ -9,8 +9,8 @@ from openpyxl.styles import Alignment, Font
 from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.debug import debug_print
-from scheduler.model import BLOCKS_PER_DAY, Problem, Schedule, day_and_time_of
-from scheduler.writing.colours import fill, post_colours
+from scheduler.model import BLOCKS_PER_DAY, Problem, Schedule, day_and_time_of, is_meal_time
+from scheduler.writing.colours import MEAL_COLOUR, fill, post_colours
 from scheduler.writing.layout import add_day_lines, fit_column_width
 
 # Empty rows before and after each day's demand, in blocks (2 = half an hour), so the days
@@ -52,7 +52,8 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
     The header row is bold, each slot header centred and in its post's colour
     (_style_header). The header row and the Day and Time columns are frozen. Day and Time
     have fixed widths, each slot column fits its longest text (fit_column_width). A medium
-    line runs above the first row of each day except the first (add_day_lines). A workbook
+    line runs above the first row of each day except the first (add_day_lines). Day and
+    Time are light orange in a row whose block is in a meal window (is_meal_time). A workbook
     that already has a "Schedule" tab is a ValueError (e.g. the function was called twice).
     """
     debug_print("create_schedule_sheet: creating tab Schedule")
@@ -79,9 +80,10 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
     # 3a. Header style: row 1 bold, posts centred, posts in their colour,
     _style_header(sheet, problem, columns)
 
-    # 4. One row per block, its slot cells grey or white. The cells follow the same columns
-    #    list as the header, so each nickname lands under the right header. .get gives None
-    #    (an empty cell) when nobody sits in that slot during this block.
+    # 4. One row per block, Day and Time light orange at meal times, its slot cells grey or
+    #    white. The cells follow the same columns list as the header, so each nickname lands
+    #    under the right header. .get gives None (an empty cell) when nobody sits in that
+    #    slot during this block.
     for block in rows_to_show(problem, margin=MARGIN_BLOCKS):
         day, time = day_and_time_of(block, problem.settings)
         row = [day, time]
@@ -89,8 +91,15 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
             row.append(names.get((post, slot, block)))
         sheet.append(row)
 
+        # Day and Time light orange when this block is in a meal window; sheet.max_row is
+        # the row just appended.
+        if is_meal_time(first_block=block, block_after_last=block + 1,
+                        settings=problem.settings):
+            sheet.cell(row=sheet.max_row, column=1).fill = fill(MEAL_COLOUR)
+            sheet.cell(row=sheet.max_row, column=2).fill = fill(MEAL_COLOUR)
+
         # The slot cells in their grey (closed / not needed) or white (needed): slot_colour
-        # decides, sheet.max_row is the row just appended.
+        # decides.
         for column, (post, slot) in enumerate(columns, start=3):
             colour = slot_colour(problem, post, slot, block)
             sheet.cell(row=sheet.max_row, column=column).fill = fill(colour)

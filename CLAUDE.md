@@ -1575,6 +1575,12 @@ up to date with `main`):
    colour; `test_day_and_time_cells_have_no_fill` = the guard without meals), Individual
    schedules 3 (section "Meal times", helper `_meal_test_input`: both blocks of a row count,
    no fill without meals, free cells/boxes keep their colour). 10 red, 3 guards green.
+   **5c done (2026-12-08, user; Claude tidied: import order, `+` spacing, `_` for the unused
+   name, comments, docstrings of both tabs), 828 green. Trial check: each broken variant
+   (time of day, end included, first block only, first window only, wrong row size per
+   tab, whole row, Day only) reds its own test. **Item 5 (Schedule tab cosmetics) done**;
+   README Status updated. Still to do: the real workbooks to version 5 (usual computer),
+   a PCH render, the PR of `feature/schedule-tab-cosmetics` into `develop`.
    **Later (user, 2026-12-08): generalise per-day settings** once a second kind appears
    (a row named "<day> <something>"): one shared way to recognise such a row name and check
    its day against the Days row, instead of a second copy of `_meal_of` and the day check.

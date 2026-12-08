@@ -283,4 +283,14 @@ def is_meal_time(first_block: int, block_after_last: int, settings: Settings) ->
     Schedule tab one block (block, block + 1), the Individual schedules tab a half hour
     (row, row + 2).
     """
-    raise NotImplementedError
+    own_blocks = set(range(first_block, block_after_last))
+
+    # The name of the window (e.g. "Saturday lunch") doesn't matter here, hence _.
+    for _, meal_first_block, meal_block_after_last in settings.meal_windows:
+        meal_blocks = set(range(meal_first_block, meal_block_after_last))
+
+        # & = the blocks in both sets; an empty set counts as False, any block as True.
+        if own_blocks & meal_blocks:
+            return True
+
+    return False
