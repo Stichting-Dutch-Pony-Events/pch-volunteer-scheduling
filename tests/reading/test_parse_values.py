@@ -3,12 +3,19 @@
 Whether a cell may be empty, and what an empty cell means, is up to the readers; those
 rules are tested in test_read_settings.py and test_read_volunteers.py.
 """
-import pytest
 import re
 
+import pytest
+
+from scheduler.model import Settings
 from scheduler.reading.cells import (parse_colour, parse_hour_limit, parse_time_range,
                                      parse_whole_number)
 from scheduler.reading.settings import parse_days
+
+# The blocks depend on the days, so the tests pass them explicitly instead of relying on
+# the defaults in model.py. Friday 14:00 = block 32, Saturday 01:00 (the night) = block 172.
+RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180, min_break_minutes=30,
+                 days=("Friday", "Saturday", "Sunday"))
 
 
 # parse_whole_number
@@ -234,51 +241,66 @@ def test_invalid_colour_message_names_the_column_and_the_value():
 def test_time_range_gives_its_first_block_and_the_block_after_the_last():
     """Saturday "12:00-14:00" gives (120, 128): the end is not included."""
     # Arrange
+    # (No arrangement is needed)
 
     # Act
+    result = parse_time_range(name="Test", text="12:00-14:00",
+                              day="Saturday", settings=RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == (120, 128)
 
 
 def test_time_range_past_midnight_belongs_to_its_convention_day():
     """Saturday "23:00-01:00" gives (164, 172): Saturday night, not Saturday morning."""
     # Arrange
+    # (No arrangement is needed)
 
     # Act
+    result = parse_time_range(name="Test", text="23:00-01:00",
+                              day="Saturday", settings=RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == (164, 172)
 
 
 def test_time_range_ending_at_06_00_runs_to_the_end_of_the_day():
     """Saturday "22:00-06:00" gives (160, 192): an end of 06:00 is the end of the day."""
     # Arrange
+    # (No arrangement is needed)
 
     # Act
+    result = parse_time_range(name="Test", text="22:00-06:00",
+                              day="Saturday", settings=RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == (160, 192)
 
 
 def test_time_range_from_06_00_to_06_00_is_the_whole_day():
     """Saturday "06:00-06:00" gives (96, 192), the whole convention day."""
     # Arrange
+    # (No arrangement is needed)
 
     # Act
+    result = parse_time_range(name="Test", text="06:00-06:00",
+                              day="Saturday", settings=RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == (96, 192)
 
 
 def test_spaces_around_the_times_are_ignored():
     """Saturday " 12:00 - 14:00 " gives (120, 128), the same as without spaces."""
     # Arrange
+    # (No arrangement is needed)
 
     # Act
+    result = parse_time_range(name="Test", text=" 12:00 - 14:00 ",
+                              day="Saturday", settings=RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    assert result == (120, 128)
 
 
 @pytest.mark.parametrize("text", ["", "yes", "12:00", "12:00-14:00-16:00", "14:00-12:00",
@@ -288,18 +310,37 @@ def test_spaces_around_the_times_are_ignored():
 def test_invalid_time_range_raises_value_error(text: str):
     """Text that is not one valid range on the 15-minute grid raises ValueError."""
     # Arrange
+    # (No arrangement is needed)
 
     # Act
+    # (Act and Assert in the same line)
 
     # Assert
-    pytest.skip("not written yet")
+    with pytest.raises(ValueError):
+        parse_time_range(name="Test", text=text, day="Saturday", settings=RULES)
+
+
+def test_unknown_day_raises_value_error():
+    """A day that is not one of the convention days (e.g. "Satruday") raises ValueError."""
+    # Arrange
+    # (No arrangement is needed)
+
+    # Act
+    # (Act and Assert in the same line)
+
+    # Assert
+    with pytest.raises(ValueError):
+        parse_time_range(name="Test", text="12:00-13:00", day="Satruday", settings=RULES)
 
 
 def test_invalid_time_range_message_names_the_setting_and_the_value():
     """The message names the setting and the text, e.g. "Saturday lunch" and "14:00-12:00"."""
     # Arrange
+    # (No arrangement is needed)
 
     # Act
+    # (Act and Assert in the same line)
 
     # Assert
-    pytest.skip("not written yet")
+    with pytest.raises(ValueError, match="Saturday lunch.*14:00-12:00"):
+        parse_time_range(name="Saturday lunch", text="14:00-12:00", day="Saturday", settings=RULES)

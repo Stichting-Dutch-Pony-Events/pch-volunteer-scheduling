@@ -1539,6 +1539,13 @@ up to date with `main`):
    both tabs (Individual: either block of the half hour), helper `meal_blocks(settings)`.
    5a stubs written by Claude: `parse_time_range` (NotImplementedError) and 7 test stubs
    (14 cases) in section "parse_time_range" of test_parse_values.py; the user fills them in.
+   **To do later (user, 2026-12-08): rename the test files of the sheets** to match the
+   `sheet_<tab>.py` modules, a pure rename like the modules' (exact names to agree then),
+   e.g. test_create_schedule_sheet.py -> test_sheet_schedule.py, test_write_helpers.py and
+   test_assign_slots.py (the Schedule helpers), test_individual_schedules_*.py and
+   individual_schedules_test_tools.py -> test_sheet_individual_schedules_*.py,
+   test_create_full_overview_sheet.py / test_full_overview_helpers.py /
+   test_create_team_overview_sheets.py -> test_sheet_full_overview*.py.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 
