@@ -1553,6 +1553,23 @@ up to date with `main`):
    (`_meal_of(name)` lets meal rows past the name check, `_meal_windows(unparsed, days)`
    after the days); each broken variant reds its own test. After the code: the template and
    the test workbook to version 5 with meal rows (Claude), the real ones later.
+   **5b done (2026-12-08, user):** meal rows read; "Breakfast/Lunch/Dinner break length"
+   known but ignored (until the meal breaks rule). 815 green.
+   **Workbooks done (2026-12-08, Claude):** template and test workbook at version 5; Settings
+   rows 11-16 are now "Friday dinner" (empty: shows "empty = no window"; the Meaning text is
+   on this first meal row), "Saturday lunch" 12:00-14:00, "Saturday dinner" 18:00-19:00,
+   "Sunday lunch" 12:00-14:00 (unit "time range"), then the two break lengths; other tabs
+   untouched. New spot check `test_the_test_workbook_has_meal_windows` in
+   test_read_problem.py. A trial reader in a scratch copy makes all 815 green.
+   **TO DO on the usual computer: the private (real) workbooks too** (PCH 2026 draft and
+   UKPC), backups first (`..._before_meal_rows.xlsx` in their `old/` folders): version 5,
+   the four "Lunch/Dinner window start/end" rows replaced by per-day meal rows (real times
+   from the user), the change written down in DATA_NOTES.md. Until then they fail with
+   "version 4".
+   **Later (user, 2026-12-08): generalise per-day settings** once a second kind appears
+   (a row named "<day> <something>"): one shared way to recognise such a row name and check
+   its day against the Days row, instead of a second copy of `_meal_of` and the day check.
+   Not now: meals are the only per-day setting so far.
    **To do later (user, 2026-12-08): rename the test files of the sheets** to match the
    `sheet_<tab>.py` modules, a pure rename like the modules' (exact names to agree then),
    e.g. test_create_schedule_sheet.py -> test_sheet_schedule.py, test_write_helpers.py and

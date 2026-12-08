@@ -305,6 +305,20 @@ def test_the_test_workbook_can_be_read():
     assert problem.settings.days == ("Friday", "Saturday", "Sunday")
 
 
+def test_the_test_workbook_has_meal_windows():
+    """The meal rows of the test workbook are read; its empty Friday dinner gives no window."""
+    # Arrange
+    # (Nothing to arrange: the test workbook is TEST_WORKBOOK.)
+
+    # Act
+    problem = read_problem(TEST_WORKBOOK)
+
+    # Assert
+    assert problem.settings.meal_windows == (("Saturday lunch", 120, 128),
+                                             ("Saturday dinner", 144, 148),
+                                             ("Sunday lunch", 216, 224))
+
+
 def test_the_test_workbook_gives_a_schedule():
     """From workbook to schedule: the whole chain runs and the solver finds a schedule."""
     # Arrange
