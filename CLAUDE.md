@@ -1497,6 +1497,15 @@ up to date with `main`):
    a column holds), not the arithmetic (that is column_width's, in test_layout.py).
    Stubs for (1) written by Claude: `fit_column_width` (NotImplementedError) and 4 test
    stubs at the end of test_layout.py. 743 green, 4 skipped.
+   **Step 1 (column widths) done (2026-12-08):** `fit_column_width` implemented by the user
+   and used by both tabs; the Schedule tab has its own width constants. 753 green.
+   Next: step 2, the header (bold, post colours).
+   **Step 2 agreed (user, 2026-12-08):** header row bold, slot headers **centred** (Day/Time
+   left), each slot header in its post's colour via `post_colours` (palette for posts
+   without one), Day/Time and body without fill; **no line under the header** (the frozen
+   row is enough). 8 tests in section "Header" of test_create_schedule_sheet.py written by
+   Claude (+ a local `_fill_colour` reader): 4 red, 4 guards green; checked against a trial
+   and broken variants in a scratch copy.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 

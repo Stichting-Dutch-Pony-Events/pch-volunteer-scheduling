@@ -1,7 +1,9 @@
 import openpyxl
 import pytest
+from openpyxl.cell.cell import Cell
 
 from scheduler.model import Post, Problem, Schedule, Settings
+from scheduler.writing.colours import PALETTE
 from scheduler.writing.sheet_schedule import create_schedule_sheet
 
 
@@ -26,6 +28,18 @@ def _works(name: str, post: str, first_block: int, block_after_last: int) -> set
     for block in range(first_block, block_after_last):
         assignments.add((name, post, block))
     return assignments
+
+
+def _fill_colour(cell: Cell) -> str | None:
+    """The fill colour of the cell as "RRGGBB", or None when the cell has no fill.
+
+    openpyxl stores a colour as "AARRGGBB" (e.g. "C9DAF8" becomes "00C9DAF8"), so only the
+    last six characters are kept. (The same as fill_colour in individual_schedules_test_tools.)
+    """
+    # Every cell has a fill object, also an untouched one: then its fill_type is None.
+    if cell.fill.fill_type is None:
+        return None
+    return cell.fill.fgColor.rgb[-6:]
 
 
 def test_sheet_is_called_schedule():
@@ -294,3 +308,194 @@ def test_slot_column_with_only_short_texts_gets_the_minimum():
     # Assert
     sheet = workbook["Schedule"]
     assert sheet.column_dimensions["C"].width == 12
+
+
+# Header: row 1 (Day, Time, the slot headers) bold; the slot headers centred and in their
+# post's colour (its own, else one from the palette, like on the other tabs); Day and Time
+# without fill and left-aligned. Only the header has colours. Read with cell.font.b,
+# cell.alignment.horizontal and _fill_colour(cell).
+# In each test the demand is Friday 14:00-15:00 (blocks 32-35); with the margin of half an
+# hour, row 2 is 13:30 and row 4 is 14:00, the first row with a nickname.
+
+def test_header_row_is_bold():
+    """Day, Time and every slot header in row 1 are bold."""
+    # Arrange
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 2
+        demand[("Infobooth", block)] = 1
+    problem = _problem(["Tickets", "Infobooth"], demand)
+    schedule = Schedule(assignments=set())
+
+    expected = []
+    for _ in range(5):            # Day, Time, Tickets 1, Tickets 2, Infobooth
+        expected.append(True)
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    result = []
+    for column in range(1, 6):
+        result.append(sheet.cell(row=1, column=column).font.b)
+    assert result == expected
+
+
+def test_rows_below_the_header_are_not_bold():
+    """The day, the time and the nickname in a row below the header are not bold."""
+    # Arrange
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    problem = _problem(["Tickets"], demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
+
+    expected = [False, False, False]    # Day, Time, Tickets
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    # Row 4 = Friday 14:00, with Mock Mane in column C.
+    sheet = workbook["Schedule"]
+    result = []
+    for column in range(1, 4):
+        result.append(sheet.cell(row=4, column=column).font.b)
+    assert result == expected
+
+
+def test_slot_headers_are_centred():
+    """Every slot header in row 1 is centred."""
+    # Arrange
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 2
+        demand[("Infobooth", block)] = 1
+    problem = _problem(["Tickets", "Infobooth"], demand)
+    schedule = Schedule(assignments=set())
+
+    expected = []
+    for _ in range(3):            # Tickets 1, Tickets 2, Infobooth (columns C-E)
+        expected.append("center")
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    result = []
+    for column in range(3, 6):
+        result.append(sheet.cell(row=1, column=column).alignment.horizontal)
+    assert result == expected
+
+
+def test_day_and_time_headers_keep_the_default_alignment():
+    """Day and Time in row 1 are not centred: they keep the default alignment (left)."""
+    # Arrange
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    problem = _problem(["Tickets"], demand)
+    schedule = Schedule(assignments=set())
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    # The default alignment has no horizontal value at all (None), so text is on the left.
+    sheet = workbook["Schedule"]
+    assert sheet["A1"].alignment.horizontal is None
+    assert sheet["B1"].alignment.horizontal is None
+
+
+def test_each_slot_header_has_its_posts_colour():
+    """Every slot header has its post's colour: both Tickets slots the same, Infobooth its own."""
+    # Arrange
+    # Tickets needs 2 (columns C and D), Infobooth 1 (column E). The posts are made here
+    # instead of with _problem, because they need a group and a colour.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 2
+        demand[("Infobooth", block)] = 1
+    posts = [Post("Tickets", group="Ticketing", colour="C9DAF8"),
+             Post("Infobooth", group="Infobooth", colour="D9EAD3")]
+    problem = Problem(volunteers=[], posts=posts, demand=demand, settings=RULES)
+    schedule = Schedule(assignments=set())
+
+    expected = ["C9DAF8", "C9DAF8", "D9EAD3"]    # Tickets 1, Tickets 2, Infobooth
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    result = []
+    for column in range(3, 6):
+        result.append(_fill_colour(sheet.cell(row=1, column=column)))
+    assert result == expected
+
+
+def test_slot_header_of_a_post_without_a_colour_gets_a_palette_colour():
+    """A post without a colour gets the first palette colour, the same as on the other tabs."""
+    # Arrange
+    # Tickets has no group and no colour, and it is the only post, so it gets PALETTE[0].
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    problem = _problem(["Tickets"], demand)
+    schedule = Schedule(assignments=set())
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    header_colour = _fill_colour(sheet["C1"])
+    assert header_colour == PALETTE[0]
+
+
+def test_day_and_time_headers_have_no_fill():
+    """Day and Time in row 1 have no colour."""
+    # Arrange
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    problem = _problem(["Tickets"], demand)
+    schedule = Schedule(assignments=set())
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    assert _fill_colour(sheet["A1"]) is None
+    assert _fill_colour(sheet["B1"]) is None
+
+
+def test_nickname_cell_has_no_fill():
+    """The post colour stays in the header: a cell with a nickname below it has no fill."""
+    # Arrange
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    posts = [Post("Tickets", group="Ticketing", colour="C9DAF8")]
+    problem = Problem(volunteers=[], posts=posts, demand=demand, settings=RULES)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    # Row 4 = Friday 14:00, with Mock Mane in column C.
+    sheet = workbook["Schedule"]
+    nickname_colour = _fill_colour(sheet["C4"])
+    assert nickname_colour is None
