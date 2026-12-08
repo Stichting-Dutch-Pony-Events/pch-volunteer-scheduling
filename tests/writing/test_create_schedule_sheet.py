@@ -3,12 +3,17 @@ import pytest
 from openpyxl.cell.cell import Cell
 
 from scheduler.model import Post, Problem, Schedule, Settings
-from scheduler.writing.colours import PALETTE
+from scheduler.writing.colours import MEAL_COLOUR, PALETTE
 from scheduler.writing.sheet_schedule import create_schedule_sheet
 
 
 RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180, min_break_minutes=30,
                  days=("Friday", "Saturday", "Sunday"))
+
+# The same rules plus Friday lunch 12:00-13:00 (blocks 24-27), for the meal time tests.
+MEAL_RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180, min_break_minutes=30,
+                      days=("Friday", "Saturday", "Sunday"),
+                      meal_windows=(("Friday lunch", 24, 28),))
 
 
 def _problem(post_names: list[str], demand: dict[tuple[str, int], int]) -> Problem:
@@ -615,7 +620,7 @@ def test_gap_in_a_days_demand_is_dark_grey():
 
 
 def test_day_and_time_cells_have_no_fill():
-    """Day and Time stay white in every row, also in margin rows and rows with greys."""
+    """Without meal windows, Day and Time stay white in every row (also margins, greys)."""
     # Arrange
     workbook = openpyxl.Workbook()
     problem, schedule = _demand_and_schedule_for_the_greys()
@@ -668,4 +673,67 @@ def test_first_row_of_a_new_day_has_a_medium_line_across_the_tab():
     result = []
     for column in range(1, 4):
         result.append(sheet.cell(row=10, column=column).border.top.style)
+    assert result == expected
+
+
+# Meal times: Day and Time are light orange (MEAL_COLOUR) in a row whose block is in a meal
+# window. Whether a block is meal time is is_meal_time's job (tested in test_time_blocks.py);
+# these tests check that the tab asks it per row of one block, and colours only Day and Time.
+# Without meal windows: see test_day_and_time_cells_have_no_fill.
+
+def test_day_and_time_are_light_orange_during_a_meal_window():
+    """With Friday lunch 12:00-13:00, Day and Time are light orange from 12:00 to 12:45."""
+    # Arrange
+    # Tickets needs 1 on Friday 11:30-13:30 (blocks 22-29). With the margin of half an hour
+    # the rows are 11:00-14:00 (blocks 20-31): row 2 = 11:00, row 6 = 12:00, row 13 = 13:45.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(22, 30):
+        demand[("Tickets", block)] = 1
+    problem = Problem(volunteers=[], posts=[Post("Tickets")], demand=demand,
+                      settings=MEAL_RULES)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 22, 30))
+
+    expected = []
+    for block in range(20, 24):   # 11:00-11:45: before lunch
+        expected.append((None, None))
+    for block in range(24, 28):   # 12:00-12:45: lunch
+        expected.append((MEAL_COLOUR, MEAL_COLOUR))
+    for block in range(28, 32):   # 13:00-13:45: after lunch (13:00 is the window's end)
+        expected.append((None, None))
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    result = []
+    for row in range(2, 14):
+        result.append((_fill_colour(sheet.cell(row=row, column=1)),
+                       _fill_colour(sheet.cell(row=row, column=2))))
+    assert result == expected
+
+
+def test_slot_cells_of_a_meal_row_keep_their_own_colour():
+    """In meal rows, a closed slot stays dark grey and a nickname cell stays white."""
+    # Arrange
+    # Tickets needs 1 on Friday 12:30-13:00 (blocks 26-27), Mock Mane works it. With the
+    # margin the rows are 12:00-13:15 (blocks 24-29): row 2 = 12:00 (closed, in the lunch
+    # window), row 4 = 12:30 (Mock Mane, in the lunch window).
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(26, 28):
+        demand[("Tickets", block)] = 1
+    problem = Problem(volunteers=[], posts=[Post("Tickets")], demand=demand,
+                      settings=MEAL_RULES)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 26, 28))
+
+    expected = ["A6A6A6", None]   # C2 closed, C4 Mock Mane
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    result = [_fill_colour(sheet["C2"]), _fill_colour(sheet["C4"])]
     assert result == expected

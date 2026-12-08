@@ -1,14 +1,22 @@
 """Tests of the tab "Individual schedules": colours, column widths, text alignment, header style."""
 import openpyxl
+from openpyxl.worksheet.worksheet import Worksheet
 
-from scheduler.model import Post, Problem, Schedule
-from scheduler.writing.colours import PALETTE
+from scheduler.model import Post, Problem, Schedule, Settings
+from scheduler.writing.colours import MEAL_COLOUR, PALETTE
 from scheduler.writing.sheet_individual_schedules import create_individual_schedules_sheet
 from tests.writing.individual_schedules_test_tools import (ALL_DAYS, FIRST_ROW,
-                                                           FIRST_VOLUNTEER_COLUMN, TEAM_ROW,
+                                                           FIRST_VOLUNTEER_COLUMN, RULES,
+                                                           TEAM_ROW,
                                                            border_sides, fill_colour,
                                                            make_assignments, make_problem,
                                                            make_volunteer)
+
+# Friday lunch 12:15-13:00 (blocks 25-27), for the meal time tests. It starts on :15, so the
+# 12:00 row is meal time only through its second block (25).
+MEAL_RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180, min_break_minutes=30,
+                      days=("Friday", "Saturday", "Sunday"),
+                      meal_windows=(("Friday lunch", 25, 28),))
 
 
 # Colours
@@ -688,4 +696,106 @@ def test_first_row_of_a_new_day_has_a_medium_line_across_the_tab_also_over_a_box
     result = []
     for column in range(1, 4):
         result.append(sheet.cell(row=7, column=column).border.top.style)
+    assert result == expected
+
+
+# Meal times: Day and Time are light orange (MEAL_COLOUR) in a half-hour row with either of its
+# two blocks in a meal window. Whether that is meal time is is_meal_time's job (tested in
+# test_time_blocks.py); these tests check that the tab asks it for both blocks of a row, and
+# colours only Day and Time. Most use _meal_test_input.
+
+def _meal_test_input(settings: Settings) -> tuple[openpyxl.Workbook, Problem, Schedule]:
+    """An empty workbook, and Tickets on Friday 11:30-13:30 worked by Mock Mane.
+
+    Demand at Tickets 11:30-13:30 (blocks 22-29). With the margin of one row, the rows are
+    11:00-13:30 (blocks 20, 22, ..., 30): FIRST_ROW = 11:00, FIRST_ROW + 2 = 12:00,
+    FIRST_ROW + 5 = 13:30.
+    """
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(22, 30):
+        demand[("Tickets", block)] = 1
+    problem = make_problem(volunteers=[make_volunteer("Mock Mane", ALL_DAYS)],
+                           demand=demand,
+                           settings=settings)
+    schedule = Schedule(assignments=make_assignments("Mock Mane", "Tickets", 22, 30))
+    return workbook, problem, schedule
+
+
+def _day_and_time_colours(sheet: Worksheet) -> list[tuple[str | None, str | None]]:
+    """The fill colours of Day and Time in the six rows of _meal_test_input, top to bottom."""
+    colours = []
+    for row in range(FIRST_ROW, FIRST_ROW + 6):
+        colours.append((fill_colour(sheet.cell(row=row, column=1)),
+                        fill_colour(sheet.cell(row=row, column=2))))
+    return colours
+
+
+def test_day_and_time_are_light_orange_during_a_meal_window():
+    """With Friday lunch 12:15-13:00, Day and Time are light orange in the rows 12:00, 12:30."""
+    # Arrange
+    workbook, problem, schedule = _meal_test_input(MEAL_RULES)
+
+    expected = []
+    for row in range(20, 24, 2):  # 11:00, 11:30: before lunch
+        expected.append((None, None))
+    for row in range(24, 28, 2):  # 12:00 (only its 12:15 block is lunch), 12:30
+        expected.append((MEAL_COLOUR, MEAL_COLOUR))
+    for row in range(28, 32, 2):  # 13:00 (the window's end), 13:30: after lunch
+        expected.append((None, None))
+
+    # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
+
+    # Assert
+    result = _day_and_time_colours(workbook["Individual schedules"])
+    assert result == expected
+
+
+def test_day_and_time_have_no_fill_without_meal_windows():
+    """Without meal windows, Day and Time have no fill in any row."""
+    # Arrange
+    # RULES (from the test tools) has no meal windows.
+    workbook, problem, schedule = _meal_test_input(RULES)
+
+    expected = []
+    for row in range(20, 32, 2):  # 11:00-13:30
+        expected.append((None, None))
+
+    # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
+
+    # Assert
+    result = _day_and_time_colours(workbook["Individual schedules"])
+    assert result == expected
+
+
+def test_free_cell_of_a_meal_row_keeps_its_colour():
+    """In a meal row a free cell stays white or grey and a box keeps its post's colour."""
+    # Arrange
+    # Tickets needs 1 on Friday 11:30-13:30 (rows 11:00-13:30 with the margin; 12:30 =
+    # FIRST_ROW + 3, a meal row). Columns in alphabetical order: Dummy Dash (never
+    # available: grey), Mock Mane (works Tickets 12:00-13:00: a box in Tickets' C9DAF8),
+    # Testy Hooves (available, not working: white).
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(22, 30):
+        demand[("Tickets", block)] = 1
+    problem = make_problem(volunteers=[make_volunteer("Dummy Dash", set()),
+                                       make_volunteer("Mock Mane", ALL_DAYS),
+                                       make_volunteer("Testy Hooves", ALL_DAYS)],
+                           demand=demand,
+                           settings=MEAL_RULES)
+    schedule = Schedule(assignments=make_assignments("Mock Mane", "Tickets", 24, 28))
+
+    expected = ["D9D9D9", "C9DAF8", None]
+
+    # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Individual schedules"]
+    result = []
+    for column in range(FIRST_VOLUNTEER_COLUMN, FIRST_VOLUNTEER_COLUMN + 3):
+        result.append(fill_colour(sheet.cell(row=FIRST_ROW + 3, column=column)))
     assert result == expected

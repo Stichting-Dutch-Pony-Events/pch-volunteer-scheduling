@@ -13,6 +13,9 @@ from scheduler.model import Post, Problem
 PALETTE = ["B4A7D6", "EA9999", "A4C2F4", "B6D7A8", "D0E0E3", "D5A6BD", "FBE69C", "A2C4C9",
            "F9CB9C"]
 
+# Light orange in the Day and Time cells of a row in a meal window (see is_meal_time).
+MEAL_COLOUR = "FCE4D6"
+
 
 def post_colours(problem: Problem) -> dict[str, str]:
     """The colour of every post in the output: its own colour, else one from PALETTE.

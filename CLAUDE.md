@@ -1566,6 +1566,15 @@ up to date with `main`):
    the four "Lunch/Dinner window start/end" rows replaced by per-day meal rows (real times
    from the user), the change written down in DATA_NOTES.md. Until then they fail with
    "version 4".
+   **5c tests written by Claude (2026-12-08):** instead of `meal_blocks`, one shared
+   `is_meal_time(first_block, block_after_last, settings) -> bool` in model.py (stub; the
+   Schedule tab asks (block, block + 1), Individual schedules (row, row + 2)), constant
+   `MEAL_COLOUR = "FCE4D6"` in colours.py. 8 cases in section "Meal time" of
+   test_time_blocks.py (edges, partial range, other day, several windows); per tab only
+   wiring: Schedule 2 tests (section "Meal times": rows of one block, slot cells keep their
+   colour; `test_day_and_time_cells_have_no_fill` = the guard without meals), Individual
+   schedules 3 (section "Meal times", helper `_meal_test_input`: both blocks of a row count,
+   no fill without meals, free cells/boxes keep their colour). 10 red, 3 guards green.
    **Later (user, 2026-12-08): generalise per-day settings** once a second kind appears
    (a row named "<day> <something>"): one shared way to recognise such a row name and check
    its day against the Days row, instead of a second copy of `_meal_of` and the day check.

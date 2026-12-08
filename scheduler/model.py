@@ -273,3 +273,14 @@ def all_blocks(settings: Settings) -> set[int]:
     """Every block of the convention days, e.g. to make someone available all weekend."""
     # Same range as day_of accepts: block 0 up to (not including) the block after the last day.
     return set(range(len(settings.days) * BLOCKS_PER_DAY))
+
+
+def is_meal_time(first_block: int, block_after_last: int, settings: Settings) -> bool:
+    """True when any block from first_block up to block_after_last is in a meal window.
+
+    The meal windows are settings.meal_windows (name, first block, block after the last);
+    like range(), block_after_last itself is not included. A tab asks this per row: the
+    Schedule tab one block (block, block + 1), the Individual schedules tab a half hour
+    (row, row + 2).
+    """
+    raise NotImplementedError
