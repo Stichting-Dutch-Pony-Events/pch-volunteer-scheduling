@@ -1,8 +1,13 @@
 import pytest
 
-from scheduler.model import Settings, all_blocks, block_of, day_and_time_of, day_of, end_time_of
+from scheduler.model import (Settings, all_blocks, block_of, day_and_time_of, day_of,
+                             end_time_of, is_meal_time)
 
 RULES = Settings(days=("Friday", "Saturday", "Sunday"))
+
+# Saturday lunch 12:00-13:00: blocks 120-123 (Saturday 06:00 = block 96, 12:00 = 96 + 24).
+MEAL_RULES = Settings(days=("Friday", "Saturday", "Sunday"),
+                      meal_windows=(("Saturday lunch", 120, 124),))
 
 
 def test_first_day_at_six_is_block_0():
@@ -210,3 +215,89 @@ def test_all_blocks_follows_the_days_in_the_settings():
 
     # Assert
     assert blocks == set(range(192))
+
+
+# Meal time: is_meal_time(first_block, block_after_last, settings) says whether any block of
+# a range (a row of a tab) is in a meal window. Most tests use MEAL_RULES (Saturday lunch
+# 12:00-13:00 = blocks 120-123).
+
+def test_no_meal_windows_is_never_meal_time():
+    """Without meal windows, Saturday 12:00 is not meal time."""
+    # Arrange
+    # (Nothing to arrange: RULES has no meal windows.)
+
+    # Act
+    result = is_meal_time(120, 121, RULES)
+
+    # Assert
+    assert result is False
+
+
+def test_block_inside_a_meal_window_is_meal_time():
+    """Saturday 12:15, inside the lunch window, is meal time."""
+    # Arrange
+    # (Nothing to arrange: MEAL_RULES has the lunch window.)
+
+    # Act
+    result = is_meal_time(121, 122, MEAL_RULES)
+
+    # Assert
+    assert result is True
+
+
+# 119 = 11:45, just before the window; 124 = 13:00, its end (not included, like range()).
+@pytest.mark.parametrize("block", [119, 124], ids=["just before the start", "at the end"])
+def test_block_outside_a_meal_window_is_not_meal_time(block: int):
+    """A block just before the lunch window or at its (excluded) end is not meal time."""
+    # Arrange
+    # (Nothing to arrange: MEAL_RULES has the lunch window.)
+
+    # Act
+    result = is_meal_time(block, block + 1, MEAL_RULES)
+
+    # Assert
+    assert result is False
+
+
+# 118-120 = 11:30-12:00 runs into the window with its last block (120); 123-125 = 12:45-13:15
+# starts in it with its first block (123).
+@pytest.mark.parametrize("first_block, block_after_last", [(118, 121), (123, 126)],
+                         ids=["runs into the start", "runs past the end"])
+def test_range_partly_in_a_meal_window_is_meal_time(first_block: int, block_after_last: int):
+    """A range with only some of its blocks in the lunch window is meal time."""
+    # Arrange
+    # (Nothing to arrange: MEAL_RULES has the lunch window.)
+
+    # Act
+    result = is_meal_time(first_block, block_after_last, MEAL_RULES)
+
+    # Assert
+    assert result is True
+
+
+def test_same_time_on_another_day_is_not_meal_time():
+    """Sunday 12:00 is not meal time when only Saturday has a lunch window."""
+    # Arrange
+    # Sunday 06:00 = block 192, so Sunday 12:00 = 192 + 24 = 216.
+    sunday_noon = 216
+
+    # Act
+    result = is_meal_time(sunday_noon, sunday_noon + 1, MEAL_RULES)
+
+    # Assert
+    assert result is False
+
+
+def test_block_in_any_of_several_meal_windows_is_meal_time():
+    """With a lunch and a dinner window, a block in the second one (dinner) is meal time."""
+    # Arrange
+    # Saturday dinner 18:00-19:00 = blocks 144-147.
+    settings = Settings(days=("Friday", "Saturday", "Sunday"),
+                        meal_windows=(("Saturday lunch", 120, 124),
+                                      ("Saturday dinner", 144, 148)))
+
+    # Act
+    result = is_meal_time(145, 146, settings)
+
+    # Assert
+    assert result is True

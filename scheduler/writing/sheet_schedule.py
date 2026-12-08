@@ -1,16 +1,42 @@
 """The tab "Schedule" of the output workbook: one row per block, one column per post slot.
 
-create_schedule_sheet first, then the helpers it uses. The helpers are plain functions
-without openpyxl, so they can be tested without writing a file.
+create_schedule_sheet first, then the helpers it uses. The public helpers are plain
+functions without openpyxl, so they can be tested without writing a file; _style_header
+styles the sheet itself.
 """
 from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font
+from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.debug import debug_print
-from scheduler.model import BLOCKS_PER_DAY, Problem, Schedule, day_and_time_of
+from scheduler.model import BLOCKS_PER_DAY, Problem, Schedule, day_and_time_of, is_meal_time
+from scheduler.writing.colours import MEAL_COLOUR, fill, post_colours
+from scheduler.writing.layout import add_day_lines, fit_column_width
 
 # Empty rows before and after each day's demand, in blocks (2 = half an hour), so the days
 # are clearly separated.
 MARGIN_BLOCKS = 2
+
+# The first row below the header.
+FIRST_ROW = 2
+
+# Column widths, in Excel's unit (about one character of the default font).
+DAY_COLUMN_WIDTH = 10
+TIME_COLUMN_WIDTH = 7
+MIN_COLUMN_WIDTH = 12   # a short slot header such as "Tickets 1" always fits
+MAX_COLUMN_WIDTH = 25   # a longer text is cut off; widen the column by hand if needed
+COLUMN_PADDING = 2      # a little room on both sides of the longest text
+
+# The header: row 1 (Day, Time, the slot headers) bold; the slot headers centred above
+# their column (Day and Time stay left, like the days and times below them).
+HEADER_FONT = Font(bold=True)
+HEADER_ALIGNMENT = Alignment(horizontal="center")
+
+# The body: a slot cell is dark grey where its post is closed, light grey where the post
+# is open but needs fewer people than this slot number, and white (no fill) where the
+# slot is needed (then it always has a nickname: the demand is met exactly).
+CLOSED_GREY = "A6A6A6"
+NOT_NEEDED_GREY = "D9D9D9"
 
 
 def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedule) -> None:
@@ -19,15 +45,22 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
     Row 1 is the header: Day, Time, then one column per (post, slot) from slot_columns.
     Below it one row per block from rows_to_show (with MARGIN_BLOCKS empty rows before and
     after each day's demand), with the day and time as text (night rows under their
-    convention day) and the nickname of whoever sits in that slot, or an empty cell. The
-    header row and the Day and Time columns are frozen. A workbook that already
-    has a "Schedule" tab is a ValueError (e.g. the function was called twice).
+    convention day) and the nickname of whoever sits in that slot, or an empty cell. Slot
+    cells are dark grey where the post is closed and light grey where the slot is not needed
+    then (slot_colour); a needed slot stays white.
+
+    The header row is bold, each slot header centred and in its post's colour
+    (_style_header). The header row and the Day and Time columns are frozen. Day and Time
+    have fixed widths, each slot column fits its longest text (fit_column_width). A medium
+    line runs above the first row of each day except the first (add_day_lines). Day and
+    Time are light orange in a row whose block is in a meal window (is_meal_time). A workbook
+    that already has a "Schedule" tab is a ValueError (e.g. the function was called twice).
     """
     debug_print("create_schedule_sheet: creating tab Schedule")
     # 1. Guard against duplicate sheets
     if "Schedule" in workbook.sheetnames:
         raise ValueError("The workbook already has a 'Schedule' tab.")
-    sheet = workbook.create_sheet("Schedule")
+    sheet: Worksheet = workbook.create_sheet("Schedule")
 
     # 2. Collect columns and names before the loops
     columns = slot_columns(problem)      # [("Tickets", 1), ("Tickets", 2), ("Infobooth", 1)]
@@ -44,9 +77,13 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
         header.append(column_header(post, slot, slot_count_per_post[post]))
     sheet.append(header)
 
-    # 4. One row per block. The cells follow the same columns list as the header, so each
-    #    nickname lands under the right header. .get gives None (an empty cell) when nobody
-    #    sits in that slot during this block.
+    # 3a. Header style: row 1 bold, posts centred, posts in their colour,
+    _style_header(sheet, problem, columns)
+
+    # 4. One row per block, Day and Time light orange at meal times, its slot cells grey or
+    #    white. The cells follow the same columns list as the header, so each nickname lands
+    #    under the right header. .get gives None (an empty cell) when nobody sits in that
+    #    slot during this block.
     for block in rows_to_show(problem, margin=MARGIN_BLOCKS):
         day, time = day_and_time_of(block, problem.settings)
         row = [day, time]
@@ -54,8 +91,31 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
             row.append(names.get((post, slot, block)))
         sheet.append(row)
 
+        # Day and Time light orange when this block is in a meal window; sheet.max_row is
+        # the row just appended.
+        if is_meal_time(first_block=block, block_after_last=block + 1,
+                        settings=problem.settings):
+            sheet.cell(row=sheet.max_row, column=1).fill = fill(MEAL_COLOUR)
+            sheet.cell(row=sheet.max_row, column=2).fill = fill(MEAL_COLOUR)
+
+        # The slot cells in their grey (closed / not needed) or white (needed): slot_colour
+        # decides.
+        for column, (post, slot) in enumerate(columns, start=3):
+            colour = slot_colour(problem, post, slot, block)
+            sheet.cell(row=sheet.max_row, column=column).fill = fill(colour)
+
     # 5. Keep the header row and the Day and Time columns in view when scrolling.
     sheet.freeze_panes = "C2"
+
+    # 6. Add column widths
+    sheet.column_dimensions["A"].width = DAY_COLUMN_WIDTH
+    sheet.column_dimensions["B"].width = TIME_COLUMN_WIDTH
+    for column in range(3, sheet.max_column + 1):
+        fit_column_width(sheet, column,
+                         MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, COLUMN_PADDING)
+
+    # 7. A medium line above the first row of each day; last, so nothing overwrites it.
+    add_day_lines(sheet, FIRST_ROW)
 
 
 def slot_columns(problem: Problem) -> list[tuple[str, int]]:
@@ -104,6 +164,26 @@ def column_header(post: str, slot: int, slot_count: int) -> str:
         return post + " " + str(slot)
 
 
+def _style_header(sheet: Worksheet, problem: Problem, columns: list[tuple[str, int]]) -> None:
+    """Style the header row: all of it bold, the slot headers centred and each in its post's
+    colour (its own, else one from the palette: post_colours).
+
+    columns is the list of (post, slot) from slot_columns, in the order of the slot headers,
+    which start in column C. The post comes from this list, not from the header text:
+    "GoH Security 1" could be a post's name or slot 1 of "GoH Security".
+    """
+    # Row 1 bold: sheet[1] is every cell of row 1, so Day, Time and all slot headers.
+    for cell in sheet[1]:
+        cell.font = HEADER_FONT
+
+    # Each slot header centred and in its post's colour; Day and Time keep the default.
+    colour_of_post = post_colours(problem)
+    for column, (post, slot) in enumerate(columns, start=3):   # the first slot is column C
+        cell = sheet.cell(row=1, column=column)
+        cell.alignment = HEADER_ALIGNMENT
+        cell.fill = fill(colour_of_post[post])
+
+
 def rows_to_show(problem: Problem, margin: int = 0) -> list[int]:
     """The blocks that get a row on the Schedule tab, in time order.
 
@@ -146,6 +226,23 @@ def rows_to_show(problem: Problem, margin: int = 0) -> list[int]:
             blocks_to_show.extend(range(min_to_show, max_to_show + 1))
 
     return blocks_to_show
+
+
+def slot_colour(problem: Problem, post: str, slot: int, block: int) -> str:
+    """The colour of the cell of this post's slot at this block, as "RRGGBB" or "" (white).
+
+    CLOSED_GREY when the post needs nobody at this block (also in a margin row or a gap in
+    the day's demand), NOT_NEEDED_GREY when it is open but needs fewer people than this
+    slot number, "" when the slot is needed.
+    """
+    needed = problem.demand.get((post, block), 0)
+
+    if needed == 0:
+        return CLOSED_GREY
+    elif slot > needed:
+        return NOT_NEEDED_GREY
+    else:
+        return ""
 
 
 def assign_slots(schedule: Schedule) -> dict[tuple[str, int, int], str]:

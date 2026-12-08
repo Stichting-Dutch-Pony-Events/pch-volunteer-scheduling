@@ -1,6 +1,6 @@
 """Tests of the plain helpers of the Full overview tab (no workbook needed)."""
 from scheduler.model import Post, Problem, Settings, Volunteer, all_blocks
-from scheduler.writing.full_overview_sheet import (block_is_white, overview_days, shift_text,
+from scheduler.writing.sheet_full_overview import (block_is_white, overview_days, shift_text,
                                                    split_at_day_boundaries)
 
 

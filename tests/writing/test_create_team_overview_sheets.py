@@ -3,7 +3,7 @@ import openpyxl
 import pytest
 
 from scheduler.model import Post, Problem, Schedule, Settings, Volunteer, all_blocks
-from scheduler.writing.full_overview_sheet import (create_full_overview_sheet,
+from scheduler.writing.sheet_full_overview import (create_full_overview_sheet,
                                                    create_team_overview_sheets, team_tab_name)
 
 

@@ -4,18 +4,19 @@ from openpyxl.worksheet.worksheet import Worksheet
 from scheduler.debug import debug_print
 from scheduler.errors import WorkbookError
 from scheduler.model import DAY_STARTS_AT_HOUR, MINUTES_PER_BLOCK, SOFT_RULE_NAMES, Settings
-from scheduler.reading.cells import cell_text, find_columns, parse_hour_limits, parse_whole_number
+from scheduler.reading.cells import (cell_text, find_columns, parse_hour_limits,
+                                     parse_time_range, parse_whole_number)
 
 # The layout of the input workbook this scheduler reads (the "Workbook format version"
 # setting). Raise it only when the workbook layout changes, e.g. a renamed setting or a
 # new required column, not for every new version of the scheduler.
-WORKBOOK_FORMAT_VERSION = 4
+WORKBOOK_FORMAT_VERSION = 5
 
 KNOWN_SETTINGS = {"Workbook format version", "Time step", "Day boundary", "Days",
                   "Shift start step", "Minimum work stretch", "Preferred maximum work stretch",
-                  "Maximum work stretch", "Minimum break", "Lunch window start",
-                  "Lunch window end", "Lunch break length", "Dinner window start",
-                  "Dinner window end", "Dinner break length", "Default maximum hours per day",
+                  "Maximum work stretch", "Minimum break", "Breakfast break length",
+                  "Lunch break length", "Dinner break length",
+                  "Default maximum hours per day",
                   "Default maximum hours total", "Weight: miss a REALLY-want event",
                   "Weight: miss a like-to-attend event", "Weight: skill score 3",
                   "Weight: skill score 2", "Weight: skill score 1",
@@ -25,6 +26,8 @@ KNOWN_SETTINGS = {"Workbook format version", "Time step", "Day boundary", "Days"
 REQUIRED_SETTINGS = {"Workbook format version", "Time step", "Day boundary", "Days",
                      "Minimum work stretch", "Maximum work stretch", "Minimum break",
                      "Default maximum hours per day", "Default maximum hours total"}
+
+MEALS = {"breakfast", "lunch", "dinner"}
 
 
 def read_settings(sheet: Worksheet) -> Settings:
@@ -100,6 +103,20 @@ def read_settings(sheet: Worksheet) -> Settings:
             defaults.weight_over_preferred_stretch)
         weight_over_fair_share = _optional_whole_number_setting(
             unparsed_settings, "Weight: work above fair share", defaults.weight_over_fair_share)
+
+        meal_windows = []
+        for name, text in unparsed_settings.items():
+            if text == "":
+                continue
+            if _meal_of(name) is not None:
+                day, _ = _meal_of(name)
+                if day not in days:
+                    raise WorkbookError(f"Settings, {name}: {day} is not one of the Days.")
+
+                first_block, block_after_last = parse_time_range(name=name, text=text, day=day,
+                                                                 settings=Settings(days=days))
+                meal_windows.append((name, first_block, block_after_last))
+
     except ValueError as error:
         # Put the tab in front of the message from the parse function.
         raise WorkbookError(f"Settings, {error}") from None
@@ -116,6 +133,7 @@ def read_settings(sheet: Worksheet) -> Settings:
                     weight_work_stretch=weight_work_stretch,
                     weight_over_preferred_stretch=weight_over_preferred_stretch,
                     weight_over_fair_share=weight_over_fair_share,
+                    meal_windows=tuple(meal_windows),
                     soft_rules=frozenset(SOFT_RULE_NAMES))
 
 
@@ -147,7 +165,7 @@ def _check_setting_names(unparsed_settings: dict[str, str]) -> None:
     Unknown = not in KNOWN_SETTINGS (catches typos); required = REQUIRED_SETTINGS.
     """
     for name in unparsed_settings:
-        if name not in KNOWN_SETTINGS:
+        if name not in KNOWN_SETTINGS and _meal_of(name) is None:
             raise WorkbookError(f"Settings: unknown setting {name!r}")
 
     for required_setting in REQUIRED_SETTINGS:
@@ -155,6 +173,20 @@ def _check_setting_names(unparsed_settings: dict[str, str]) -> None:
             raise WorkbookError(f"Settings: Missing required setting {required_setting!r}")
         if unparsed_settings[required_setting] == "":
             raise WorkbookError(f"Settings: the required setting {required_setting!r} is empty.")
+
+
+def _meal_of(setting: str) -> tuple[str, str] | None:
+    """Returns a (day, meal) if the setting is ending in a meal like " lunch" or " diner".
+
+    else it returns None"""
+    texts = setting.split(" ")
+
+    if texts[-1] in MEALS:
+        day = " ".join(texts[:-1])
+        return day, texts[-1]
+
+    else:
+        return None
 
 
 def _check_settings_with_one_allowed_value(unparsed_settings: dict[str, str]) -> None:

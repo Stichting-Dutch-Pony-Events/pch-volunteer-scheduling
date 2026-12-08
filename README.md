@@ -68,8 +68,9 @@ Version 1.1 makes the schedule nicer and easier to read.
 - [x] Individual schedules in the output: per volunteer their shifts, in the colours of
       their posts and teams; plus a full overview (everyone's weekend on one row) and a tab
       per team
-- [ ] A nicer post schedule: post colours in the header, fitting column widths, a line
-      between days, meal times highlighted
+- [x] A nicer post schedule: post colours in the header, fitting column widths, grey where
+      a post is closed or needs fewer people, a line between days, meal times highlighted
+      (meal times per day in the Settings)
 
 ### Later
 

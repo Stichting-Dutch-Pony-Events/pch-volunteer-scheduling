@@ -8,10 +8,10 @@ from pathlib import Path
 from openpyxl import Workbook
 
 from scheduler.model import Problem, Schedule
-from scheduler.writing.full_overview_sheet import (create_full_overview_sheet,
+from scheduler.writing.sheet_full_overview import (create_full_overview_sheet,
                                                    create_team_overview_sheets)
-from scheduler.writing.individual_schedules_sheet import create_individual_schedules_sheet
-from scheduler.writing.schedule_sheet import create_schedule_sheet
+from scheduler.writing.sheet_individual_schedules import create_individual_schedules_sheet
+from scheduler.writing.sheet_schedule import create_schedule_sheet
 
 
 def write_output(problem: Problem, schedule: Schedule, path: str | Path) -> None:

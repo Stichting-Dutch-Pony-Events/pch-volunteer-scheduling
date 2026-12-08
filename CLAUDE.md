@@ -225,8 +225,10 @@ Fixture** for a volunteer who is clearly the preferred one ("star volunteer"; ad
   helpers only it uses; `cells.py` has the helpers several readers share (`cell_text`,
   `find_columns`, `find_post_columns`, `parse_availability`, `parse_hour_limits`). A
   new tab (Events, Wishes, Fixed) gets its own module. **writing/** is the same:
-  `output.py` has `write_output` (the table of contents), one module per output tab
-  (`schedule_sheet.py`; later e.g. `individual_sheet.py`).
+  `output.py` has `write_output` (the table of contents), one module per output tab,
+  named `sheet_<tab>.py` (since 2026-12-07: `sheet_schedule.py`,
+  `sheet_individual_schedules.py`, `sheet_full_overview.py`), and shared helpers in
+  `colours.py` and `layout.py`.
 - **pytest** for tests. Version 1.0 runs from the command line; later a small program
   with a window (see the roadmap).
 
@@ -247,11 +249,12 @@ scheduler/solving/    solver.py (solve, make_cp_sat_solver, run_cp_sat, raise_if
                       checks.py
                       (check_problem, find_warnings), variables.py (Works,
                       create_variables, lookup helpers), hard_rules.py (add_<name>_rule)
-scheduler/writing/    output.py (write_output), schedule_sheet.py (the Schedule tab and
-                      its helpers), individual_schedules_sheet.py (the Individual
-                      schedules tab and its helpers), full_overview_sheet.py (the Full
+scheduler/writing/    output.py (write_output), sheet_schedule.py (the Schedule tab and
+                      its helpers), sheet_individual_schedules.py (the Individual
+                      schedules tab and its helpers), sheet_full_overview.py (the Full
                       overview tab and the team tabs, from the autonomous experiment),
-                      colours.py (PALETTE, post_colours, team_colours, fill: shared by the tabs)
+                      colours.py (PALETTE, post_colours, team_colours, fill: shared by the tabs),
+                      layout.py (column_width: layout helpers shared by the tabs)
 tests/                test_debug.py; data/test_input.xlsx (made-up workbook)
 tests/model/          test_model.py, test_time_blocks.py (tests of model.py)
 tests/reading/        test_celltext.py, test_availability.py, test_find_columns.py,
@@ -273,7 +276,7 @@ tests/writing/        test_assign_slots.py, test_write_helpers.py,
                       constants, make_volunteer / make_problem / make_assignments, readers
                       bold_parts / border_sides / fill_colour),
                       test_full_overview_helpers.py, test_create_full_overview_sheet.py,
-                      test_colours.py,
+                      test_colours.py, test_layout.py,
                       test_create_team_overview_sheets.py (tests of writing the
                       output workbook)
 tests/command_line/   test_main.py (tests of the command line)
@@ -1437,6 +1440,158 @@ up to date with `main`):
    orange in Day/Time (read from the Settings rows), dark grey outside demand and light
    grey for a slot not needed then (the grey interpretation still to confirm). Revisit
    the whole list with the user before starting.
+   **Proposal (Claude, 2026-12-06; continue here next session, branch
+   `feature/schedule_cosmetics` from `develop` after PR #11):** the Schedule tab now has
+   no styles at all (header Day/Time + "Tickets 1"... per slot, one row per 15 min,
+   frozen at C2). Order, each its own TDD step:
+   1. Column widths: first move `column_width` from individual_schedules_sheet.py to a
+      shared module (e.g. `writing/layout.py`, tests unchanged), then widths for Schedule.
+   2. Header: bold, each post's header cell in its colour from `post_colours`.
+   3. Greys in the body: dark A6A6A6 where the post is closed then (demand 0), light
+      D9D9D9 where the post is open but needs fewer people than this slot number (e.g.
+      Tickets 3 while Tickets needs 2); a needed slot always has a nickname (demand is met
+      exactly), so it stays white. Margin rows between days would be all dark grey.
+   4. A line between days, on **both** tabs (the Individual schedules tab has none yet,
+      though it was agreed for both).
+   5. Meal times light orange FCE4D6 in the Day/Time cells of both tabs. First a reading
+      step: the Settings rows "Lunch window start/end" and "Dinner window start/end" are
+      known but ignored so far (template: 11:30-14:00 and 17:30-19:30, one window for every
+      day).
+   **Open questions for the user:** (a) post colours only in the header (Claude's
+   recommendation: the greys carry the meaning in the body) or also lightly in the body?
+   (b) is the grey reading of step 3 right? (c) the day line: a medium line above the
+   first row of each day, across the whole width? (d) meals: highlight the window on every
+   day (so also Friday and Sunday dinner)? Which times are right: the Settings say
+   11:30-14:00 / 17:30-19:30, the Domain section here says Saturday lunch 12:00-14:00,
+   Saturday dinner 18:00-19:00, Sunday lunch 12:00-14:00 (same open point as the meal
+   breaks item). Possibly per-day windows are needed.
+   **Decided (user, 2026-12-07), branch `feature/schedule-tab-cosmetics` (renamed from
+   a typo on 2026-12-07):** the five steps as proposed, the day line and meal times on both tabs. Plus
+   a separate refactor step: `column_width` goes to a general **`writing/layout.py`**
+   (for layout helpers), and the sheet modules get the prefix **`sheet_`**
+   (`sheet_schedule.py`, `sheet_individual_schedules.py`, `sheet_full_overview.py`).
+   Answers: (a) post colours **only in the header**; (b) the greys as proposed; (c) a
+   **medium** line above the first row of each day, across the whole width; (d) meal
+   windows **per day**, e.g. a Settings row "Saturday lunch" (a known day followed by a
+   meal name); exact format still to agree (see the proposal of 2026-12-07).
+   **Refactor done (2026-12-07, Claude on request):** `column_width` moved unchanged to
+   `writing/layout.py` (only its docstring now names the Individual schedules tab as an
+   example), its 9 tests (11 cases) to tests/writing/test_layout.py; the tab's width
+   constants stay in individual_schedules_sheet.py. 743 green. Next: the `sheet_` rename
+   (own step), then widths for the Schedule tab.
+   **Rename done (2026-12-07, Claude on request):** the sheet modules are now
+   `sheet_schedule.py`, `sheet_individual_schedules.py` and `sheet_full_overview.py`
+   (imports and module maps updated; test file names unchanged). Older notes above and
+   below still use the old names. 743 green. Next: widths for the Schedule tab.
+   **Widths for the Schedule tab (agreed 2026-12-07), two steps:** (1) the loop that
+   collects a column's texts and sets its width moves out of the Individual schedules tab
+   into `fit_column_width(sheet, column, minimum, maximum, padding) -> None` in layout.py,
+   tested once in test_layout.py (every row incl. the header counts; only empty cells =
+   minimum; rich text counts as plain text; the next column is left alone); the Individual
+   schedules tab then uses it, its 5 width tests unchanged as the guard. (2) The Schedule
+   tab gets its widths: **its own constants in sheet_schedule.py** (user: so each sheet can
+   change them later), for now the same values as Individual schedules (Day 10, Time 7,
+   minimum 12, maximum 25, padding 2); 4 tests in test_create_schedule_sheet.py (Day/Time
+   fixed; a slot column fits a long header such as "Event setup - Panel 2"; fits a long
+   nickname; only short texts = minimum). Sheet tests check only the wiring (which texts
+   a column holds), not the arithmetic (that is column_width's, in test_layout.py).
+   Stubs for (1) written by Claude: `fit_column_width` (NotImplementedError) and 4 test
+   stubs at the end of test_layout.py. 743 green, 4 skipped.
+   **Step 1 (column widths) done (2026-12-08):** `fit_column_width` implemented by the user
+   and used by both tabs; the Schedule tab has its own width constants. 753 green.
+   Next: step 2, the header (bold, post colours).
+   **Step 2 agreed (user, 2026-12-08):** header row bold, slot headers **centred** (Day/Time
+   left), each slot header in its post's colour via `post_colours` (palette for posts
+   without one), Day/Time and body without fill; **no line under the header** (the frozen
+   row is enough). 8 tests in section "Header" of test_create_schedule_sheet.py written by
+   Claude (+ a local `_fill_colour` reader): 4 red, 4 guards green; checked against a trial
+   and broken variants in a scratch copy.
+   **Step 2 done (2026-12-08, user; Claude tidied docstrings/comments):** `_style_header(sheet,
+   problem, columns)` takes the post from the `(post, slot)` list of slot_columns, never
+   from the header text ("GoH Security 1" can be a post name or a slot). 761 green.
+   Next: step 3, the greys in the body.
+   **Step 3 tests written by Claude (2026-12-08):** constants `CLOSED_GREY` (A6A6A6) and
+   `NOT_NEEDED_GREY` (D9D9D9), stub `slot_colour(problem, post, slot, block) -> str`
+   (NotImplementedError); 5 tests in section "slot_colour" of test_write_helpers.py and 5 in
+   section "Greys" of test_create_schedule_sheet.py (helper
+   `_demand_and_schedule_for_the_greys`); 9 red, 1 guard green. Checked against a trial and
+   broken variants in a scratch copy.
+   **Step 3 done (2026-12-08, user; Claude tidied comments/docstring):** `slot_colour`
+   implemented, the row loop fills every slot cell. 771 green. Next: step 4, a medium line
+   above the first row of each day, on both tabs.
+   **Step 4 agreed (user, 2026-12-08):** `add_day_lines(sheet, first_row)` in layout.py
+   (constant `DAY_LINE`, medium): a new day = column A differs from the row above; the
+   first day gets no line; the other sides of a cell's border are kept; each tab calls it
+   last (Individual schedules: after the boxes). Stub + 5 tests in test_layout.py, 1 wiring
+   test per tab, written by Claude; 7 red, checked against a trial and broken variants.
+   **Step 4 done (2026-12-08, user; Claude tidied):** both tabs call `add_day_lines` as their
+   last step (`FIRST_ROW` 2 / 3). 778 green. Next: step 5, meal times (first agree the
+   Settings format for per-day meal windows, see the proposal of 2026-12-07).
+   **Step 5 agreed (user, 2026-12-08), three parts:** (5a) `parse_time_range(name, text, day,
+   settings) -> tuple[int, int]` in cells.py, the range part of parse_availability (which
+   then calls it with name "Availability"; its tests are the guard); no yes/no. (5b) optional
+   Settings rows "<day> breakfast" / "<day> lunch" / "<day> dinner" (case sensitive,
+   meal in lowercase, day from the Days row; unknown day = error naming the setting),
+   value a range, missing/empty = no window; "Lunch/Dinner window start/end" removed
+   (break lengths stay); `Settings.meal_windows: tuple[tuple[str, int, int], ...] = ()`;
+   workbook format version 5 (template + test workbook by Claude, real ones on the usual
+   computer). (5c) light orange FCE4D6 in the Day/Time cells of rows in a meal window,
+   both tabs (Individual: either block of the half hour), helper `meal_blocks(settings)`.
+   5a stubs written by Claude: `parse_time_range` (NotImplementedError) and 7 test stubs
+   (14 cases) in section "parse_time_range" of test_parse_values.py; the user fills them in.
+   **5a done (2026-12-08):** tests filled in and `parse_time_range` implemented by the user,
+   parse_availability calls it. Then (user's question how to catch only one of its
+   ValueErrors) Claude added, on request, `NotATimeRange(ValueError)` in errors.py, raised
+   for a text not shaped like "start-end"; parse_availability catches only that one and
+   raises its own message ("... is not 'yes', 'no' or a time range ...", `from None`); 3
+   tests in test_parse_values.py, 2 in test_availability.py. 801 green. Next: 5b.
+   **5b tests written by Claude (2026-12-08):** field `Settings.meal_windows` (default ());
+   section "Meal windows" in test_read_settings.py (8 tests; breakfast inside the first one,
+   user), a "meal window" case in the invalid-value test, GOOD_ROWS/GOOD_SETTINGS version 5
+   + "Saturday lunch", test_read_problem's workbook version 5, a default test in
+   test_model.py. 76 red (most only through version 5). Checked against a trial reader
+   (`_meal_of(name)` lets meal rows past the name check, `_meal_windows(unparsed, days)`
+   after the days); each broken variant reds its own test. After the code: the template and
+   the test workbook to version 5 with meal rows (Claude), the real ones later.
+   **5b done (2026-12-08, user):** meal rows read; "Breakfast/Lunch/Dinner break length"
+   known but ignored (until the meal breaks rule). 815 green.
+   **Workbooks done (2026-12-08, Claude):** template and test workbook at version 5; Settings
+   rows 11-16 are now "Friday dinner" (empty: shows "empty = no window"; the Meaning text is
+   on this first meal row), "Saturday lunch" 12:00-14:00, "Saturday dinner" 18:00-19:00,
+   "Sunday lunch" 12:00-14:00 (unit "time range"), then the two break lengths; other tabs
+   untouched. New spot check `test_the_test_workbook_has_meal_windows` in
+   test_read_problem.py. A trial reader in a scratch copy makes all 815 green.
+   **TO DO on the usual computer: the private (real) workbooks too** (PCH 2026 draft and
+   UKPC), backups first (`..._before_meal_rows.xlsx` in their `old/` folders): version 5,
+   the four "Lunch/Dinner window start/end" rows replaced by per-day meal rows (real times
+   from the user), the change written down in DATA_NOTES.md. Until then they fail with
+   "version 4".
+   **5c tests written by Claude (2026-12-08):** instead of `meal_blocks`, one shared
+   `is_meal_time(first_block, block_after_last, settings) -> bool` in model.py (stub; the
+   Schedule tab asks (block, block + 1), Individual schedules (row, row + 2)), constant
+   `MEAL_COLOUR = "FCE4D6"` in colours.py. 8 cases in section "Meal time" of
+   test_time_blocks.py (edges, partial range, other day, several windows); per tab only
+   wiring: Schedule 2 tests (section "Meal times": rows of one block, slot cells keep their
+   colour; `test_day_and_time_cells_have_no_fill` = the guard without meals), Individual
+   schedules 3 (section "Meal times", helper `_meal_test_input`: both blocks of a row count,
+   no fill without meals, free cells/boxes keep their colour). 10 red, 3 guards green.
+   **5c done (2026-12-08, user; Claude tidied: import order, `+` spacing, `_` for the unused
+   name, comments, docstrings of both tabs), 828 green. Trial check: each broken variant
+   (time of day, end included, first block only, first window only, wrong row size per
+   tab, whole row, Day only) reds its own test. **Item 5 (Schedule tab cosmetics) done**;
+   README Status updated. Still to do: the real workbooks to version 5 (usual computer),
+   a PCH render, the PR of `feature/schedule-tab-cosmetics` into `develop`.
+   **Later (user, 2026-12-08): generalise per-day settings** once a second kind appears
+   (a row named "<day> <something>"): one shared way to recognise such a row name and check
+   its day against the Days row, instead of a second copy of `_meal_of` and the day check.
+   Not now: meals are the only per-day setting so far.
+   **To do later (user, 2026-12-08): rename the test files of the sheets** to match the
+   `sheet_<tab>.py` modules, a pure rename like the modules' (exact names to agree then),
+   e.g. test_create_schedule_sheet.py -> test_sheet_schedule.py, test_write_helpers.py and
+   test_assign_slots.py (the Schedule helpers), test_individual_schedules_*.py and
+   individual_schedules_test_tools.py -> test_sheet_individual_schedules_*.py,
+   test_create_full_overview_sheet.py / test_full_overview_helpers.py /
+   test_create_team_overview_sheets.py -> test_sheet_full_overview*.py.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 

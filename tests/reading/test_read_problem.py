@@ -54,7 +54,7 @@ def _good_workbook() -> Workbook:
     workbook.remove(workbook.active)   # a new workbook starts with a tab "Sheet"
     _add_sheet(workbook, "Settings", [
         ("Setting", "Value"),
-        ("Workbook format version", 4),
+        ("Workbook format version", 5),
         ("Time step", 15),
         ("Day boundary", "06:00"),
         ("Days", "Friday, Saturday"),
@@ -303,6 +303,20 @@ def test_the_test_workbook_can_be_read():
         post_names.append(post.name)
     assert post_names == ["Tickets", "Infobooth", "Security - Downstairs"]
     assert problem.settings.days == ("Friday", "Saturday", "Sunday")
+
+
+def test_the_test_workbook_has_meal_windows():
+    """The meal rows of the test workbook are read; its empty Friday dinner gives no window."""
+    # Arrange
+    # (Nothing to arrange: the test workbook is TEST_WORKBOOK.)
+
+    # Act
+    problem = read_problem(TEST_WORKBOOK)
+
+    # Assert
+    assert problem.settings.meal_windows == (("Saturday lunch", 120, 128),
+                                             ("Saturday dinner", 144, 148),
+                                             ("Sunday lunch", 216, 224))
 
 
 def test_the_test_workbook_gives_a_schedule():
