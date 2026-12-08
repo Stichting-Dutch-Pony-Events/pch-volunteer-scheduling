@@ -14,7 +14,7 @@ HEADER = ("Setting", "Value", "Unit", "Meaning")
 # A complete, correct Settings tab. The values differ from the defaults in model.py, so a
 # test can't pass by accident through those defaults.
 GOOD_ROWS = [
-    ("Workbook format version", 4),
+    ("Workbook format version", 5),
     ("Time step", 15),
     ("Day boundary", "06:00"),
     ("Days", "Friday, Saturday"),
@@ -31,6 +31,7 @@ GOOD_ROWS = [
     ("Weight: work stretch longer than preferred", 5),
     ("Weight: work above fair share", 3),
     ("Preferred maximum work stretch", 105),
+    ("Saturday lunch", "12:00-14:00"),
 ]
 
 # The reader switches every soft rule on; update this when a soft rule is added.
@@ -45,6 +46,7 @@ GOOD_SETTINGS = Settings(min_stretch_minutes=45, max_stretch_minutes=150,
                          weight_skill_score_1=5, weight_skill_score_2=3, weight_skill_score_3=1,
                          weight_off_round_time=7, weight_work_stretch=19,
                          weight_over_preferred_stretch=5, weight_over_fair_share=3,
+                         meal_windows=(("Saturday lunch", 120, 128),),
                          soft_rules=ALL_SOFT_RULES)
 
 # The settings that must be there with a value (missing or empty = error).
@@ -313,9 +315,10 @@ def test_day_boundary_typed_as_an_excel_time_is_accepted():
     ("Time step", "fifteen"),
     ("Days", "Friday, Friday"),
     ("Default maximum hours per day", "eight"),
-    ("Weight: skill score 1", -1)],
+    ("Weight: skill score 1", -1),
+    ("Saturday lunch", "14:00-12:00")],
     ids=["whole number", "setting with one allowed value", "days", "hour limit",
-         "optional whole number"])
+         "optional whole number", "meal window"])
 def test_invalid_value_raises_workbook_error_naming_the_setting(setting: str, value: object):
     """An invalid value of any kind raises WorkbookError starting with the tab and setting."""
     # Arrange
@@ -404,6 +407,133 @@ def test_default_daily_limit_above_the_default_total_raises_workbook_error():
     # Assert
     match = "Default maximum hours per day.*Default maximum hours total"
     with pytest.raises(WorkbookError, match=match):
+        read_settings(sheet)
+
+
+# --- Meal windows ---
+# Optional rows "<day> breakfast", "<day> lunch" and "<day> dinner" (case sensitive), each a
+# time range, read into Settings.meal_windows as (row name, first block, block after the
+# last), in the order of the rows. GOOD_ROWS has the days Friday and Saturday and one meal
+# row, "Saturday lunch"; the tests below replace it with the meal rows they need.
+# Friday 18:00 = block 48, Saturday 06:00 = block 96, Saturday 12:00 = block 120.
+
+def test_meal_rows_are_read_into_meal_windows():
+    """Every meal row becomes a window: breakfast, lunch and dinner, on any of the days."""
+    # Arrange
+    rows = _rows_without("Saturday lunch") + [("Friday dinner", "18:00-19:00"),
+                                              ("Saturday breakfast", "08:00-09:00"),
+                                              ("Saturday lunch", "12:00-14:00")]
+    sheet = _settings_sheet(rows)
+
+    expected = (("Friday dinner", 48, 52),
+                ("Saturday breakfast", 104, 108),
+                ("Saturday lunch", 120, 128))
+
+    # Act
+    settings = read_settings(sheet)
+
+    # Assert
+    assert settings.meal_windows == expected
+
+
+def test_meal_windows_keep_the_order_of_the_rows():
+    """The windows come in the order of their rows on the tab, not sorted by day or time."""
+    # Arrange
+    rows = _rows_without("Saturday lunch") + [("Saturday lunch", "12:00-14:00"),
+                                              ("Friday dinner", "18:00-19:00")]
+    sheet = _settings_sheet(rows)
+
+    expected = (("Saturday lunch", 120, 128),
+                ("Friday dinner", 48, 52))
+
+    # Act
+    settings = read_settings(sheet)
+
+    # Assert
+    assert settings.meal_windows == expected
+
+
+def test_without_meal_rows_there_are_no_meal_windows():
+    """Meal rows are optional: without any, there are no meal windows."""
+    # Arrange
+    rows = _rows_without("Saturday lunch")
+    sheet = _settings_sheet(rows)
+
+    # Act
+    settings = read_settings(sheet)
+
+    # Assert
+    assert settings.meal_windows == ()
+
+
+def test_empty_meal_row_gives_no_window():
+    """A meal row with an empty Value means no meal window for that meal."""
+    # Arrange
+    rows = _rows_with("Saturday lunch", None)     # None = an empty cell
+    sheet = _settings_sheet(rows)
+
+    # Act
+    settings = read_settings(sheet)
+
+    # Assert
+    assert settings.meal_windows == ()
+
+
+def test_meal_row_with_an_unknown_day_raises_workbook_error_naming_it():
+    """A meal row whose day is not one of the Days (a typo) is an error naming the setting."""
+    # Arrange
+    rows = _rows_without("Saturday lunch") + [("Satruday lunch", "12:00-14:00")]
+    sheet = _settings_sheet(rows)
+
+    # Act
+    # (Act and Assert in the same line)
+
+    # Assert
+    with pytest.raises(WorkbookError, match="Settings, Satruday lunch.*not one of the Days"):
+        read_settings(sheet)
+
+
+def test_meal_row_with_another_meal_is_an_unknown_setting():
+    """Only breakfast, lunch and dinner are meals: "Saturday brunch" is an unknown setting."""
+    # Arrange
+    rows = GOOD_ROWS + [("Saturday brunch", "10:00-11:00")]
+    sheet = _settings_sheet(rows)
+
+    # Act
+    # (Act and Assert in the same line)
+
+    # Assert
+    with pytest.raises(WorkbookError, match="unknown setting.*Saturday brunch"):
+        read_settings(sheet)
+
+
+def test_meal_name_is_case_sensitive():
+    """Like every setting name, the meal is case sensitive: "Saturday Lunch" is unknown."""
+    # Arrange
+    rows = _rows_without("Saturday lunch") + [("Saturday Lunch", "12:00-14:00")]
+    sheet = _settings_sheet(rows)
+
+    # Act
+    # (Act and Assert in the same line)
+
+    # Assert
+    with pytest.raises(WorkbookError, match="unknown setting.*Saturday Lunch"):
+        read_settings(sheet)
+
+
+@pytest.mark.parametrize("old_setting", ["Lunch window start", "Lunch window end",
+                                         "Dinner window start", "Dinner window end"])
+def test_old_meal_window_rows_are_unknown_settings(old_setting: str):
+    """The meal window rows of workbook format version 4 are gone: now an unknown setting."""
+    # Arrange
+    rows = GOOD_ROWS + [(old_setting, "12:00")]
+    sheet = _settings_sheet(rows)
+
+    # Act
+    # (Act and Assert in the same line)
+
+    # Assert
+    with pytest.raises(WorkbookError, match=f"unknown setting.*{old_setting}"):
         read_settings(sheet)
 
 

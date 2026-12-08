@@ -1545,6 +1545,14 @@ up to date with `main`):
    for a text not shaped like "start-end"; parse_availability catches only that one and
    raises its own message ("... is not 'yes', 'no' or a time range ...", `from None`); 3
    tests in test_parse_values.py, 2 in test_availability.py. 801 green. Next: 5b.
+   **5b tests written by Claude (2026-12-08):** field `Settings.meal_windows` (default ());
+   section "Meal windows" in test_read_settings.py (8 tests; breakfast inside the first one,
+   user), a "meal window" case in the invalid-value test, GOOD_ROWS/GOOD_SETTINGS version 5
+   + "Saturday lunch", test_read_problem's workbook version 5, a default test in
+   test_model.py. 76 red (most only through version 5). Checked against a trial reader
+   (`_meal_of(name)` lets meal rows past the name check, `_meal_windows(unparsed, days)`
+   after the days); each broken variant reds its own test. After the code: the template and
+   the test workbook to version 5 with meal rows (Claude), the real ones later.
    **To do later (user, 2026-12-08): rename the test files of the sheets** to match the
    `sheet_<tab>.py` modules, a pure rename like the modules' (exact names to agree then),
    e.g. test_create_schedule_sheet.py -> test_sheet_schedule.py, test_write_helpers.py and

@@ -93,6 +93,18 @@ def test_default_weight_over_the_fair_share_is_4_per_block():
     assert settings.weight_over_fair_share == 4
 
 
+def test_settings_have_no_meal_windows_unless_given():
+    """Without meal windows given, Settings has none (an empty tuple)."""
+    # Arrange
+    # (nothing to arrange: we look at a fresh Settings with all defaults)
+
+    # Act
+    settings = Settings()
+
+    # Assert
+    assert settings.meal_windows == ()
+
+
 def test_unknown_soft_rule_name_raises_value_error():
     """A name in Settings.soft_rules that is not a soft rule raises ValueError."""
     # Arrange

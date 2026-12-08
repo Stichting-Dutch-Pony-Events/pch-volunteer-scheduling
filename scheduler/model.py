@@ -77,6 +77,10 @@ class Settings:
     min_break_minutes: int = 30
     # The convention days in order. The first one starts at block 0.
     days: tuple[str, ...] = ("Friday", "Saturday", "Sunday")
+    # The meal windows from the Settings tab, in the order of the rows: (row name, first
+    # block, block after the last), e.g. ("Saturday lunch", 120, 128). Empty = no meals. A
+    # tuple because Settings is frozen (a list could be changed).
+    meal_windows: tuple[tuple[str, int, int], ...] = ()
     # The default hour limits in minutes (None = no limit), for volunteers who have no
     # limit of their own on the Volunteers tab. Only the reader uses these: the solver
     # looks at the limits on each Volunteer.
