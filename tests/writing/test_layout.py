@@ -1,10 +1,13 @@
 """Tests of the layout helpers shared by the output tabs (no workbook needed)."""
 import openpyxl
 import pytest
+from openpyxl.cell.cell import Cell
 from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.cell.text import InlineFont
+from openpyxl.styles import Border, Side
+from openpyxl.worksheet.worksheet import Worksheet
 
-from scheduler.writing.layout import column_width, fit_column_width
+from scheduler.writing.layout import add_day_lines, column_width, fit_column_width
 
 
 # Column widths for column_width (it has no defaults; concrete numbers here, not the
@@ -234,3 +237,120 @@ def test_fitting_one_column_leaves_the_next_column_alone():
     # Assert
     width_after = sheet.column_dimensions["B"].width
     assert width_after == width_before
+
+
+# add_day_lines: a medium line above the first row of each new day. Each test builds a small
+# sheet in memory: row 1 a header, from row 2 on the day in column A and a time in column B
+# (Friday in rows 2-3, Saturday in rows 4-5, unless the test says otherwise), and calls
+# add_day_lines(sheet, first_row=2). Read with cell.border.top.style ("medium", "thin", or
+# None for no line) via _top_style.
+
+def _top_style(cell: Cell) -> str | None:
+    """The style of the cell's top line ("medium", "thin", ...), or None when it has none.
+
+    openpyxl gives a cell without a top line either None or a Side with style None.
+    """
+    if cell.border.top is None:
+        return None
+    return cell.border.top.style
+
+
+def _days_sheet(days: list[str]) -> Worksheet:
+    """A sheet with a header in row 1 and, from row 2 on, one row per day in this list.
+
+    Column A holds the day, column B a time (the times don't matter, they only fill the
+    width), column C is left empty so the line must also reach a column without text.
+    """
+    sheet = openpyxl.Workbook().active
+    sheet.append(["Day", "Time", "Tickets"])
+    for day in days:
+        sheet.append([day, "14:00"])
+    sheet.cell(row=1, column=3, value="Tickets")
+    return sheet
+
+
+def test_first_row_of_a_new_day_gets_a_medium_line_in_every_column():
+    """The first Saturday row gets a medium line on top, in columns A, B and C."""
+    # Arrange
+    sheet = _days_sheet(["Friday", "Friday", "Saturday", "Saturday"])
+
+    expected = []
+    for _ in range(1, 4):         # columns A-C
+        expected.append("medium")
+
+    # Act
+    add_day_lines(sheet, first_row=2)
+
+    # Assert
+    # Row 4 is the first Saturday row.
+    result = []
+    for column in range(1, 4):
+        result.append(_top_style(sheet.cell(row=4, column=column)))
+    assert result == expected
+
+
+def test_other_rows_of_a_day_get_no_line():
+    """The second row of a day (Friday row 3, Saturday row 5) gets no line on top."""
+    # Arrange
+    sheet = _days_sheet(["Friday", "Friday", "Saturday", "Saturday"])
+
+    expected = [None, None]       # row 3, row 5
+
+    # Act
+    add_day_lines(sheet, first_row=2)
+
+    # Assert
+    result = []
+    for row in [3, 5]:
+        result.append(_top_style(sheet.cell(row=row, column=1)))
+    assert result == expected
+
+
+def test_first_day_gets_no_line():
+    """The first row below the header (the first day) gets no line: the header separates it."""
+    # Arrange
+    # The header in row 1 says "Day", which differs from "Friday": a function that also
+    # compared first_row with the header row would draw a line here.
+    sheet = _days_sheet(["Friday", "Friday", "Saturday", "Saturday"])
+
+    # Act
+    add_day_lines(sheet, first_row=2)
+
+    # Assert
+    top_style = _top_style(sheet.cell(row=2, column=1))
+    assert top_style is None
+
+
+def test_day_line_keeps_the_other_borders_of_a_cell():
+    """A cell with thin left, right and bottom lines keeps them under the day line."""
+    # Arrange
+    # Like the bottom cell of a box on the Individual schedules tab, in the first Saturday row.
+    sheet = _days_sheet(["Friday", "Friday", "Saturday", "Saturday"])
+    thin = Side(style="thin")
+    sheet["C4"].border = Border(left=thin, right=thin, bottom=thin)
+
+    expected = {"top": "medium", "left": "thin", "right": "thin", "bottom": "thin"}
+
+    # Act
+    add_day_lines(sheet, first_row=2)
+
+    # Assert
+    border = sheet["C4"].border
+    result = {"top": border.top.style, "left": border.left.style,
+              "right": border.right.style, "bottom": border.bottom.style}
+    assert result == expected
+
+
+def test_day_line_replaces_a_thin_top_line():
+    """A cell that already had a thin line on top gets the medium day line instead."""
+    # Arrange
+    # Like the top cell of a box that starts in the first row of a day.
+    sheet = _days_sheet(["Friday", "Friday", "Saturday", "Saturday"])
+    sheet["C4"].border = Border(top=Side(style="thin"))
+
+    # Act
+    add_day_lines(sheet, first_row=2)
+
+    # Assert
+    top_style = _top_style(sheet["C4"])
+    assert top_style == "medium"

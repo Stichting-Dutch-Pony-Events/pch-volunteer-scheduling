@@ -652,3 +652,40 @@ def test_day_and_time_below_the_header_are_not_bold():
     assert sheet["A3"].value == "Friday"
     assert not sheet["A3"].font.b
     assert not sheet["B3"].font.b
+
+
+# Day lines: a medium line above the first row of each day except the first, across the whole
+# width, drawn after the boxes. How it is drawn is add_day_lines' job (tested in
+# test_layout.py); this test checks that the tab uses it, and after the boxes.
+
+def test_first_row_of_a_new_day_has_a_medium_line_across_the_tab_also_over_a_box():
+    """The first Saturday row has a medium line on top in every column, also over a box."""
+    # Arrange
+    # Tickets needs 1 on Friday 14:00-15:00 (blocks 32-35) and Saturday 06:00-07:00 (blocks
+    # 96-99). Friday has rows 3-6 (13:30-15:00, with the margin row on each side). Saturday
+    # starts at 06:00 itself (no margin before the start of the day), so its first row is
+    # row 7, and Mock Mane's Saturday box starts there with its own thin top line: drawn
+    # after the day line, it would replace it.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    for block in range(96, 100):
+        demand[("Tickets", block)] = 1
+    problem = make_problem(volunteers=[make_volunteer("Mock Mane", ALL_DAYS)], demand=demand)
+    schedule = Schedule(assignments=make_assignments("Mock Mane", "Tickets", 32, 36)
+                        | make_assignments("Mock Mane", "Tickets", 96, 100))
+
+    expected = []
+    for _ in range(1, 4):         # columns A-C: Day, Time, Mock Mane
+        expected.append("medium")
+
+    # Act
+    create_individual_schedules_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Individual schedules"]
+    result = []
+    for column in range(1, 4):
+        result.append(sheet.cell(row=7, column=column).border.top.style)
+    assert result == expected

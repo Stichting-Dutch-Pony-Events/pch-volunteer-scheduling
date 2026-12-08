@@ -634,3 +634,38 @@ def test_day_and_time_cells_have_no_fill():
         result.append((_fill_colour(sheet.cell(row=row, column=1)),
                        _fill_colour(sheet.cell(row=row, column=2))))
     assert result == expected
+
+
+# Day lines: a medium line above the first row of each day except the first, across the whole
+# width. How it is drawn is add_day_lines' job (tested in test_layout.py); this test checks
+# that the tab uses it.
+
+def test_first_row_of_a_new_day_has_a_medium_line_across_the_tab():
+    """The first Saturday row has a medium line on top in every column: Day, Time, Tickets."""
+    # Arrange
+    # Tickets needs 1 on Friday and on Saturday 14:00-15:00 (blocks 32-35 and 128-131). With
+    # the margin of half an hour, Friday has rows 2-9 (13:30-15:15) and Saturday starts in
+    # row 10 (13:30).
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    for block in range(128, 132):
+        demand[("Tickets", block)] = 1
+    problem = _problem(["Tickets"], demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36)
+                        | _works("Mock Mane", "Tickets", 128, 132))
+
+    expected = []
+    for _ in range(1, 4):         # columns A-C
+        expected.append("medium")
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    result = []
+    for column in range(1, 4):
+        result.append(sheet.cell(row=10, column=column).border.top.style)
+    assert result == expected

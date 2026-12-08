@@ -1,10 +1,14 @@
-"""Layout helpers shared by the output tabs (column widths, later maybe more).
+"""Layout helpers shared by the output tabs: column widths and the lines between days.
 
-column_width is a plain function without openpyxl; fit_column_width uses it on a sheet.
-Neither needs a file: the tests build a sheet in memory.
+column_width is a plain function without openpyxl; fit_column_width uses it on a sheet, and
+add_day_lines draws on a sheet. None of them needs a file: the tests build a sheet in memory.
 """
+from openpyxl.styles import Border, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
+
+# The line above the first row of each day (except the first day), across the whole width.
+DAY_LINE = Side(style="medium")
 
 
 def column_width(texts: list[str], minimum: int, maximum: int, padding: int) -> float:
@@ -47,3 +51,15 @@ def fit_column_width(sheet: Worksheet, column: int, minimum: int, maximum: int,
 
     letter = get_column_letter(column)
     sheet.column_dimensions[letter].width = width
+
+
+def add_day_lines(sheet: Worksheet, first_row: int) -> None:
+    """Draw a DAY_LINE above the first row of each new day, in every column of the sheet.
+
+    The day is the text in column A, from first_row (the first row below the header) down:
+    where it differs from the row above, a new day starts. The first day gets no line (the
+    header already separates it). A cell keeps its other borders (left, right, bottom); a
+    top border it already had is replaced by the day line. Call it after everything else
+    that sets borders, or those would overwrite the day lines.
+    """
+    raise NotImplementedError
