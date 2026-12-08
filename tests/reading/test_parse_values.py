@@ -7,6 +7,7 @@ import re
 
 import pytest
 
+from scheduler.errors import NotATimeRange
 from scheduler.model import Settings
 from scheduler.reading.cells import (parse_colour, parse_hour_limit, parse_time_range,
                                      parse_whole_number)
@@ -344,3 +345,48 @@ def test_invalid_time_range_message_names_the_setting_and_the_value():
     # Assert
     with pytest.raises(ValueError, match="Saturday lunch.*14:00-12:00"):
         parse_time_range(name="Saturday lunch", text="14:00-12:00", day="Saturday", settings=RULES)
+
+
+# The shape of a range: a text that isn't shaped like "start-end" raises NotATimeRange (a
+# kind of ValueError), so parse_availability can catch just that case and give its own
+# message; the other mistakes stay plain ValueErrors.
+
+@pytest.mark.parametrize("text", ["", "yes", "12:00", "12:00-14:00-16:00"],
+                         ids=["empty", "yes", "one_time", "two_ranges"])
+def test_text_not_shaped_like_a_range_raises_not_a_time_range(text: str):
+    """Text without exactly one "-" between two parts raises NotATimeRange."""
+    # Arrange
+    # (No arrangement is needed)
+
+    # Act
+    # (Act and Assert in the same line)
+
+    # Assert
+    with pytest.raises(NotATimeRange):
+        parse_time_range(name="Test", text=text, day="Saturday", settings=RULES)
+
+
+def test_range_with_its_end_before_its_start_raises_a_plain_value_error():
+    """"14:00-12:00" is shaped like a range, so its error is a ValueError, not NotATimeRange."""
+    # Arrange
+    # (No arrangement is needed)
+
+    # Act
+    # pytest.raises(...) as raised keeps the exception, so the Assert can look at its type.
+    with pytest.raises(ValueError) as raised:
+        parse_time_range(name="Test", text="14:00-12:00", day="Saturday", settings=RULES)
+
+    # Assert
+    assert not isinstance(raised.value, NotATimeRange)
+
+
+def test_not_a_time_range_is_a_kind_of_value_error():
+    """NotATimeRange is a child of ValueError, so code that catches ValueError catches it too."""
+    # Arrange
+    # (No arrangement is needed)
+
+    # Act
+    is_value_error = issubclass(NotATimeRange, ValueError)
+
+    # Assert
+    assert is_value_error

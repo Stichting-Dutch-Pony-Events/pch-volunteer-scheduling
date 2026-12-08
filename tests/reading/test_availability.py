@@ -132,6 +132,32 @@ def test_range_whose_end_is_not_after_its_start_raises_value_error(text):
         parse_availability(text, "Friday", RULES)
 
 
+def test_unknown_word_message_says_yes_and_no_are_allowed_too():
+    """A word that is neither yes, no nor a range gets a message that mentions yes and no."""
+    # Arrange
+    # No arrangement needed
+
+    # Act
+    # Act and Assert are in the same step
+
+    # Assert
+    with pytest.raises(ValueError, match="'yse'.*'yes', 'no' or a time range"):
+        parse_availability("yse", "Friday", RULES)
+
+
+def test_reversed_range_message_says_the_end_must_be_after_the_start():
+    """A reversed range keeps its own message: the end must be after the start."""
+    # Arrange
+    # No arrangement needed
+
+    # Act
+    # Act and Assert are in the same step
+
+    # Assert
+    with pytest.raises(ValueError, match="18:00-08:00.*end must be after the start"):
+        parse_availability("18:00-08:00", "Friday", RULES)
+
+
 def test_several_ranges_raise_value_error():
     """Only one range per cell for now, so "08:00-12:00, 14:00-18:00" is an error."""
     # Arrange

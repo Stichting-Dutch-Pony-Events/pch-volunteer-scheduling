@@ -12,7 +12,7 @@ from datetime import time
 
 from openpyxl.worksheet.worksheet import Worksheet
 
-from scheduler.errors import WorkbookError
+from scheduler.errors import NotATimeRange, WorkbookError
 from scheduler.model import BLOCKS_PER_DAY, Settings, block_of
 
 
@@ -97,20 +97,14 @@ def parse_availability(text: str, day: str, settings: Settings) -> set[int]:
     if lowered == "no" or lowered == "":
         return set()
 
-    # 2. Anything else must be one range "start-end".
-    parts = lowered.split("-")
-    if len(parts) != 2:
+    # 2. Otherwise one time range. A text that isn't shaped like a range gets this cell's own
+    #    message (it may also be yes or no); every other error passes through unchanged.
+    try:
+        first_block, block_after_last = parse_time_range(name="Availability", text=text,
+                                                         day=day, settings=settings)
+    except NotATimeRange:
         raise ValueError(f"Availability {text!r} is not 'yes', 'no' or a time range "
-                         f"like 08:00-18:00.")
-    first_block = block_of(day, parts[0].strip(), settings)
-    block_after_last = block_of(day, parts[1].strip(), settings)
-
-    # An end of 06:00 gives the start of the day; as an end it means the end of the day.
-    if block_after_last == day_start:
-        block_after_last = day_start + BLOCKS_PER_DAY
-
-    if block_after_last <= first_block:
-        raise ValueError(f"Availability {text!r}: the end must be after the start.")
+                         f"like 08:00-18:00.") from None
 
     return set(range(first_block, block_after_last))
 
@@ -121,10 +115,30 @@ def parse_time_range(name: str, text: str, day: str, settings: Settings) -> tupl
     text is the cell after cell_text. The end is not included (12:00-14:00 = up to 13:45); a
     range may pass midnight (Saturday "23:00-01:00" is Saturday night); an end of "06:00"
     means until the end of the convention day. Spaces around the times are ignored.
-    Anything else (empty, a word, one time, two ranges, an end not after the start, a time
-    off the 15-minute grid) raises ValueError naming name and the text.
+    A text not shaped like one range (empty, a word, one time, two ranges) raises
+    NotATimeRange, a kind of ValueError; an end not after the start raises ValueError; both
+    name name and the text. A time that isn't valid (e.g. off the 15-minute grid) raises
+    block_of's ValueError, which names the time.
     """
-    raise NotImplementedError
+    # The convention day starts at block_of(day, "06:00"); this also checks the day name.
+    day_start = block_of(day, "06:00", settings)
+
+    # One range "start-end": exactly two parts around a "-". Anything else is NotATimeRange,
+    # so a caller can catch just this case (parse_availability adds "yes" and "no").
+    parts = text.split("-")
+    if len(parts) != 2:
+        raise NotATimeRange(f"{name}: {text!r} is not a time range like 08:00-18:00.")
+    first_block = block_of(day, parts[0].strip(), settings)
+    block_after_last = block_of(day, parts[1].strip(), settings)
+
+    # An end of 06:00 gives the start of the day; as an end it means the end of the day.
+    if block_after_last == day_start:
+        block_after_last = day_start + BLOCKS_PER_DAY
+
+    if block_after_last <= first_block:
+        raise ValueError(f"{name}: {text!r}, the end must be after the start.")
+
+    return first_block, block_after_last
 
 
 def parse_whole_number(name: str, text: str, minimum: int) -> int:

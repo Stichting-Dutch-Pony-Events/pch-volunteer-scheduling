@@ -5,6 +5,7 @@ NoScheduleFound: the input is fine, but no schedule can meet all the hard rules.
 children NotEnoughQualified, NotEnoughVolunteers and NotEnoughHours say where, when a
 check before solving finds a clear cause.
 TimeLimitReached: the solver found no schedule within the time limit (one may still exist).
+NotATimeRange: a cell text that is not shaped like one time range "start-end".
 
 Always import them from here, in the code and in the tests:
 `from scheduler.errors import NoScheduleFound`.
@@ -54,4 +55,14 @@ class TimeLimitReached(Exception):
 
     Not a child of NoScheduleFound on purpose: after a timeout a schedule may still exist,
     the solver just didn't find one in time. The message names the limit.
+    """
+
+
+class NotATimeRange(ValueError):
+    """A text that is not shaped like one time range "start-end" (see parse_time_range).
+
+    A child of ValueError, so code that catches ValueError also catches it. Its own type lets
+    a caller catch just this case and give its own message: parse_availability says the cell
+    may also be "yes" or "no". Other mistakes in a range (an end before the start, a time
+    that isn't valid) stay plain ValueErrors.
     """

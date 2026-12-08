@@ -1539,6 +1539,12 @@ up to date with `main`):
    both tabs (Individual: either block of the half hour), helper `meal_blocks(settings)`.
    5a stubs written by Claude: `parse_time_range` (NotImplementedError) and 7 test stubs
    (14 cases) in section "parse_time_range" of test_parse_values.py; the user fills them in.
+   **5a done (2026-12-08):** tests filled in and `parse_time_range` implemented by the user,
+   parse_availability calls it. Then (user's question how to catch only one of its
+   ValueErrors) Claude added, on request, `NotATimeRange(ValueError)` in errors.py, raised
+   for a text not shaped like "start-end"; parse_availability catches only that one and
+   raises its own message ("... is not 'yes', 'no' or a time range ...", `from None`); 3
+   tests in test_parse_values.py, 2 in test_availability.py. 801 green. Next: 5b.
    **To do later (user, 2026-12-08): rename the test files of the sheets** to match the
    `sheet_<tab>.py` modules, a pure rename like the modules' (exact names to agree then),
    e.g. test_create_schedule_sheet.py -> test_sheet_schedule.py, test_write_helpers.py and
