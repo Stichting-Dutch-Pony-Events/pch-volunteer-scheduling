@@ -42,7 +42,9 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
     Row 1 is the header: Day, Time, then one column per (post, slot) from slot_columns.
     Below it one row per block from rows_to_show (with MARGIN_BLOCKS empty rows before and
     after each day's demand), with the day and time as text (night rows under their
-    convention day) and the nickname of whoever sits in that slot, or an empty cell.
+    convention day) and the nickname of whoever sits in that slot, or an empty cell. Slot
+    cells are dark grey where the post is closed and light grey where the slot is not needed
+    then (slot_colour); a needed slot stays white.
 
     The header row is bold, each slot header centred and in its post's colour
     (_style_header). The header row and the Day and Time columns are frozen. Day and Time
@@ -53,7 +55,7 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
     # 1. Guard against duplicate sheets
     if "Schedule" in workbook.sheetnames:
         raise ValueError("The workbook already has a 'Schedule' tab.")
-    sheet = workbook.create_sheet("Schedule")
+    sheet: Worksheet = workbook.create_sheet("Schedule")
 
     # 2. Collect columns and names before the loops
     columns = slot_columns(problem)      # [("Tickets", 1), ("Tickets", 2), ("Infobooth", 1)]
@@ -73,15 +75,21 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
     # 3a. Header style: row 1 bold, posts centred, posts in their colour,
     _style_header(sheet, problem, columns)
 
-    # 4. One row per block. The cells follow the same columns list as the header, so each
-    #    nickname lands under the right header. .get gives None (an empty cell) when nobody
-    #    sits in that slot during this block.
+    # 4. One row per block, its slot cells grey or white. The cells follow the same columns
+    #    list as the header, so each nickname lands under the right header. .get gives None
+    #    (an empty cell) when nobody sits in that slot during this block.
     for block in rows_to_show(problem, margin=MARGIN_BLOCKS):
         day, time = day_and_time_of(block, problem.settings)
         row = [day, time]
         for post, slot in columns:
             row.append(names.get((post, slot, block)))
         sheet.append(row)
+
+        # The slot cells in their grey (closed / not needed) or white (needed): slot_colour
+        # decides, sheet.max_row is the row just appended.
+        for column, (post, slot) in enumerate(columns, start=3):
+            colour = slot_colour(problem, post, slot, block)
+            sheet.cell(row=sheet.max_row, column=column).fill = fill(colour)
 
     # 5. Keep the header row and the Day and Time columns in view when scrolling.
     sheet.freeze_panes = "C2"
@@ -211,7 +219,14 @@ def slot_colour(problem: Problem, post: str, slot: int, block: int) -> str:
     the day's demand), NOT_NEEDED_GREY when it is open but needs fewer people than this
     slot number, "" when the slot is needed.
     """
-    raise NotImplementedError
+    needed = problem.demand.get((post, block), 0)
+
+    if needed == 0:
+        return CLOSED_GREY
+    elif slot > needed:
+        return NOT_NEEDED_GREY
+    else:
+        return ""
 
 
 def assign_slots(schedule: Schedule) -> dict[tuple[str, int, int], str]:

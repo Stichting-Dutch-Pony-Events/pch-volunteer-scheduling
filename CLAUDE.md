@@ -1516,6 +1516,9 @@ up to date with `main`):
    section "Greys" of test_create_schedule_sheet.py (helper
    `_demand_and_schedule_for_the_greys`); 9 red, 1 guard green. Checked against a trial and
    broken variants in a scratch copy.
+   **Step 3 done (2026-12-08, user; Claude tidied comments/docstring):** `slot_colour`
+   implemented, the row loop fills every slot cell. 771 green. Next: step 4, a medium line
+   above the first row of each day, on both tabs.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 
