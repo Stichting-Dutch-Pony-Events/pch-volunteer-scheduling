@@ -1510,6 +1510,12 @@ up to date with `main`):
    problem, columns)` takes the post from the `(post, slot)` list of slot_columns, never
    from the header text ("GoH Security 1" can be a post name or a slot). 761 green.
    Next: step 3, the greys in the body.
+   **Step 3 tests written by Claude (2026-12-08):** constants `CLOSED_GREY` (A6A6A6) and
+   `NOT_NEEDED_GREY` (D9D9D9), stub `slot_colour(problem, post, slot, block) -> str`
+   (NotImplementedError); 5 tests in section "slot_colour" of test_write_helpers.py and 5 in
+   section "Greys" of test_create_schedule_sheet.py (helper
+   `_demand_and_schedule_for_the_greys`); 9 red, 1 guard green. Checked against a trial and
+   broken variants in a scratch copy.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 

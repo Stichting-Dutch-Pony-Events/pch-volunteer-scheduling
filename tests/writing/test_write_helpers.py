@@ -1,7 +1,8 @@
 import pytest
 
 from scheduler.model import Post, Problem, Settings
-from scheduler.writing.sheet_schedule import column_header, rows_to_show, slot_columns
+from scheduler.writing.sheet_schedule import (column_header, rows_to_show, slot_colour,
+                                              slot_columns)
 
 
 RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180, min_break_minutes=30,
@@ -368,3 +369,80 @@ def test_margins_of_two_days_that_touch_give_each_row_once():
 
     # Assert
     assert result == list(range(186, 196))   # Saturday night 04:30 to Sunday 07:00
+
+
+# --- slot_colour ---
+# Dark grey A6A6A6 = the post is closed, light grey D9D9D9 = open but this slot is not
+# needed, "" = the slot is needed (white). Block 32 = Friday 14:00.
+
+def test_slot_of_a_closed_post_is_dark_grey():
+    """A post without demand at this block gives dark grey."""
+    # Arrange
+    # Tickets is open 14:00-15:00 (blocks 32-35), so at 15:00 (block 36) it is closed.
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    problem = _problem(["Tickets"], demand)
+
+    # Act
+    colour = slot_colour(problem, post="Tickets", slot=1, block=36)
+
+    # Assert
+    assert colour == "A6A6A6"
+
+
+def test_higher_slot_of_a_closed_post_is_dark_grey_too():
+    """Slot 2 of a closed post is dark grey, not light grey: closed comes first."""
+    # Arrange
+    # Tickets needs 2 at 14:30-15:00 (blocks 34-35), so it has a slot 2, but it is closed at
+    # 14:00 (block 32). A check "slot above the demand" alone would give light grey there.
+    demand = {}
+    for block in range(34, 36):
+        demand[("Tickets", block)] = 2
+    problem = _problem(["Tickets"], demand)
+
+    # Act
+    colour = slot_colour(problem, post="Tickets", slot=2, block=32)
+
+    # Assert
+    assert colour == "A6A6A6"
+
+
+def test_slot_above_the_current_demand_is_light_grey():
+    """Slot 2 of a post that needs 1 person at this block gives light grey."""
+    # Arrange
+    demand = {("Tickets", 32): 1}
+    problem = _problem(["Tickets"], demand)
+
+    # Act
+    colour = slot_colour(problem, post="Tickets", slot=2, block=32)
+
+    # Assert
+    assert colour == "D9D9D9"
+
+
+def test_slot_within_the_current_demand_has_no_colour():
+    """Slot 1 of a post that needs 2 people at this block is white (no colour)."""
+    # Arrange
+    demand = {("Tickets", 32): 2}
+    problem = _problem(["Tickets"], demand)
+
+    # Act
+    colour = slot_colour(problem, post="Tickets", slot=1, block=32)
+
+    # Assert
+    assert colour == ""
+
+
+def test_last_needed_slot_has_no_colour():
+    """Slot 2 of a post that needs exactly 2 people is still needed, so white (no colour)."""
+    # Arrange
+    # The boundary: a "slot < demand" that should be "slot <= demand" gives light grey here.
+    demand = {("Tickets", 32): 2}
+    problem = _problem(["Tickets"], demand)
+
+    # Act
+    colour = slot_colour(problem, post="Tickets", slot=2, block=32)
+
+    # Assert
+    assert colour == ""

@@ -29,6 +29,12 @@ COLUMN_PADDING = 2      # a little room on both sides of the longest text
 HEADER_FONT = Font(bold=True)
 HEADER_ALIGNMENT = Alignment(horizontal="center")
 
+# The body: a slot cell is dark grey where its post is closed, light grey where the post
+# is open but needs fewer people than this slot number, and white (no fill) where the
+# slot is needed (then it always has a nickname: the demand is met exactly).
+CLOSED_GREY = "A6A6A6"
+NOT_NEEDED_GREY = "D9D9D9"
+
 
 def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedule) -> None:
     """Add the tab "Schedule" to the workbook: one row per block, one column per post slot.
@@ -196,6 +202,16 @@ def rows_to_show(problem: Problem, margin: int = 0) -> list[int]:
             blocks_to_show.extend(range(min_to_show, max_to_show + 1))
 
     return blocks_to_show
+
+
+def slot_colour(problem: Problem, post: str, slot: int, block: int) -> str:
+    """The colour of the cell of this post's slot at this block, as "RRGGBB" or "" (white).
+
+    CLOSED_GREY when the post needs nobody at this block (also in a margin row or a gap in
+    the day's demand), NOT_NEEDED_GREY when it is open but needs fewer people than this
+    slot number, "" when the slot is needed.
+    """
+    raise NotImplementedError
 
 
 def assign_slots(schedule: Schedule) -> dict[tuple[str, int, int], str]:

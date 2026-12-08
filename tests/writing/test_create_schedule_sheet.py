@@ -30,6 +30,28 @@ def _works(name: str, post: str, first_block: int, block_after_last: int) -> set
     return assignments
 
 
+def _demand_and_schedule_for_the_greys() -> tuple[Problem, Schedule]:
+    """The situation of most grey tests: Tickets needs 2, then 1; Infobooth opens later.
+
+    Friday: Tickets needs 2 at 14:00 (block 32) and 1 at 14:15-15:00 (blocks 33-35);
+    Infobooth needs 1 at 14:30-15:00 (blocks 34-35). Mock Mane works Tickets 14:00-15:00
+    (slot 1), Testy Hooves Tickets 14:00-14:15 (slot 2), Dummy Dash Infobooth 14:30-15:00.
+    With the margin of half an hour the rows are 13:30-15:15 (blocks 30-37): row 2 = 13:30,
+    row 4 = 14:00, row 5 = 14:15, row 6 = 14:30, row 9 = 15:15. Columns: C = Tickets 1,
+    D = Tickets 2, E = Infobooth.
+    """
+    demand = {("Tickets", 32): 2}
+    for block in range(33, 36):
+        demand[("Tickets", block)] = 1
+    for block in range(34, 36):
+        demand[("Infobooth", block)] = 1
+    problem = _problem(["Tickets", "Infobooth"], demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36)
+                        | _works("Testy Hooves", "Tickets", 32, 33)
+                        | _works("Dummy Dash", "Infobooth", 34, 36))
+    return problem, schedule
+
+
 def _fill_colour(cell: Cell) -> str | None:
     """The fill colour of the cell as "RRGGBB", or None when the cell has no fill.
 
@@ -499,3 +521,116 @@ def test_nickname_cell_has_no_fill():
     sheet = workbook["Schedule"]
     nickname_colour = _fill_colour(sheet["C4"])
     assert nickname_colour is None
+
+
+# Greys: a slot cell is dark grey (A6A6A6) where its post is closed, light grey (D9D9D9)
+# where the post is open but needs fewer people than this slot, and white where the slot is
+# needed (see test_nickname_cell_has_no_fill). Which colour is slot_colour's job (tested in
+# test_write_helpers.py); these tests check that the tab uses it on the right cells.
+# Most use _demand_and_schedule_for_the_greys (rows and columns: see its docstring).
+
+def test_cell_of_a_closed_post_is_dark_grey():
+    """Infobooth at 14:00, before it opens, is dark grey."""
+    # Arrange
+    workbook = openpyxl.Workbook()
+    problem, schedule = _demand_and_schedule_for_the_greys()
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    # E4 = Infobooth at 14:00.
+    sheet = workbook["Schedule"]
+    colour = _fill_colour(sheet["E4"])
+    assert colour == "A6A6A6"
+
+
+def test_cell_of_a_slot_not_needed_then_is_light_grey():
+    """Tickets 2 at 14:30, when Tickets needs only 1 person, is light grey."""
+    # Arrange
+    workbook = openpyxl.Workbook()
+    problem, schedule = _demand_and_schedule_for_the_greys()
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    # D6 = Tickets 2 at 14:30.
+    sheet = workbook["Schedule"]
+    colour = _fill_colour(sheet["D6"])
+    assert colour == "D9D9D9"
+
+
+def test_margin_row_is_dark_grey_in_every_slot_column():
+    """In the margin row before the demand (13:30) every slot column is dark grey."""
+    # Arrange
+    workbook = openpyxl.Workbook()
+    problem, schedule = _demand_and_schedule_for_the_greys()
+
+    expected = []
+    for _ in range(3):            # Tickets 1, Tickets 2, Infobooth (columns C-E)
+        expected.append("A6A6A6")
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    # Row 2 = 13:30, the margin row.
+    sheet = workbook["Schedule"]
+    result = []
+    for column in range(3, 6):
+        result.append(_fill_colour(sheet.cell(row=2, column=column)))
+    assert result == expected
+
+
+def test_gap_in_a_days_demand_is_dark_grey():
+    """When a post closes for an hour and opens again, the rows in between are dark grey."""
+    # Arrange
+    # Tickets needs 1 at 14:00-15:00 (blocks 32-35) and 16:00-17:00 (blocks 40-43), closed
+    # 15:00-16:00 (blocks 36-39). The rows start at 13:30 (block 30, row 2), so block 36 is
+    # row 8 and block 39 is row 11.
+    workbook = openpyxl.Workbook()
+    demand = {}
+    for block in range(32, 36):
+        demand[("Tickets", block)] = 1
+    for block in range(40, 44):
+        demand[("Tickets", block)] = 1
+    problem = _problem(["Tickets"], demand)
+    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36)
+                        | _works("Mock Mane", "Tickets", 40, 44))
+
+    expected = []
+    for _ in range(8, 12):        # the four rows of the gap, 15:00-15:45
+        expected.append("A6A6A6")
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    result = []
+    for row in range(8, 12):
+        result.append(_fill_colour(sheet.cell(row=row, column=3)))
+    assert result == expected
+
+
+def test_day_and_time_cells_have_no_fill():
+    """Day and Time stay white in every row, also in margin rows and rows with greys."""
+    # Arrange
+    workbook = openpyxl.Workbook()
+    problem, schedule = _demand_and_schedule_for_the_greys()
+
+    expected = []
+    for _ in range(2, 10):        # rows 2-9 (13:30-15:15), each with Day and Time
+        expected.append((None, None))
+
+    # Act
+    create_schedule_sheet(workbook, problem, schedule)
+
+    # Assert
+    sheet = workbook["Schedule"]
+    result = []
+    for row in range(2, 10):
+        result.append((_fill_colour(sheet.cell(row=row, column=1)),
+                       _fill_colour(sheet.cell(row=row, column=2))))
+    assert result == expected
