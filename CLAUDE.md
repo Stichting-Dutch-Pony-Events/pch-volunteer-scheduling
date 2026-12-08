@@ -1524,6 +1524,21 @@ up to date with `main`):
    first day gets no line; the other sides of a cell's border are kept; each tab calls it
    last (Individual schedules: after the boxes). Stub + 5 tests in test_layout.py, 1 wiring
    test per tab, written by Claude; 7 red, checked against a trial and broken variants.
+   **Step 4 done (2026-12-08, user; Claude tidied):** both tabs call `add_day_lines` as their
+   last step (`FIRST_ROW` 2 / 3). 778 green. Next: step 5, meal times (first agree the
+   Settings format for per-day meal windows, see the proposal of 2026-12-07).
+   **Step 5 agreed (user, 2026-12-08), three parts:** (5a) `parse_time_range(name, text, day,
+   settings) -> tuple[int, int]` in cells.py, the range part of parse_availability (which
+   then calls it with name "Availability"; its tests are the guard); no yes/no. (5b) optional
+   Settings rows "<day> breakfast" / "<day> lunch" / "<day> dinner" (case sensitive,
+   meal in lowercase, day from the Days row; unknown day = error naming the setting),
+   value a range, missing/empty = no window; "Lunch/Dinner window start/end" removed
+   (break lengths stay); `Settings.meal_windows: tuple[tuple[str, int, int], ...] = ()`;
+   workbook format version 5 (template + test workbook by Claude, real ones on the usual
+   computer). (5c) light orange FCE4D6 in the Day/Time cells of rows in a meal window,
+   both tabs (Individual: either block of the half hour), helper `meal_blocks(settings)`.
+   5a stubs written by Claude: `parse_time_range` (NotImplementedError) and 7 test stubs
+   (14 cases) in section "parse_time_range" of test_parse_values.py; the user fills them in.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 

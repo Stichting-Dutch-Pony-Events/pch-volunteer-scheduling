@@ -115,6 +115,18 @@ def parse_availability(text: str, day: str, settings: Settings) -> set[int]:
     return set(range(first_block, block_after_last))
 
 
+def parse_time_range(name: str, text: str, day: str, settings: Settings) -> tuple[int, int]:
+    """One time range "start-end" on this convention day, as (first_block, block_after_last).
+
+    text is the cell after cell_text. The end is not included (12:00-14:00 = up to 13:45); a
+    range may pass midnight (Saturday "23:00-01:00" is Saturday night); an end of "06:00"
+    means until the end of the convention day. Spaces around the times are ignored.
+    Anything else (empty, a word, one time, two ranges, an end not after the start, a time
+    off the 15-minute grid) raises ValueError naming name and the text.
+    """
+    raise NotImplementedError
+
+
 def parse_whole_number(name: str, text: str, minimum: int) -> int:
     """The text of one cell (already through cell_text) as a whole number of at least minimum.
 

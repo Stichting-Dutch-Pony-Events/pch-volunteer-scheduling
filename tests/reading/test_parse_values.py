@@ -6,7 +6,8 @@ rules are tested in test_read_settings.py and test_read_volunteers.py.
 import pytest
 import re
 
-from scheduler.reading.cells import parse_colour, parse_hour_limit, parse_whole_number
+from scheduler.reading.cells import (parse_colour, parse_hour_limit, parse_time_range,
+                                     parse_whole_number)
 from scheduler.reading.settings import parse_days
 
 
@@ -225,3 +226,80 @@ def test_invalid_colour_message_names_the_column_and_the_value():
     # Assert
     with pytest.raises(ValueError, match="Team colour.*blue"):
         parse_colour("Team colour", "blue")
+
+
+# parse_time_range
+# Saturday is the second day: block 96 = Saturday 06:00, 120 = 12:00, 128 = 14:00.
+
+def test_time_range_gives_its_first_block_and_the_block_after_the_last():
+    """Saturday "12:00-14:00" gives (120, 128): the end is not included."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_time_range_past_midnight_belongs_to_its_convention_day():
+    """Saturday "23:00-01:00" gives (164, 172): Saturday night, not Saturday morning."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_time_range_ending_at_06_00_runs_to_the_end_of_the_day():
+    """Saturday "22:00-06:00" gives (160, 192): an end of 06:00 is the end of the day."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_time_range_from_06_00_to_06_00_is_the_whole_day():
+    """Saturday "06:00-06:00" gives (96, 192), the whole convention day."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_spaces_around_the_times_are_ignored():
+    """Saturday " 12:00 - 14:00 " gives (120, 128), the same as without spaces."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+@pytest.mark.parametrize("text", ["", "yes", "12:00", "12:00-14:00-16:00", "14:00-12:00",
+                                  "12:00-12:00", "12:10-14:00", "noon-14:00"],
+                         ids=["empty", "yes", "one_time", "two_ranges", "end_before_start",
+                              "empty_range", "off_the_grid", "not_a_time"])
+def test_invalid_time_range_raises_value_error(text: str):
+    """Text that is not one valid range on the 15-minute grid raises ValueError."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_invalid_time_range_message_names_the_setting_and_the_value():
+    """The message names the setting and the text, e.g. "Saturday lunch" and "14:00-12:00"."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
