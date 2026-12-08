@@ -18,7 +18,7 @@ from scheduler.debug import debug_print
 from scheduler.model import (BLOCKS_PER_DAY, Problem, Schedule, Settings, Volunteer,
                              day_and_time_of, end_time_of)
 from scheduler.writing.colours import fill, post_colours, team_colours
-from scheduler.writing.layout import fit_column_width
+from scheduler.writing.layout import add_day_lines, fit_column_width
 from scheduler.writing.sheet_schedule import rows_to_show
 
 FIRST_ROW = 3
@@ -87,7 +87,8 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
     the palette (post_colours, team_colours in colours.py), the same as on the Full
     overview. A free cell is white when the volunteer
     could work then (free_cell_is_white), grey otherwise. Day and Time have fixed widths;
-    each volunteer column fits its longest text (column_width).
+    each volunteer column fits its longest text (fit_column_width). A medium line runs above
+    the first row of each day except the first, also across the boxes (add_day_lines).
     """
     debug_print("create_individual_schedules_sheet: creating tab Individual schedules")
 
@@ -178,6 +179,9 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
     for volunteer in problem.volunteers:
         fit_column_width(sheet, volunteer_column_of[volunteer.name],
                          MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, COLUMN_PADDING)
+
+    # 10. A medium line above the first row of each day; last, so the boxes don't overwrite it.
+    add_day_lines(sheet, FIRST_ROW)
 
 
 def half_hour_rows(problem: Problem, margin_rows: int = 0) -> list[int]:

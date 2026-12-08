@@ -11,11 +11,14 @@ from openpyxl.worksheet.worksheet import Worksheet
 from scheduler.debug import debug_print
 from scheduler.model import BLOCKS_PER_DAY, Problem, Schedule, day_and_time_of
 from scheduler.writing.colours import fill, post_colours
-from scheduler.writing.layout import fit_column_width
+from scheduler.writing.layout import add_day_lines, fit_column_width
 
 # Empty rows before and after each day's demand, in blocks (2 = half an hour), so the days
 # are clearly separated.
 MARGIN_BLOCKS = 2
+
+# The first row below the header.
+FIRST_ROW = 2
 
 # Column widths, in Excel's unit (about one character of the default font).
 DAY_COLUMN_WIDTH = 10
@@ -48,7 +51,8 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
 
     The header row is bold, each slot header centred and in its post's colour
     (_style_header). The header row and the Day and Time columns are frozen. Day and Time
-    have fixed widths, each slot column fits its longest text (fit_column_width). A workbook
+    have fixed widths, each slot column fits its longest text (fit_column_width). A medium
+    line runs above the first row of each day except the first (add_day_lines). A workbook
     that already has a "Schedule" tab is a ValueError (e.g. the function was called twice).
     """
     debug_print("create_schedule_sheet: creating tab Schedule")
@@ -100,6 +104,9 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
     for column in range(3, sheet.max_column + 1):
         fit_column_width(sheet, column,
                          MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, COLUMN_PADDING)
+
+    # 7. A medium line above the first row of each day; last, so nothing overwrites it.
+    add_day_lines(sheet, FIRST_ROW)
 
 
 def slot_columns(problem: Problem) -> list[tuple[str, int]]:

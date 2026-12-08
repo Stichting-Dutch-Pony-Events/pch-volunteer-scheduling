@@ -1519,6 +1519,11 @@ up to date with `main`):
    **Step 3 done (2026-12-08, user; Claude tidied comments/docstring):** `slot_colour`
    implemented, the row loop fills every slot cell. 771 green. Next: step 4, a medium line
    above the first row of each day, on both tabs.
+   **Step 4 agreed (user, 2026-12-08):** `add_day_lines(sheet, first_row)` in layout.py
+   (constant `DAY_LINE`, medium): a new day = column A differs from the row above; the
+   first day gets no line; the other sides of a cell's border are kept; each tab calls it
+   last (Individual schedules: after the boxes). Stub + 5 tests in test_layout.py, 1 wiring
+   test per tab, written by Claude; 7 red, checked against a trial and broken variants.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 

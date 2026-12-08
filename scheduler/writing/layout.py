@@ -62,4 +62,18 @@ def add_day_lines(sheet: Worksheet, first_row: int) -> None:
     top border it already had is replaced by the day line. Call it after everything else
     that sets borders, or those would overwrite the day lines.
     """
-    raise NotImplementedError
+    # The first day gets no line, so start comparing from the row after first_row.
+    current_day = sheet.cell(row=first_row, column=1).value
+
+    for row in range(first_row + 1, sheet.max_row + 1):
+        day = sheet.cell(row=row, column=1).value
+        if day != current_day:
+            # A new day: a line on top of every cell of this row, keeping the cell's other
+            # sides (e.g. the left and right lines of a box on the Individual schedules tab).
+            for column in range(1, sheet.max_column + 1):
+                cell = sheet.cell(row=row, column=column)
+                old = cell.border
+                cell.border = Border(top=DAY_LINE, left=old.left, right=old.right,
+                                     bottom=old.bottom)
+
+            current_day = day
