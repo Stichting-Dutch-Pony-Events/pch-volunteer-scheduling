@@ -1506,6 +1506,10 @@ up to date with `main`):
    row is enough). 8 tests in section "Header" of test_create_schedule_sheet.py written by
    Claude (+ a local `_fill_colour` reader): 4 red, 4 guards green; checked against a trial
    and broken variants in a scratch copy.
+   **Step 2 done (2026-12-08, user; Claude tidied docstrings/comments):** `_style_header(sheet,
+   problem, columns)` takes the post from the `(post, slot)` list of slot_columns, never
+   from the header text ("GoH Security 1" can be a post name or a slot). 761 green.
+   Next: step 3, the greys in the body.
 Not in 1.1: one-off event shifts (user wants to discuss it with another volunteer lead
 first), meal breaks, event wishes and the rest of the list below.
 

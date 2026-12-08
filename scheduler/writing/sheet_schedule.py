@@ -1,12 +1,16 @@
 """The tab "Schedule" of the output workbook: one row per block, one column per post slot.
 
-create_schedule_sheet first, then the helpers it uses. The helpers are plain functions
-without openpyxl, so they can be tested without writing a file.
+create_schedule_sheet first, then the helpers it uses. The public helpers are plain
+functions without openpyxl, so they can be tested without writing a file; _style_header
+styles the sheet itself.
 """
 from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font
+from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.debug import debug_print
 from scheduler.model import BLOCKS_PER_DAY, Problem, Schedule, day_and_time_of
+from scheduler.writing.colours import fill, post_colours
 from scheduler.writing.layout import fit_column_width
 
 # Empty rows before and after each day's demand, in blocks (2 = half an hour), so the days
@@ -16,9 +20,14 @@ MARGIN_BLOCKS = 2
 # Column widths, in Excel's unit (about one character of the default font).
 DAY_COLUMN_WIDTH = 10
 TIME_COLUMN_WIDTH = 7
-MIN_COLUMN_WIDTH = 12   # "08:00-10:00" always fits
-MAX_COLUMN_WIDTH = 25   # a longer text shrinks to fit instead (BOX_ALIGNMENT)
+MIN_COLUMN_WIDTH = 12   # a short slot header such as "Tickets 1" always fits
+MAX_COLUMN_WIDTH = 25   # a longer text is cut off; widen the column by hand if needed
 COLUMN_PADDING = 2      # a little room on both sides of the longest text
+
+# The header: row 1 (Day, Time, the slot headers) bold; the slot headers centred above
+# their column (Day and Time stay left, like the days and times below them).
+HEADER_FONT = Font(bold=True)
+HEADER_ALIGNMENT = Alignment(horizontal="center")
 
 
 def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedule) -> None:
@@ -27,9 +36,12 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
     Row 1 is the header: Day, Time, then one column per (post, slot) from slot_columns.
     Below it one row per block from rows_to_show (with MARGIN_BLOCKS empty rows before and
     after each day's demand), with the day and time as text (night rows under their
-    convention day) and the nickname of whoever sits in that slot, or an empty cell. The
-    header row and the Day and Time columns are frozen. A workbook that already
-    has a "Schedule" tab is a ValueError (e.g. the function was called twice).
+    convention day) and the nickname of whoever sits in that slot, or an empty cell.
+
+    The header row is bold, each slot header centred and in its post's colour
+    (_style_header). The header row and the Day and Time columns are frozen. Day and Time
+    have fixed widths, each slot column fits its longest text (fit_column_width). A workbook
+    that already has a "Schedule" tab is a ValueError (e.g. the function was called twice).
     """
     debug_print("create_schedule_sheet: creating tab Schedule")
     # 1. Guard against duplicate sheets
@@ -51,6 +63,9 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
     for post, slot in columns:
         header.append(column_header(post, slot, slot_count_per_post[post]))
     sheet.append(header)
+
+    # 3a. Header style: row 1 bold, posts centred, posts in their colour,
+    _style_header(sheet, problem, columns)
 
     # 4. One row per block. The cells follow the same columns list as the header, so each
     #    nickname lands under the right header. .get gives None (an empty cell) when nobody
@@ -117,6 +132,26 @@ def column_header(post: str, slot: int, slot_count: int) -> str:
         return post
     else:
         return post + " " + str(slot)
+
+
+def _style_header(sheet: Worksheet, problem: Problem, columns: list[tuple[str, int]]) -> None:
+    """Style the header row: all of it bold, the slot headers centred and each in its post's
+    colour (its own, else one from the palette: post_colours).
+
+    columns is the list of (post, slot) from slot_columns, in the order of the slot headers,
+    which start in column C. The post comes from this list, not from the header text:
+    "GoH Security 1" could be a post's name or slot 1 of "GoH Security".
+    """
+    # Row 1 bold: sheet[1] is every cell of row 1, so Day, Time and all slot headers.
+    for cell in sheet[1]:
+        cell.font = HEADER_FONT
+
+    # Each slot header centred and in its post's colour; Day and Time keep the default.
+    colour_of_post = post_colours(problem)
+    for column, (post, slot) in enumerate(columns, start=3):   # the first slot is column C
+        cell = sheet.cell(row=1, column=column)
+        cell.alignment = HEADER_ALIGNMENT
+        cell.fill = fill(colour_of_post[post])
 
 
 def rows_to_show(problem: Problem, margin: int = 0) -> list[int]:
