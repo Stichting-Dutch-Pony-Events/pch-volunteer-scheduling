@@ -4,7 +4,7 @@ from openpyxl.cell.cell import Cell
 
 from scheduler.model import Post, Problem, Schedule, Settings
 from scheduler.writing.colours import MEAL_COLOUR, PALETTE
-from scheduler.writing.sheet_schedule import create_schedule_sheet
+from scheduler.writing.sheet_post_schedule import create_post_schedule_sheet
 
 
 RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180, min_break_minutes=30,
@@ -61,7 +61,8 @@ def _fill_colour(cell: Cell) -> str | None:
     """The fill colour of the cell as "RRGGBB", or None when the cell has no fill.
 
     openpyxl stores a colour as "AARRGGBB" (e.g. "C9DAF8" becomes "00C9DAF8"), so only the
-    last six characters are kept. (The same as fill_colour in individual_schedules_test_tools.)
+    last six characters are kept. (The same as fill_colour in
+    sheet_individual_schedules_test_tools.)
     """
     # Every cell has a fill object, also an untouched one: then its fill_type is None.
     if cell.fill.fill_type is None:
@@ -70,7 +71,7 @@ def _fill_colour(cell: Cell) -> str | None:
 
 
 def test_sheet_is_called_schedule():
-    """The function adds a tab called "Schedule" to the workbook."""
+    """The function adds a tab called "Post schedule" to the workbook."""
     # Arrange
     workbook = openpyxl.Workbook()
     demand = {}
@@ -80,10 +81,10 @@ def test_sheet_is_called_schedule():
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    assert "Schedule" in workbook.sheetnames
+    assert "Post schedule" in workbook.sheetnames
 
 
 def test_header_row_has_day_time_and_one_column_per_slot():
@@ -100,10 +101,10 @@ def test_header_row_has_day_time_and_one_column_per_slot():
     schedule = Schedule(assignments=set())
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     headers = []
     for column in range(1, 6):
         headers.append(sheet.cell(row=1, column=column).value)
@@ -127,10 +128,10 @@ def test_each_row_shows_the_day_and_time_of_its_block():
         expected_result.append(("Friday", time))
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = []
     for row in range(2, 10):
         result.append((sheet.cell(row=row, column=1).value, sheet.cell(row=row, column=2).value))
@@ -147,11 +148,11 @@ def test_night_rows_show_their_convention_day():
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 172, 173))
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
     # Row 1 = header, rows 2-3 = the half-hour margin (00:30, 00:45), row 4 = 01:00.
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = (sheet.cell(row=4, column=1).value, sheet.cell(row=4, column=2).value)
     assert result == ("Saturday", "01:00")
 
@@ -174,10 +175,10 @@ def test_nickname_is_in_the_column_of_their_slot():
         expected_result.append(("Mock Mane", "Testy Hooves"))
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = []
     for row in range(4, 8):
         result.append((sheet.cell(row=row, column=3).value, sheet.cell(row=row, column=4).value))
@@ -207,10 +208,10 @@ def test_cell_without_anyone_is_empty():
         expected_result.append(None)
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = []
     for row in range(4, 8):
         result.append(sheet.cell(row=row, column=4).value)
@@ -228,18 +229,18 @@ def test_header_row_and_day_time_columns_are_frozen():
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
     # "C2" is the first cell that scrolls: everything above and to the left of it is frozen.
-    assert workbook["Schedule"].freeze_panes == "C2"
+    assert workbook["Post schedule"].freeze_panes == "C2"
 
 
 def test_existing_schedule_sheet_raises_value_error():
-    """A workbook that already has a "Schedule" tab is an error, e.g. when called twice."""
+    """A workbook that already has a "Post schedule" tab is an error, e.g. when called twice."""
     # Arrange
     workbook = openpyxl.Workbook()
-    workbook.create_sheet("Schedule")
+    workbook.create_sheet("Post schedule")
     demand = {}
     for block in range(32, 36):
         demand[("Tickets", block)] = 1
@@ -250,8 +251,8 @@ def test_existing_schedule_sheet_raises_value_error():
     # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
 
     # Assert
-    with pytest.raises(ValueError, match="Schedule"):
-        create_schedule_sheet(workbook, problem, schedule)
+    with pytest.raises(ValueError, match="Post schedule"):
+        create_post_schedule_sheet(workbook, problem, schedule)
 
 
 # Column widths. Read with sheet.column_dimensions["C"].width (columns by letter: A = Day,
@@ -270,10 +271,10 @@ def test_day_and_time_columns_have_their_fixed_widths():
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     assert sheet.column_dimensions["A"].width == 10
     assert sheet.column_dimensions["B"].width == 7
 
@@ -292,10 +293,10 @@ def test_slot_column_fits_a_long_post_name_in_its_header():
                         | _works("Testy Hooves", "Event setup - Panel", 32, 36))
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     assert sheet.column_dimensions["D"].width == 23
 
 
@@ -312,10 +313,10 @@ def test_slot_column_fits_a_long_nickname():
     schedule = Schedule(assignments=_works("Placeholder Pip", "Tickets", 32, 36))
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     assert sheet.column_dimensions["C"].width == 17
 
 
@@ -330,10 +331,10 @@ def test_slot_column_with_only_short_texts_gets_the_minimum():
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     assert sheet.column_dimensions["C"].width == 12
 
 
@@ -360,10 +361,10 @@ def test_header_row_is_bold():
         expected.append(True)
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = []
     for column in range(1, 6):
         result.append(sheet.cell(row=1, column=column).font.b)
@@ -383,11 +384,11 @@ def test_rows_below_the_header_are_not_bold():
     expected = [False, False, False]    # Day, Time, Tickets
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
     # Row 4 = Friday 14:00, with Mock Mane in column C.
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = []
     for column in range(1, 4):
         result.append(sheet.cell(row=4, column=column).font.b)
@@ -410,10 +411,10 @@ def test_slot_headers_are_centred():
         expected.append("center")
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = []
     for column in range(3, 6):
         result.append(sheet.cell(row=1, column=column).alignment.horizontal)
@@ -431,11 +432,11 @@ def test_day_and_time_headers_keep_the_default_alignment():
     schedule = Schedule(assignments=set())
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
     # The default alignment has no horizontal value at all (None), so text is on the left.
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     assert sheet["A1"].alignment.horizontal is None
     assert sheet["B1"].alignment.horizontal is None
 
@@ -458,10 +459,10 @@ def test_each_slot_header_has_its_posts_colour():
     expected = ["C9DAF8", "C9DAF8", "D9EAD3"]    # Tickets 1, Tickets 2, Infobooth
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = []
     for column in range(3, 6):
         result.append(_fill_colour(sheet.cell(row=1, column=column)))
@@ -480,10 +481,10 @@ def test_slot_header_of_a_post_without_a_colour_gets_a_palette_colour():
     schedule = Schedule(assignments=set())
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     header_colour = _fill_colour(sheet["C1"])
     assert header_colour == PALETTE[0]
 
@@ -499,10 +500,10 @@ def test_day_and_time_headers_have_no_fill():
     schedule = Schedule(assignments=set())
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     assert _fill_colour(sheet["A1"]) is None
     assert _fill_colour(sheet["B1"]) is None
 
@@ -519,11 +520,11 @@ def test_nickname_cell_has_no_fill():
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
     # Row 4 = Friday 14:00, with Mock Mane in column C.
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     nickname_colour = _fill_colour(sheet["C4"])
     assert nickname_colour is None
 
@@ -541,11 +542,11 @@ def test_cell_of_a_closed_post_is_dark_grey():
     problem, schedule = _demand_and_schedule_for_the_greys()
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
     # E4 = Infobooth at 14:00.
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     colour = _fill_colour(sheet["E4"])
     assert colour == "A6A6A6"
 
@@ -557,11 +558,11 @@ def test_cell_of_a_slot_not_needed_then_is_light_grey():
     problem, schedule = _demand_and_schedule_for_the_greys()
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
     # D6 = Tickets 2 at 14:30.
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     colour = _fill_colour(sheet["D6"])
     assert colour == "D9D9D9"
 
@@ -577,11 +578,11 @@ def test_margin_row_is_dark_grey_in_every_slot_column():
         expected.append("A6A6A6")
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
     # Row 2 = 13:30, the margin row.
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = []
     for column in range(3, 6):
         result.append(_fill_colour(sheet.cell(row=2, column=column)))
@@ -609,10 +610,10 @@ def test_gap_in_a_days_demand_is_dark_grey():
         expected.append("A6A6A6")
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = []
     for row in range(8, 12):
         result.append(_fill_colour(sheet.cell(row=row, column=3)))
@@ -630,10 +631,10 @@ def test_day_and_time_cells_have_no_fill():
         expected.append((None, None))
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = []
     for row in range(2, 10):
         result.append((_fill_colour(sheet.cell(row=row, column=1)),
@@ -666,10 +667,10 @@ def test_first_row_of_a_new_day_has_a_medium_line_across_the_tab():
         expected.append("medium")
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = []
     for column in range(1, 4):
         result.append(sheet.cell(row=10, column=column).border.top.style)
@@ -703,10 +704,10 @@ def test_day_and_time_are_light_orange_during_a_meal_window():
         expected.append((None, None))
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = []
     for row in range(2, 14):
         result.append((_fill_colour(sheet.cell(row=row, column=1)),
@@ -731,9 +732,9 @@ def test_slot_cells_of_a_meal_row_keep_their_own_colour():
     expected = ["A6A6A6", None]   # C2 closed, C4 Mock Mane
 
     # Act
-    create_schedule_sheet(workbook, problem, schedule)
+    create_post_schedule_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Schedule"]
+    sheet = workbook["Post schedule"]
     result = [_fill_colour(sheet["C2"]), _fill_colour(sheet["C4"])]
     assert result == expected

@@ -1,6 +1,6 @@
-"""The tab "Schedule" of the output workbook: one row per block, one column per post slot.
+"""The tab "Post schedule" of the output workbook: one row per block, one column per post slot.
 
-create_schedule_sheet first, then the helpers it uses. The public helpers are plain
+create_post_schedule_sheet first, then the helpers it uses. The public helpers are plain
 functions without openpyxl, so they can be tested without writing a file; _style_header
 styles the sheet itself.
 """
@@ -39,8 +39,8 @@ CLOSED_GREY = "A6A6A6"
 NOT_NEEDED_GREY = "D9D9D9"
 
 
-def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedule) -> None:
-    """Add the tab "Schedule" to the workbook: one row per block, one column per post slot.
+def create_post_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedule) -> None:
+    """Add the tab "Post schedule" to the workbook: one row per block, one column per post slot.
 
     Row 1 is the header: Day, Time, then one column per (post, slot) from slot_columns.
     Below it one row per block from rows_to_show (with MARGIN_BLOCKS empty rows before and
@@ -54,13 +54,13 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
     have fixed widths, each slot column fits its longest text (fit_column_width). A medium
     line runs above the first row of each day except the first (add_day_lines). Day and
     Time are light orange in a row whose block is in a meal window (is_meal_time). A workbook
-    that already has a "Schedule" tab is a ValueError (e.g. the function was called twice).
+    that already has a "Post schedule" tab is a ValueError (e.g. the function was called twice).
     """
-    debug_print("create_schedule_sheet: creating tab Schedule")
+    debug_print("create_post_schedule_sheet: creating tab Post schedule")
     # 1. Guard against duplicate sheets
-    if "Schedule" in workbook.sheetnames:
-        raise ValueError("The workbook already has a 'Schedule' tab.")
-    sheet: Worksheet = workbook.create_sheet("Schedule")
+    if "Post schedule" in workbook.sheetnames:
+        raise ValueError("The workbook already has a 'Post schedule' tab.")
+    sheet: Worksheet = workbook.create_sheet("Post schedule")
 
     # 2. Collect columns and names before the loops
     columns = slot_columns(problem)      # [("Tickets", 1), ("Tickets", 2), ("Infobooth", 1)]
@@ -119,7 +119,7 @@ def create_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedu
 
 
 def slot_columns(problem: Problem) -> list[tuple[str, int]]:
-    """The columns of the Schedule tab after Day and Time: [(post, slot), ...], slots from 1.
+    """The columns of the Post schedule tab after Day and Time: [(post, slot), ...], slots from 1.
 
     Posts in the order of problem.posts; each post gets as many columns as its highest
     demand at any block. A post without any demand gets no columns.
@@ -185,7 +185,7 @@ def _style_header(sheet: Worksheet, problem: Problem, columns: list[tuple[str, i
 
 
 def rows_to_show(problem: Problem, margin: int = 0) -> list[int]:
-    """The blocks that get a row on the Schedule tab, in time order.
+    """The blocks that get a row on the Post schedule tab, in time order.
 
     Per convention day: every block from the first to the last block with demand that day,
     gaps included, plus `margin` blocks before the first and after the last demand of that

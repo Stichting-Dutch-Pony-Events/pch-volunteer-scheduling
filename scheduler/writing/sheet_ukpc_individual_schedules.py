@@ -1,8 +1,10 @@
-"""The tab "Full overview" of the output workbook: one row per volunteer, one column per 15 min.
+"""The tab "Individual schedules (UKPC)" of the output workbook, and the team tabs.
+
+One row per volunteer, one column per 15 minutes.
 
 Inspired by the "Full Overview" sheet of UK PonyCon 2026: every volunteer's whole weekend
 on one row, the days side by side, each shift a coloured run of cells with the post and
-its times. create_full_overview_sheet first, then the plain helpers it uses (tested
+its times. create_ukpc_individual_schedules_sheet first, then the plain helpers it uses (tested
 without writing a file), then the private helpers that write cells.
 """
 from openpyxl import Workbook
@@ -20,7 +22,7 @@ from scheduler.writing.colours import fill, post_colours, team_colours
 # The layout of the tab: row 1 = the day above every whole hour, row 2 = "Name" and the
 # times, one row per volunteer from row 3; column A = the names, the first day's quarter
 # hours from column B, one separator column between two days.
-TAB_NAME = "Full overview"
+TAB_NAME = "Individual schedules (UKPC)"
 # A team tab is called "Team <team>"; Excel allows at most 31 characters in a tab name and
 # none of the characters in FORBIDDEN_IN_TAB_NAMES.
 TEAM_TAB_PREFIX = "Team "
@@ -56,9 +58,9 @@ THIN = Side(style="thin")
 HOUR_SIDE = Side(style="medium", color=HOUR_LINE)
 
 
-def create_full_overview_sheet(workbook: Workbook, problem: Problem,
-                               schedule: Schedule) -> None:
-    """Add the tab "Full overview" to the workbook: one row per volunteer, a column per block.
+def create_ukpc_individual_schedules_sheet(workbook: Workbook, problem: Problem,
+                                           schedule: Schedule) -> None:
+    """Add the tab "Individual schedules (UKPC)": one row per volunteer, a column per block.
 
     Row 1 has the day name above every whole hour (white on black), row 2 "Name" in A2 and
     the time of every column. Column A has one volunteer per row from row 3, A-Z: the
@@ -70,28 +72,29 @@ def create_full_overview_sheet(workbook: Workbook, problem: Problem,
     block_is_white, grey otherwise. Panes frozen at B3. A workbook that already has the
     tab is a ValueError.
     """
-    debug_print("create_full_overview_sheet: creating tab Full overview")
+    debug_print("create_ukpc_individual_schedules_sheet: creating tab "
+                "Individual schedules (UKPC)")
 
-    # 1. Guard against a second tab (create_sheet would silently call it "Full overview1").
+    # 1. Guard against a second tab (create_sheet would silently add a number to the name).
     if TAB_NAME in workbook.sheetnames:
-        raise ValueError(f"The workbook already has a '{TAB_NAME}' tab.")
+        raise ValueError(f"The workbook already has an '{TAB_NAME}' tab.")
     sheet: Worksheet = workbook.create_sheet(TAB_NAME)
 
     # 2. Everything else: the same for a team tab, only with fewer volunteers.
     _write_overview(sheet, problem, schedule, problem.volunteers)
 
 
-def create_team_overview_sheets(workbook: Workbook, problem: Problem,
-                                schedule: Schedule) -> None:
-    """Add one tab per team: the Full overview of only that team's volunteers.
+def create_team_schedules_sheets(workbook: Workbook, problem: Problem,
+                                 schedule: Schedule) -> None:
+    """Add one tab per team: the Individual schedules (UKPC) of only that team's volunteers.
 
     Only teams with volunteers get a tab, named team_tab_name(team), in the order of the
     Teams tab (problem.team_colours); a team that is not there comes after those, A-Z.
-    Volunteers without a team are only on the Full overview. Every team tab has the same
-    columns as the Full overview. A tab name that is already in the workbook is a
+    Volunteers without a team are only on the Individual schedules (UKPC) tab. Every team
+    tab has the same columns as that tab. A tab name that is already in the workbook is a
     ValueError.
     """
-    debug_print("create_team_overview_sheets: creating one tab per team")
+    debug_print("create_team_schedules_sheets: creating one tab per team")
 
     # 1. The teams in tab order: first those on the Teams tab, then any other team of a
     #    volunteer, A-Z. Only teams with volunteers.
@@ -132,7 +135,7 @@ def team_tab_name(team: str) -> str:
 def _write_overview(sheet: Worksheet, problem: Problem, schedule: Schedule,
                     volunteers: list[Volunteer]) -> None:
     """Fill an empty sheet with the overview of these volunteers (see
-    create_full_overview_sheet for the layout). The columns follow the demand of the
+    create_ukpc_individual_schedules_sheet for the layout). The columns follow the demand of the
     whole problem, so every overview tab has the same columns.
     """
     # 1. The columns: per day its blocks, one separator column between two days.

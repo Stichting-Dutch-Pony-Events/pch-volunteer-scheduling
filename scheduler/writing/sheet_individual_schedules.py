@@ -19,7 +19,7 @@ from scheduler.model import (BLOCKS_PER_DAY, Problem, Schedule, Settings, Volunt
                              day_and_time_of, end_time_of, is_meal_time)
 from scheduler.writing.colours import MEAL_COLOUR, fill, post_colours, team_colours
 from scheduler.writing.layout import add_day_lines, fit_column_width
-from scheduler.writing.sheet_schedule import rows_to_show
+from scheduler.writing.sheet_post_schedule import rows_to_show
 
 FIRST_ROW = 3
 FIRST_VOLUNTEER_COLUMN = 3
@@ -78,14 +78,14 @@ def create_individual_schedules_sheet(workbook: Workbook, problem: Problem,
     """Add the tab "Individual schedules" to the workbook: one column per volunteer.
 
     Columns A and B hold the day and time of every half-hour row (half_hour_rows, with a
-    margin of one row: half an hour, like the Schedule tab), then
+    margin of one row: half an hour, like the Post schedule tab), then
     one column per volunteer in alphabetical order; row 1 the nicknames, row 2 their
     team in the team's colour ("Team" in B2); row 1 bold, nicknames and teams centred, a
     line under row 2. Each shift is a box of cells with an outside
     border, filled with its post's colour: the post in the top cell, the times in the
     bottom cell. Posts and teams keep their own colour; one without a colour gets one from
-    the palette (post_colours, team_colours in colours.py), the same as on the Full
-    overview. A free cell is white when the volunteer
+    the palette (post_colours, team_colours in colours.py), the same as on the
+    Individual schedules (UKPC) tab. A free cell is white when the volunteer
     could work then (free_cell_is_white), grey otherwise. Day and Time have fixed widths;
     each volunteer column fits its longest text (fit_column_width). A medium line runs above
     the first row of each day except the first, also across the boxes (add_day_lines).

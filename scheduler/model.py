@@ -280,7 +280,7 @@ def is_meal_time(first_block: int, block_after_last: int, settings: Settings) ->
 
     The meal windows are settings.meal_windows (name, first block, block after the last);
     like range(), block_after_last itself is not included. A tab asks this per row: the
-    Schedule tab one block (block, block + 1), the Individual schedules tab a half hour
+    Post schedule tab one block (block, block + 1), the Individual schedules tab a half hour
     (row, row + 2).
     """
     own_blocks = set(range(first_block, block_after_last))

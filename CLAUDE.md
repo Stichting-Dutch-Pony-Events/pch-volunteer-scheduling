@@ -226,9 +226,15 @@ Fixture** for a volunteer who is clearly the preferred one ("star volunteer"; ad
   `find_columns`, `find_post_columns`, `parse_availability`, `parse_hour_limits`). A
   new tab (Events, Wishes, Fixed) gets its own module. **writing/** is the same:
   `output.py` has `write_output` (the table of contents), one module per output tab,
-  named `sheet_<tab>.py` (since 2026-12-07: `sheet_schedule.py`,
-  `sheet_individual_schedules.py`, `sheet_full_overview.py`), and shared helpers in
-  `colours.py` and `layout.py`.
+  named `sheet_<tab>.py` (since 2026-12-09: `sheet_post_schedule.py`,
+  `sheet_individual_schedules.py`, `sheet_ukpc_individual_schedules.py`), and shared
+  helpers in `colours.py` and `layout.py`. Their test files are named after the module:
+  `test_sheet_<tab>.py`, plus `_helpers`, `_layout` etc. for a part.
+  **Output tab names (user, 2026-12-09):** "Post schedule" (one column per post slot; was
+  "Schedule"), "Individual schedules" (one column per volunteer), "Individual schedules
+  (UKPC)" (one row per volunteer, UK PonyCon style; was "Full overview") and one
+  "Team <team>" tab per team (only with the UKPC style). The user wants the UKPC style to
+  replace "Individual schedules" later; it then takes that name.
 - **pytest** for tests. Version 1.0 runs from the command line; later a small program
   with a window (see the roadmap).
 
@@ -249,12 +255,13 @@ scheduler/solving/    solver.py (solve, make_cp_sat_solver, run_cp_sat, raise_if
                       checks.py
                       (check_problem, find_warnings), variables.py (Works,
                       create_variables, lookup helpers), hard_rules.py (add_<name>_rule)
-scheduler/writing/    output.py (write_output), sheet_schedule.py (the Schedule tab and
-                      its helpers), sheet_individual_schedules.py (the Individual
-                      schedules tab and its helpers), sheet_full_overview.py (the Full
-                      overview tab and the team tabs, from the autonomous experiment),
-                      colours.py (PALETTE, post_colours, team_colours, fill: shared by the tabs),
-                      layout.py (column_width: layout helpers shared by the tabs)
+scheduler/writing/    output.py (write_output), sheet_post_schedule.py (the Post schedule
+                      tab and its helpers), sheet_individual_schedules.py (the Individual
+                      schedules tab and its helpers), sheet_ukpc_individual_schedules.py
+                      (the Individual schedules (UKPC) tab and the team tabs, from the
+                      autonomous experiment), colours.py (PALETTE, MEAL_COLOUR,
+                      post_colours, team_colours, fill: shared by the tabs), layout.py
+                      (column_width, fit_column_width, add_day_lines: shared by the tabs)
 tests/                test_debug.py; data/test_input.xlsx (made-up workbook)
 tests/model/          test_model.py, test_time_blocks.py (tests of model.py)
 tests/reading/        test_celltext.py, test_availability.py, test_find_columns.py,
@@ -267,18 +274,17 @@ tests/solving/        test_checks.py, test_warnings.py, test_solver_time_limit.p
                       test_solver_work_stretches.py, test_solver_stay_at_post.py,
                       test_solver_maximum_hours.py); soft_rules/
                       (test_solver_skill_score.py)
-tests/writing/        test_assign_slots.py, test_write_helpers.py,
-                      test_create_schedule_sheet.py, test_write_output.py,
-                      test_individual_schedules_helpers.py (the pure helpers),
-                      test_individual_schedules_sheet_layout.py / _boxes.py / _style.py
-                      (the tab itself; split 2026-12-02) and their shared
-                      individual_schedules_test_tools.py (not a test file: RULES, layout
-                      constants, make_volunteer / make_problem / make_assignments, readers
-                      bold_parts / border_sides / fill_colour),
-                      test_full_overview_helpers.py, test_create_full_overview_sheet.py,
-                      test_colours.py, test_layout.py,
-                      test_create_team_overview_sheets.py (tests of writing the
-                      output workbook)
+tests/writing/        (tests of writing the output workbook) test_write_output.py,
+                      test_colours.py, test_layout.py;
+                      test_sheet_post_schedule.py (the tab), _helpers.py (slot_columns,
+                      column_header, rows_to_show, slot_colour), _assign_slots.py;
+                      test_sheet_individual_schedules_helpers.py (the pure helpers),
+                      _layout.py / _boxes.py / _style.py (the tab itself) and their
+                      shared sheet_individual_schedules_test_tools.py (not a test file:
+                      RULES, layout constants, make_volunteer / make_problem /
+                      make_assignments, readers bold_parts / border_sides / fill_colour);
+                      test_sheet_ukpc_individual_schedules.py (the tab), _helpers.py,
+                      _teams.py (the team tabs)
 tests/command_line/   test_main.py (tests of the command line)
 templates/            VolunteerInput_template.xlsx: empty input workbook (all tabs and
                       headers, Settings with example values from PonyCon Holland 2026,
@@ -1585,6 +1591,13 @@ up to date with `main`):
    (a row named "<day> <something>"): one shared way to recognise such a row name and check
    its day against the Days row, instead of a second copy of `_meal_of` and the day check.
    Not now: meals are the only per-day setting so far.
+   **Done (2026-12-09, on `develop`, Claude on request):** tabs "Schedule" -> "Post
+   schedule" and "Full overview" -> "Individual schedules (UKPC)"; modules
+   `sheet_post_schedule.py` and `sheet_ukpc_individual_schedules.py`; functions
+   `create_post_schedule_sheet`, `create_ukpc_individual_schedules_sheet`,
+   `create_team_schedules_sheets`; every sheet test file renamed to `test_sheet_<tab>*.py`
+   (see the layout above). Helper names with "overview" (`overview_days`,
+   `_write_overview`) kept for now. 828 green. Older notes keep the old names.
    **To do later (user, 2026-12-08): rename the test files of the sheets** to match the
    `sheet_<tab>.py` modules, a pure rename like the modules' (exact names to agree then),
    e.g. test_create_schedule_sheet.py -> test_sheet_schedule.py, test_write_helpers.py and

@@ -104,7 +104,7 @@ def test_without_demand_there_are_no_rows(margin_rows: int):
 
 
 # half_hour_rows with a margin: margin_rows half-hour rows before the first and after the
-# last row with demand of each day (1 = half an hour, like the Schedule tab), but never
+# last row with demand of each day (1 = half an hour, like the Post schedule tab), but never
 # outside that day.
 
 def test_margin_adds_rows_before_and_after_the_demand():

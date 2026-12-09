@@ -1,10 +1,10 @@
-"""Tests of create_team_overview_sheets and team_tab_name: one overview tab per team."""
+"""Tests of create_team_schedules_sheets and team_tab_name: one tab per team."""
 import openpyxl
 import pytest
 
 from scheduler.model import Post, Problem, Schedule, Settings, Volunteer, all_blocks
-from scheduler.writing.sheet_full_overview import (create_full_overview_sheet,
-                                                   create_team_overview_sheets, team_tab_name)
+from scheduler.writing.sheet_ukpc_individual_schedules import (
+    create_team_schedules_sheets, create_ukpc_individual_schedules_sheet, team_tab_name)
 
 
 # Passed explicitly instead of relying on the defaults in model.py. Friday = blocks 0-95,
@@ -82,7 +82,7 @@ def test_characters_excel_forbids_become_a_dash():
     assert result == "Team a-b-c-d-e-f-g-h"
 
 
-# create_team_overview_sheets
+# create_team_schedules_sheets
 
 def test_each_team_with_volunteers_gets_a_tab_in_the_order_of_the_teams_tab():
     """One tab per team, in the order of problem.team_colours."""
@@ -95,7 +95,7 @@ def test_each_team_with_volunteers_gets_a_tab_in_the_order_of_the_teams_tab():
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
 
     # Act
-    create_team_overview_sheets(workbook, problem, schedule)
+    create_team_schedules_sheets(workbook, problem, schedule)
 
     # Assert
     # The first tab is openpyxl's own empty "Sheet".
@@ -115,7 +115,7 @@ def test_team_tab_lists_only_that_teams_volunteers():
     expected = ["Dummy Dash\n(Ticketing)", "Mock Mane\n(Ticketing)"]
 
     # Act
-    create_team_overview_sheets(workbook, problem, schedule)
+    create_team_schedules_sheets(workbook, problem, schedule)
 
     # Assert
     # Every row from FIRST_ROW down to the last one used. The names are rich text (bold
@@ -136,7 +136,7 @@ def test_team_without_volunteers_gets_no_tab():
     schedule = Schedule(assignments=set())
 
     # Act
-    create_team_overview_sheets(workbook, problem, schedule)
+    create_team_schedules_sheets(workbook, problem, schedule)
 
     # Assert
     assert workbook.sheetnames[1:] == ["Team Tech"]
@@ -150,17 +150,17 @@ def test_volunteers_without_a_team_get_no_tab():
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
 
     # Act
-    create_team_overview_sheets(workbook, problem, schedule)
+    create_team_schedules_sheets(workbook, problem, schedule)
 
     # Assert
     assert workbook.sheetnames == ["Sheet"]
 
 
-def test_team_tab_has_the_same_columns_as_the_full_overview():
-    """The time row of a team tab equals the time row of the Full overview."""
+def test_team_tab_has_the_same_columns_as_the_ukpc_individual_schedules():
+    """The time row of a team tab equals the time row of the Individual schedules (UKPC)."""
     # Arrange
     # Demand on Friday 14:00-15:00 and Saturday 10:00-11:00; only Testy Hooves (Tech) works,
-    # on Saturday. The Tech tab still has both days, like the Full overview.
+    # on Saturday. The Tech tab still has both days, like the Individual schedules (UKPC).
     workbook = openpyxl.Workbook()
     demand = {}
     for block in [*range(32, 36), *range(112, 116)]:   # * unpacks both ranges into one list
@@ -173,11 +173,11 @@ def test_team_tab_has_the_same_columns_as_the_full_overview():
                                      | _works("Testy Hooves", "Tickets", 112, 116)))
 
     # Act
-    create_full_overview_sheet(workbook, problem, schedule)
-    create_team_overview_sheets(workbook, problem, schedule)
+    create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
+    create_team_schedules_sheets(workbook, problem, schedule)
 
     # Assert
-    full = workbook["Full overview"]
+    full = workbook["Individual schedules (UKPC)"]
     team = workbook["Team Tech"]
     full_row = []
     team_row = []
@@ -193,11 +193,11 @@ def test_existing_team_tab_raises_value_error():
     workbook = openpyxl.Workbook()
     problem = _problem([_volunteer("Mock Mane", "Ticketing")], team_colours={"Ticketing": ""})
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 36))
-    create_team_overview_sheets(workbook, problem, schedule)
+    create_team_schedules_sheets(workbook, problem, schedule)
 
     # Act
     # (Act and Assert are combined: pytest.raises checks the exception while the call runs.)
 
     # Assert
     with pytest.raises(ValueError, match="Team Ticketing"):
-        create_team_overview_sheets(workbook, problem, schedule)
+        create_team_schedules_sheets(workbook, problem, schedule)

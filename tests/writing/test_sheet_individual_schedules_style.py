@@ -5,12 +5,12 @@ from openpyxl.worksheet.worksheet import Worksheet
 from scheduler.model import Post, Problem, Schedule, Settings
 from scheduler.writing.colours import MEAL_COLOUR, PALETTE
 from scheduler.writing.sheet_individual_schedules import create_individual_schedules_sheet
-from tests.writing.individual_schedules_test_tools import (ALL_DAYS, FIRST_ROW,
-                                                           FIRST_VOLUNTEER_COLUMN, RULES,
-                                                           TEAM_ROW,
-                                                           border_sides, fill_colour,
-                                                           make_assignments, make_problem,
-                                                           make_volunteer)
+from tests.writing.sheet_individual_schedules_test_tools import (ALL_DAYS, FIRST_ROW,
+                                                                 FIRST_VOLUNTEER_COLUMN, RULES,
+                                                                 TEAM_ROW,
+                                                                 border_sides, fill_colour,
+                                                                 make_assignments, make_problem,
+                                                                 make_volunteer)
 
 # Friday lunch 12:15-13:00 (blocks 25-27), for the meal time tests. It starts on :15, so the
 # 12:00 row is meal time only through its second block (25).
@@ -109,7 +109,7 @@ def test_boxes_at_different_posts_each_get_their_own_colour():
 
 
 def test_box_at_a_post_without_a_colour_gets_a_palette_colour():
-    """A box at a post without a colour gets a palette colour, the same as on the Full overview."""
+    """A box at a post without a colour gets a palette colour, the same as on the UKPC tab."""
     # Arrange
     # Tickets 08:00-10:00 (blocks 8-15) at a post without a colour: a box of four rows. It is
     # the only post, so its colour is the first one of the palette.

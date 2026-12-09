@@ -4,10 +4,10 @@ import pytest
 
 from scheduler.model import Schedule
 from scheduler.writing.sheet_individual_schedules import GREY, create_individual_schedules_sheet
-from tests.writing.individual_schedules_test_tools import (ALL_DAYS, FIRST_ROW,
-                                                           FIRST_VOLUNTEER_COLUMN, fill_colour,
-                                                           make_assignments, make_problem,
-                                                           make_volunteer)
+from tests.writing.sheet_individual_schedules_test_tools import (ALL_DAYS, FIRST_ROW,
+                                                                 FIRST_VOLUNTEER_COLUMN,
+                                                                 fill_colour, make_assignments,
+                                                                 make_problem, make_volunteer)
 
 
 # The tab

@@ -1,4 +1,4 @@
-"""Tests of create_full_overview_sheet: the tab "Full overview" written into a workbook."""
+"""Tests of create_ukpc_individual_schedules_sheet: the tab "Individual schedules (UKPC)"."""
 import openpyxl
 import pytest
 from openpyxl.cell.cell import Cell
@@ -6,7 +6,8 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.model import Post, Problem, Schedule, Settings, Volunteer, all_blocks
 from scheduler.writing.colours import PALETTE
-from scheduler.writing.sheet_full_overview import BLACK, GREY, create_full_overview_sheet
+from scheduler.writing.sheet_ukpc_individual_schedules import (
+    BLACK, GREY, create_ukpc_individual_schedules_sheet)
 
 
 # Passed explicitly instead of relying on the defaults in model.py. Friday = blocks 0-95,
@@ -63,8 +64,8 @@ def _one_shift_sheet(first_block: int, block_after_last: int) -> Worksheet:
     problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)], demand=demand)
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", first_block, block_after_last))
     workbook = openpyxl.Workbook()
-    create_full_overview_sheet(workbook, problem, schedule)
-    return workbook["Full overview"]
+    create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
+    return workbook["Individual schedules (UKPC)"]
 
 
 def _border_sides(cell: Cell) -> set[str]:
@@ -86,8 +87,8 @@ def _fill_colour(cell: Cell) -> str | None:
 
 # The tab
 
-def test_sheet_is_called_full_overview():
-    """The function adds a tab called "Full overview" to the workbook."""
+def test_sheet_is_called_ukpc_individual_schedules():
+    """The function adds a tab called "Individual schedules (UKPC)" to the workbook."""
     # Arrange
     workbook = openpyxl.Workbook()
     problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)],
@@ -95,27 +96,28 @@ def test_sheet_is_called_full_overview():
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 33))
 
     # Act
-    create_full_overview_sheet(workbook, problem, schedule)
+    create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    assert "Full overview" in workbook.sheetnames
+    assert "Individual schedules (UKPC)" in workbook.sheetnames
 
 
-def test_existing_full_overview_tab_raises_value_error():
+def test_existing_ukpc_individual_schedules_tab_raises_value_error():
     """A workbook that already has the tab is refused (e.g. the function was called twice)."""
     # Arrange
     workbook = openpyxl.Workbook()
     problem = _problem(volunteers=[_volunteer("Mock Mane", ALL_DAYS)],
                        demand={("Tickets", 32): 1})
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 32, 33))
-    create_full_overview_sheet(workbook, problem, schedule)
+    create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
 
     # Act
     # (Act and Assert are combined: pytest.raises checks the exception while the call runs.)
 
     # Assert
-    with pytest.raises(ValueError, match="Full overview"):
-        create_full_overview_sheet(workbook, problem, schedule)
+    # match is a regular expression, where ( ) group; \( and \) are the brackets themselves.
+    with pytest.raises(ValueError, match=r"Individual schedules \(UKPC\)"):
+        create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
 
 
 def test_names_column_and_header_rows_are_frozen():
@@ -181,10 +183,10 @@ def test_days_are_separated_by_a_black_column():
     expected = [None, BLACK, BLACK, BLACK, "10:00"]
 
     # Act
-    create_full_overview_sheet(workbook, problem, schedule)
+    create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Full overview"]
+    sheet = workbook["Individual schedules (UKPC)"]
     result = [sheet.cell(row=2, column=6).value,
               _fill_colour(sheet.cell(row=1, column=6)),
               _fill_colour(sheet.cell(row=2, column=6)),
@@ -208,10 +210,10 @@ def test_whole_hours_have_a_thick_line_on_the_left():
     expected = ["medium", None]
 
     # Act
-    create_full_overview_sheet(workbook, problem, schedule)
+    create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Full overview"]
+    sheet = workbook["Individual schedules (UKPC)"]
     result = [sheet.cell(row=FIRST_ROW, column=6).border.left.style,
               sheet.cell(row=FIRST_ROW, column=7).border.left.style]
     assert result == expected
@@ -233,11 +235,11 @@ def test_volunteers_are_listed_a_to_z_with_their_team_below_the_name():
     expected = ["Dummy Dash", "Mock Mane\n(Ticketing)", "Testy Hooves\n(Infobooth)"]
 
     # Act
-    create_full_overview_sheet(workbook, problem, schedule)
+    create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
     # The nickname is bold, so the value may be rich text: compare it as plain text (str).
-    sheet = workbook["Full overview"]
+    sheet = workbook["Individual schedules (UKPC)"]
     result = []
     for row in range(FIRST_ROW, FIRST_ROW + 3):
         result.append(str(sheet.cell(row=row, column=1).value))
@@ -260,10 +262,10 @@ def test_name_cell_has_the_team_colour():
     expected = [None, "C9DAF8", PALETTE[0]]
 
     # Act
-    create_full_overview_sheet(workbook, problem, schedule)
+    create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Full overview"]
+    sheet = workbook["Individual schedules (UKPC)"]
     result = []
     for row in range(FIRST_ROW, FIRST_ROW + 3):
         result.append(_fill_colour(sheet.cell(row=row, column=1)))
@@ -407,10 +409,10 @@ def test_free_cell_is_white_when_the_volunteer_could_work():
     expected = [None, None, None, None]
 
     # Act
-    create_full_overview_sheet(workbook, problem, schedule)
+    create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Full overview"]
+    sheet = workbook["Individual schedules (UKPC)"]
     result = []
     for column in range(FIRST_BLOCK_COLUMN, FIRST_BLOCK_COLUMN + 4):
         result.append(_fill_colour(sheet.cell(row=FIRST_ROW + 1, column=column)))
@@ -433,10 +435,10 @@ def test_free_cell_is_grey_when_the_volunteer_is_not_available():
     expected = [GREY, GREY, GREY, GREY]
 
     # Act
-    create_full_overview_sheet(workbook, problem, schedule)
+    create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Full overview"]
+    sheet = workbook["Individual schedules (UKPC)"]
     result = []
     for column in range(FIRST_BLOCK_COLUMN, FIRST_BLOCK_COLUMN + 4):
         result.append(_fill_colour(sheet.cell(row=FIRST_ROW + 1, column=column)))
@@ -460,10 +462,10 @@ def test_shift_of_a_post_without_a_colour_gets_a_palette_colour():
     schedule = Schedule(assignments=_works("Mock Mane", "Security", 32, 36))
 
     # Act
-    create_full_overview_sheet(workbook, problem, schedule)
+    create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
 
     # Assert
-    sheet = workbook["Full overview"]
+    sheet = workbook["Individual schedules (UKPC)"]
     result = _fill_colour(sheet.cell(row=FIRST_ROW, column=FIRST_BLOCK_COLUMN))
     assert result == PALETTE[0]
 

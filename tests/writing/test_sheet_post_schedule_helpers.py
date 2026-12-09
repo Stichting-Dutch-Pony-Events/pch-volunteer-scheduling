@@ -1,8 +1,8 @@
 import pytest
 
 from scheduler.model import Post, Problem, Settings
-from scheduler.writing.sheet_schedule import (column_header, rows_to_show, slot_colour,
-                                              slot_columns)
+from scheduler.writing.sheet_post_schedule import (column_header, rows_to_show, slot_colour,
+                                                   slot_columns)
 
 
 RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180, min_break_minutes=30,

@@ -213,7 +213,7 @@ def test_existing_output_is_overwritten_when_the_user_says_yes(tmp_path, monkeyp
     assert result == 0
     # The old file had only the tab "Old"; which tabs a new output has is tested in
     # test_write_output.py, so only check that the new output replaced it.
-    assert openpyxl.load_workbook(output).sheetnames[0] == "Schedule"
+    assert openpyxl.load_workbook(output).sheetnames[0] == "Post schedule"
 
 
 @pytest.mark.parametrize("answer", ["n", "", "maybe"])
@@ -249,7 +249,7 @@ def test_overwrite_flag_skips_the_question(tmp_path, monkeypatch):
     assert result == 0
     # The old file had only the tab "Old"; which tabs a new output has is tested in
     # test_write_output.py, so only check that the new output replaced it.
-    assert openpyxl.load_workbook(output).sheetnames[0] == "Schedule"
+    assert openpyxl.load_workbook(output).sheetnames[0] == "Post schedule"
 
 
 def test_no_question_when_the_output_does_not_exist_yet(tmp_path, monkeypatch):
@@ -712,7 +712,7 @@ def test_debug_time_flag_prints_debug_lines_from_reading_solving_and_writing(
     debug_text = "\n".join(debug_lines)
     assert "read_settings" in debug_text
     assert "add_demand_rule" in debug_text
-    assert "create_schedule_sheet" in debug_text
+    assert "create_post_schedule_sheet" in debug_text
 
 
 def test_debug_time_flag_prints_debug_lines_for_the_variables_and_cp_sat(

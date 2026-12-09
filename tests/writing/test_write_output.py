@@ -40,7 +40,7 @@ def test_writes_a_file_at_the_given_path(tmp_path):
 
 
 def test_file_has_the_three_tabs_in_order(tmp_path: Path):
-    """The tabs are Schedule, Individual schedules and Full overview, without openpyxl's Sheet."""
+    """The tabs are the three schedule tabs (post, individual, UKPC), without openpyxl's Sheet."""
     # Arrange
     problem, schedule = _small_problem_and_schedule()
     path = tmp_path / "output.xlsx"
@@ -50,8 +50,8 @@ def test_file_has_the_three_tabs_in_order(tmp_path: Path):
 
     # Assert
     workbook = openpyxl.load_workbook(path)
-    assert workbook.sheetnames == ["Schedule", "Individual schedules",
-                                   "Full overview"]
+    assert workbook.sheetnames == ["Post schedule", "Individual schedules",
+                                   "Individual schedules (UKPC)"]
 
 
 def test_written_file_contains_the_schedule(tmp_path: Path):
@@ -74,7 +74,7 @@ def test_written_file_contains_the_schedule(tmp_path: Path):
     write_output(problem, schedule, path)
 
     # Assert
-    sheet = openpyxl.load_workbook(path)["Schedule"]
+    sheet = openpyxl.load_workbook(path)["Post schedule"]
     result = []
     for row in range(1, 10):
         result.append((sheet.cell(row=row, column=1).value,
@@ -83,8 +83,8 @@ def test_written_file_contains_the_schedule(tmp_path: Path):
     assert result == expected_result
 
 
-def test_team_tabs_come_after_the_full_overview(tmp_path: Path):
-    """With teams, the team tabs follow the Full overview."""
+def test_team_tabs_come_after_the_ukpc_individual_schedules(tmp_path: Path):
+    """With teams, the team tabs follow the Individual schedules (UKPC)."""
     # Arrange
     # As _small_problem_and_schedule, but Mock Mane is a volunteer in team Ticketing.
     _, schedule = _small_problem_and_schedule()
@@ -97,7 +97,8 @@ def test_team_tabs_come_after_the_full_overview(tmp_path: Path):
                       settings=RULES, team_colours={"Ticketing": ""})
     path = tmp_path / "output.xlsx"
 
-    expected = ["Schedule", "Individual schedules", "Full overview", "Team Ticketing"]
+    expected = ["Post schedule", "Individual schedules", "Individual schedules (UKPC)",
+                "Team Ticketing"]
 
     # Act
     write_output(problem, schedule, path)
@@ -121,8 +122,8 @@ def test_existing_file_is_overwritten(tmp_path: Path):
 
     # Assert
     workbook = openpyxl.load_workbook(path)
-    assert workbook.sheetnames == ["Schedule", "Individual schedules",
-                                   "Full overview"]
+    assert workbook.sheetnames == ["Post schedule", "Individual schedules",
+                                   "Individual schedules (UKPC)"]
 
 
 @pytest.mark.parametrize("file_name", ["output.ods", "output.xls", "output"])
@@ -156,7 +157,7 @@ def test_test_workbook_goes_all_the_way_to_an_output_file(tmp_path):
     write_output(problem, schedule, path)
 
     # Assert
-    sheet = openpyxl.load_workbook(path)["Schedule"]
+    sheet = openpyxl.load_workbook(path)["Post schedule"]
     result = 0
     for row in range(2, sheet.max_row + 1):          # row 1 is the header
         for column in range(3, sheet.max_column + 1):  # columns A and B are Day and Time

@@ -178,7 +178,9 @@ python -m scheduler input.xlsx output.xlsx
 ```
 
 Reads the input workbook, makes a schedule and writes it to `output.xlsx` (tab
-"Schedule": one column per post, one row per 15 minutes). If the output already
+"Post schedule": one column per post, one row per 15 minutes; "Individual schedules":
+one column per volunteer; "Individual schedules (UKPC)": one row per volunteer, plus a
+tab per team). If the output already
 exists you are asked before it is overwritten; add `--overwrite` to skip that
 question. The solver stops after 10 minutes; give it more (or less) time with e.g.
 `--time-limit 30` (in minutes). As soon as it has found a first schedule it says so and
