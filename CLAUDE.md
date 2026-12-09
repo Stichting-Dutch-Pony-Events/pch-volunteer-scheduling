@@ -2174,13 +2174,38 @@ After the minimal viable scheduler:
       870 green. Meaning texts done (2026-12-09): template (new "Breakfast break length" row,
       30) and test workbook (Lunch/Dinner only: shows that a missing row = the default).
       The private workbooks: see the TO DO under 5b. Next: step 2, the rule.
+      **Continue here next session (end of 2026-12-09, work laptop):** step 2 of the meal
+      breaks (`add_meal_break_rule` + the pre-check "break longer than its window"),
+      branch `feature/meal_break_rule`. Waiting to be done after it: the two output bugs
+      noted 2026-12-09 (slot gap option B; UKPC hour lines). Large made-up workbook for
+      timing: tests/data/large_input.xlsx (see tools/ in the layout).
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
 - [x] Fair spread of hours (soft rule; done 2026-11-23, see step 2 of version 1.1)
 - [ ] Output: with the stay-at-post rule, a gap can appear between slot columns when a
-      post needs fewer people (see the stay-at-post item; cosmetic, the right people are
-      in the schedule).
+      post needs fewer people (see the stay-at-post item; cosmetic, the right people are
+      in the schedule).
+      **Now visible as a bug (user, 2026-12-09, on the large example):** Tickets 5 -> 3 at
+      Friday 15:00, the people in slots 3 and 4 stop, the one in slot 5 stays. assign_slots
+      keeps the stayer in slot 5, slot_colour colours slots 1-3 white and 4-5 light grey: an
+      empty white slot 3 and a name on grey in slot 5.
+      **Decided (user): option B**, fix it in `assign_slots`: at a block where the post needs
+      fewer people than in the block before, a stayer in a slot above the new demand moves
+      to the lowest free slot (a column jump only at the drop, no cascade back to earlier
+      blocks; the grey explains the jump). slot_colour stays as it is. (Rejected option A:
+      colour by "filled or not" instead of slot number; consistent but leaves greys in the
+      middle.) First test: three at Tickets, demand 3 -> 2, slot 2 leaves, slot 3 stays ->
+      the stayer is in slot 2 from the drop on, slot 3 empty.
+- [ ] **Bug (user, 2026-12-09): UKPC style tab, hour lines under shift boxes.** A box that
+      starts on a whole hour loses the thick dark red hour line on its left edge: in
+      `_write_box` (sheet_ukpc_individual_schedules.py) the first cell gets `left=THIN`,
+      which replaces the `HOUR_SIDE` drawn earlier. Wanted: a box edge (start or end) on a
+      whole hour keeps the thick hour line; a whole hour fully *inside* a box is erased (as
+      now). Probable fix: left = HOUR_SIDE when first_block is a whole hour, right =
+      HOUR_SIDE when block_after_last is (else THIN). Also check the team tabs (same
+      function). Tests first, e.g. start on the hour keeps it, end on the hour keeps it, an
+      hour inside the box has none, a start on :15 has a thin line.
 - [ ] Maybe: Question vetting, Manestage clean and Sardine duty by the same person
 - [ ] **Think about one-off event shifts (user, 2026-11-08; Claude: remind the user once
       the large-data test runs are done).** Reminded 2026-11-12. **Postponed (user,
