@@ -2140,8 +2140,21 @@ After the minimal viable scheduler:
       tests/solving/test_solver_uses_every_rule.py finds every `add_..._rule` in
       hard_rules.py with `dir()`, swaps each for a recorder (monkeypatch) and checks that
       solve() calls it exactly once; a second test guards against an empty list (pytest
-      would only skip). A rule missing from solve() reds its own case (checked). The user
-      adds the same for the soft rules (`add_..._penalty`).
+      would only skip). A rule missing from solve() reds its own case (checked). The same
+      for the soft rules (`add_..._penalty`, the recorder returns the real result), shared
+      helper `_one_hour_at_tickets()`. 15 cases.
+      **Step 1 tests agreed (2026-12-09); the user writes tests and code himself:** new
+      `parse_minutes(name, text, minimum) -> int` in cells.py (parse_whole_number + a
+      multiple of MINUTES_PER_BLOCK; later also for the stretch settings), 4 tests in
+      section "parse_minutes" of test_parse_values.py (on the grid 0/15/30/90; off the grid
+      20/10/50; not whole / below minimum; message "... is not a multiple of 15 minutes");
+      reader `_optional_minutes_setting`; test_read_settings.py: 3 lines in
+      OPTIONAL_SETTINGS (default 30), the rows in GOOD_ROWS/GOOD_SETTINGS (15/45/60), a
+      case ("Lunch break length", 20) in the invalid-value test, the known-unused test moves
+      to "Shift start step", new `test_break_length_of_zero_means_no_break`; the defaults
+      in `test_default_settings_match_the_agreed_rules`. After the code (Claude): Meaning
+      texts of the break rows in the template and the test workbook, a "Breakfast break
+      length" row in the template.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
