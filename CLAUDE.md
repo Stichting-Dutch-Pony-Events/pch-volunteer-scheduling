@@ -1571,7 +1571,9 @@ up to date with `main`):
    UKPC), backups first (`..._before_meal_rows.xlsx` in their `old/` folders): version 5,
    the four "Lunch/Dinner window start/end" rows replaced by per-day meal rows (real times
    from the user), the change written down in DATA_NOTES.md. Until then they fail with
-   "version 4".
+   "version 4". **Also (2026-12-09), same session:** the break length rows: a "Breakfast
+   break length" row before "Lunch break length" (30) and the new Meaning texts of all three
+   (copy them from the template), and check that every break length is a multiple of 15.
    **5c tests written by Claude (2026-12-08):** instead of `meal_blocks`, one shared
    `is_meal_time(first_block, block_after_last, settings) -> bool` in model.py (stub; the
    Schedule tab asks (block, block + 1), Individual schedules (row, row + 2)), constant
@@ -2159,7 +2161,9 @@ After the minimal viable scheduler:
       `min_break_breakfast_minutes` / `min_break_lunch_minutes` / `min_break_dinner_minutes`
       (like `min_break_minutes`), default 30; `parse_minutes` and
       `_optional_minutes_setting`; the default tests in test_model.py are parametrized.
-      870 green. Next: Meaning texts in the workbooks (Claude), then step 2.
+      870 green. Meaning texts done (2026-12-09): template (new "Breakfast break length" row,
+      30) and test workbook (Lunch/Dinner only: shows that a missing row = the default).
+      The private workbooks: see the TO DO under 5b. Next: step 2, the rule.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
