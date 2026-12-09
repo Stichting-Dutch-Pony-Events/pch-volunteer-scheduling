@@ -1598,7 +1598,8 @@ up to date with `main`):
    `create_team_schedules_sheets`; every sheet test file renamed to `test_sheet_<tab>*.py`
    (see the layout above). Helper names with "overview" (`overview_days`,
    `_write_overview`) kept for now. 828 green. Older notes keep the old names.
-   **To do later (user, 2026-12-08): rename the test files of the sheets** to match the
+   **(Done 2026-12-09, see above; kept for the history.) To do later (user, 2026-12-08):
+   rename the test files of the sheets** to match the
    `sheet_<tab>.py` modules, a pure rename like the modules' (exact names to agree then),
    e.g. test_create_schedule_sheet.py -> test_sheet_schedule.py, test_write_helpers.py and
    test_assign_slots.py (the Schedule helpers), test_individual_schedules_*.py and
@@ -2115,9 +2116,26 @@ After the minimal viable scheduler:
       xlsx`, needs LibreOffice installed).
 - [ ] Soft rules (first objective): start/end on :00/:30, stay at one post, avoid short
       stretches, prefer higher skill scores, prefer work stretches of at most 120 min
-- [ ] Meal breaks. Check the windows with the user first: the workbook Settings say
-      lunch 11:30-14:00 and dinner 17:30-19:30, this file says 12:00-14:00 and
-      18:00-19:00.
+- [ ] Meal breaks. (The windows are settled: per-day meal rows in Settings, read since
+      2026-12-08, e.g. "Saturday lunch" = 12:00-14:00.)
+      **Design (agreed 2026-12-09), branch `feature/meal_break_rule`:** no on/off switch
+      (no meal rows, or a break length of 0, = no meal breaks).
+      Step 1: optional Settings rows "Breakfast/Lunch/Dinner break length", whole minutes
+      >= 0 (0 = no break for that meal), default 30; `Settings.breakfast_break_minutes`,
+      `lunch_break_minutes`, `dinner_break_minutes`. The reader rejects a length not on
+      the 15-minute grid (WorkbookError naming the setting). Format version stays 5.
+      Step 2: hard rule `add_meal_break_rule`: **in every meal window, every volunteer**
+      has at least the meal's break length of consecutive blocks without work (user:
+      for everyone; time they are not available counts as break, so no availability
+      check). CP-SAT: per volunteer and window a yes/no per possible break start, "chosen
+      -> no work in those blocks", at least one chosen (one-sided helpers are fine: a
+      wrong value only makes the rule stricter). A meal break inside a stretch is also a
+      normal break, so the minimum break still applies (pin with a test).
+      Pre-check before solving (checks.py): a break length longer than its meal window =
+      a clear error instead of a vague NoScheduleFound.
+      Tests: no switch mechanism for hard rules (user); use the existing patterns (a model
+      with only the demand rule + the rule under test, `_model_with_fixed_work`, test
+      settings that keep the other rules out of the way).
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
