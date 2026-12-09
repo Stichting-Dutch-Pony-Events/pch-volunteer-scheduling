@@ -286,6 +286,16 @@ tests/writing/        (tests of writing the output workbook) test_write_output.p
                       test_sheet_ukpc_individual_schedules.py (the tab), _helpers.py,
                       _teams.py (the team tabs)
 tests/command_line/   test_main.py (tests of the command line)
+tools/                generate_large_example.py: writes tests/data/large_input.xlsx, a
+                      made-up workbook at PCH scale (45 "Volunteer 01".., 24 posts, ~390
+                      person-hours; fixed seed, so the same file every time) for timing
+                      runs. Run `python -m tools.generate_large_example [out.xlsx]`.
+                      Tuned 2026-12-09 (work laptop): hard only 8-9 s, round times only
+                      ~23 s optimal, all soft rules hit the 10 min limit (gap ~69%);
+                      PCH: ~14 s / 62 s / limit (gap 54%). Quarter-hour demand edges
+                      made round times far slower (~190 s) but PCH has none, so the
+                      demand is on the half hour. Not real data: free to run any time.
+                      Later (user): an anonymised PCH set for real comparisons.
 templates/            VolunteerInput_template.xlsx: empty input workbook (all tabs and
                       headers, Settings with example values from PonyCon Holland 2026,
                       no volunteer data). In git: .gitignore allows `templates/*.xlsx`.
