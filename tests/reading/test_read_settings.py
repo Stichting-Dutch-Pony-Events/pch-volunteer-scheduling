@@ -21,6 +21,9 @@ GOOD_ROWS = [
     ("Minimum work stretch", 45),
     ("Maximum work stretch", 150),
     ("Minimum break", 20),
+    ("Breakfast break length", 15),
+    ("Lunch break length", 45),
+    ("Dinner break length", 60),
     ("Default maximum hours per day", 6),
     ("Default maximum hours total", 12),
     ("Weight: skill score 1", 5),
@@ -46,6 +49,8 @@ GOOD_SETTINGS = Settings(min_stretch_minutes=45, max_stretch_minutes=150,
                          weight_skill_score_1=5, weight_skill_score_2=3, weight_skill_score_3=1,
                          weight_off_round_time=7, weight_work_stretch=19,
                          weight_over_preferred_stretch=5, weight_over_fair_share=3,
+                         min_break_breakfast_minutes=15, min_break_lunch_minutes=45,
+                         min_break_diner_minutes=60,
                          meal_windows=(("Saturday lunch", 120, 128),),
                          soft_rules=ALL_SOFT_RULES)
 
@@ -64,7 +69,10 @@ OPTIONAL_SETTINGS = [("Weight: skill score 1", "weight_skill_score_1", 6),
                      ("Weight: work stretch longer than preferred",
                       "weight_over_preferred_stretch", 6),
                      ("Weight: work above fair share", "weight_over_fair_share", 4),
-                     ("Preferred maximum work stretch", "preferred_max_stretch_minutes", 120)]
+                     ("Preferred maximum work stretch", "preferred_max_stretch_minutes", 120),
+                     ("Breakfast break length", "min_break_breakfast_minutes", 30),
+                     ("Lunch break length", "min_break_lunch_minutes", 30),
+                     ("Diner break length", "min_break_diner_minutes", 30)]
 
 
 def _settings_sheet(rows: list[tuple], header: tuple[str, ...] = HEADER) -> Worksheet:
@@ -171,7 +179,7 @@ def test_the_same_setting_twice_raises_workbook_error():
 def test_known_settings_the_scheduler_does_not_use_yet_are_accepted():
     """A setting like "Lunch break length" is known, so it is accepted (and ignored for now)."""
     # Arrange
-    rows = GOOD_ROWS + [("Lunch break length", 30)]   # + makes a new list
+    rows = GOOD_ROWS + [("Weight: miss a like-to-attend event", 30)]   # + makes a new list
     sheet = _settings_sheet(rows)
 
     # Act
@@ -316,9 +324,10 @@ def test_day_boundary_typed_as_an_excel_time_is_accepted():
     ("Days", "Friday, Friday"),
     ("Default maximum hours per day", "eight"),
     ("Weight: skill score 1", -1),
-    ("Saturday lunch", "14:00-12:00")],
+    ("Saturday lunch", "14:00-12:00"),
+    ("Lunch break length", "20")],
     ids=["whole number", "setting with one allowed value", "days", "hour limit",
-         "optional whole number", "meal window"])
+         "optional whole number", "meal window", "meal time"])
 def test_invalid_value_raises_workbook_error_naming_the_setting(setting: str, value: object):
     """An invalid value of any kind raises WorkbookError starting with the tab and setting."""
     # Arrange
@@ -535,6 +544,21 @@ def test_old_meal_window_rows_are_unknown_settings(old_setting: str):
     # Assert
     with pytest.raises(WorkbookError, match=f"unknown setting.*{old_setting}"):
         read_settings(sheet)
+
+
+# --- Meal break times ---
+
+def test_break_length_of_zero_means_no_break():
+    """The meal break of zero means no break"""
+    # Arrange
+    rows = _rows_with("Lunch break time", None)     # None = an empty cell
+    sheet = _settings_sheet(rows)
+
+    # Act
+    settings = read_settings(sheet)
+
+    # Assert
+    assert settings.min_break_lunch_minutes == 0
 
 
 # --- Soft rules ---
