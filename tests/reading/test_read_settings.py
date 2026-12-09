@@ -50,7 +50,7 @@ GOOD_SETTINGS = Settings(min_stretch_minutes=45, max_stretch_minutes=150,
                          weight_off_round_time=7, weight_work_stretch=19,
                          weight_over_preferred_stretch=5, weight_over_fair_share=3,
                          min_break_breakfast_minutes=15, min_break_lunch_minutes=45,
-                         min_break_diner_minutes=60,
+                         min_break_dinner_minutes=60,
                          meal_windows=(("Saturday lunch", 120, 128),),
                          soft_rules=ALL_SOFT_RULES)
 
@@ -72,7 +72,7 @@ OPTIONAL_SETTINGS = [("Weight: skill score 1", "weight_skill_score_1", 6),
                      ("Preferred maximum work stretch", "preferred_max_stretch_minutes", 120),
                      ("Breakfast break length", "min_break_breakfast_minutes", 30),
                      ("Lunch break length", "min_break_lunch_minutes", 30),
-                     ("Diner break length", "min_break_diner_minutes", 30)]
+                     ("Dinner break length", "min_break_dinner_minutes", 30)]
 
 
 def _settings_sheet(rows: list[tuple], header: tuple[str, ...] = HEADER) -> Worksheet:

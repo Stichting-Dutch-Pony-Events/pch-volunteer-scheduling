@@ -84,7 +84,7 @@ class Settings:
     # Meal breaks, in minutes, corresponding to each meal type.
     min_break_breakfast_minutes: int = 30
     min_break_lunch_minutes: int = 30
-    min_break_diner_minutes: int = 30
+    min_break_dinner_minutes: int = 30
     # The default hour limits in minutes (None = no limit), for volunteers who have no
     # limit of their own on the Volunteers tab. Only the reader uses these: the solver
     # looks at the limits on each Volunteer.
