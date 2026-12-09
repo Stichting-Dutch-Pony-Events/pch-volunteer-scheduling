@@ -177,7 +177,7 @@ def test_the_same_setting_twice_raises_workbook_error():
 # --- Setting names and presence ---
 
 def test_known_settings_the_scheduler_does_not_use_yet_are_accepted():
-    """A setting like "Lunch break length" is known, so it is accepted (and ignored for now)."""
+    """A known setting the scheduler doesn't use yet is accepted (and ignored for now)."""
     # Arrange
     rows = GOOD_ROWS + [("Weight: miss a like-to-attend event", 30)]   # + makes a new list
     sheet = _settings_sheet(rows)
@@ -327,7 +327,7 @@ def test_day_boundary_typed_as_an_excel_time_is_accepted():
     ("Saturday lunch", "14:00-12:00"),
     ("Lunch break length", "20")],
     ids=["whole number", "setting with one allowed value", "days", "hour limit",
-         "optional whole number", "meal window", "meal time"])
+         "optional whole number", "meal window", "minutes"])
 def test_invalid_value_raises_workbook_error_naming_the_setting(setting: str, value: object):
     """An invalid value of any kind raises WorkbookError starting with the tab and setting."""
     # Arrange
@@ -546,12 +546,12 @@ def test_old_meal_window_rows_are_unknown_settings(old_setting: str):
         read_settings(sheet)
 
 
-# --- Meal break times ---
+# --- Meal break lengths ---
 
 def test_break_length_of_zero_means_no_break():
-    """The meal break of zero means no break"""
+    """A break length of 0 is read as 0 (no meal break), not as the default."""
     # Arrange
-    rows = _rows_with("Lunch break time", None)     # None = an empty cell
+    rows = _rows_with("Lunch break length", 0)
     sheet = _settings_sheet(rows)
 
     # Act

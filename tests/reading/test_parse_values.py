@@ -392,25 +392,24 @@ def test_not_a_time_range_is_a_kind_of_value_error():
     assert is_value_error
 
 
-# Parse minutes
-
+# parse_minutes
 
 @pytest.mark.parametrize("text, expected", [("0", 0), ("15", 15), ("30", 30), ("90", 90)])
 def test_minutes_on_the_grid_are_read(text: str, expected: int):
-    """Docstring"""
+    """Minutes that are a multiple of 15 (0 included) are read as that number."""
     # Arrange
     # (No further arranging is needed)
 
     # Act
-    result = parse_minutes("Breaktime", text, 0)
+    result = parse_minutes("Lunch break length", text, 0)
 
     # Assert
     assert result == expected
 
 
-@pytest.mark.parametrize("text", [20, 10, 50])
+@pytest.mark.parametrize("text", ["20", "10", "50"])
 def test_minutes_off_the_grid_raise_value_error(text: str):
-    """Docstring"""
+    """Minutes that are not a multiple of 15 raise ValueError."""
     # Arrange
     # (No further arranging is needed)
 
@@ -419,12 +418,13 @@ def test_minutes_off_the_grid_raise_value_error(text: str):
 
     # Assert
     with pytest.raises(ValueError):
-        parse_minutes("Breaktime", text, 0)
+        parse_minutes("Lunch break length", text, 0)
 
 
-@pytest.mark.parametrize("text", ["half an hour", "-15", "15.5", ""])
-def test_minutes_below_minimum_or_not_a_whole_number_raise_value_error(text):
-    """Docstring"""
+@pytest.mark.parametrize("text", ["half an hour", "-15", "15.5", ""],
+                         ids=["words", "below the minimum", "decimal", "empty"])
+def test_minutes_below_minimum_or_not_a_whole_number_raise_value_error(text: str):
+    """Minutes below the minimum or not a whole number raise ValueError, like any number."""
     # Arrange
     # (No further arranging is needed)
 
@@ -433,11 +433,11 @@ def test_minutes_below_minimum_or_not_a_whole_number_raise_value_error(text):
 
     # Assert
     with pytest.raises(ValueError):
-        parse_minutes("Breaktime", text, 0)
+        parse_minutes("Lunch break length", text, 0)
 
 
 def test_minutes_off_the_grid_message_names_the_setting_and_says_15():
-    """Docstring"""
+    """The message names the setting, the value and the time step of 15 minutes."""
     # Arrange
     # (No further arranging is needed)
 
@@ -445,5 +445,5 @@ def test_minutes_off_the_grid_message_names_the_setting_and_says_15():
     # (Act and Assert are on the same line)
 
     # Assert
-    with pytest.raises(ValueError, match="Breaktime.*20.*15"):
-        parse_minutes("Breaktime", "20", 0)
+    with pytest.raises(ValueError, match="Lunch break length.*20.*15"):
+        parse_minutes("Lunch break length", "20", 0)

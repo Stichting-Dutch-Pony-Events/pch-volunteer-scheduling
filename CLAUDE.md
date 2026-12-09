@@ -2155,6 +2155,11 @@ After the minimal viable scheduler:
       in `test_default_settings_match_the_agreed_rules`. After the code (Claude): Meaning
       texts of the break rows in the template and the test workbook, a "Breakfast break
       length" row in the template.
+      **Step 1 done (2026-12-09, user; Claude tidied docstrings/comments):** fields are named
+      `min_break_breakfast_minutes` / `min_break_lunch_minutes` / `min_break_dinner_minutes`
+      (like `min_break_minutes`), default 30; `parse_minutes` and
+      `_optional_minutes_setting`; the default tests in test_model.py are parametrized.
+      870 green. Next: Meaning texts in the workbooks (Claude), then step 2.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).

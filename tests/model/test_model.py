@@ -2,16 +2,17 @@ import pytest
 
 from scheduler.model import Post, Problem, Schedule, Settings, Volunteer, runs_of_consecutive_blocks
 
+
 @pytest.mark.parametrize("setting, expected",
                          [("min_stretch_minutes", 60),
                           ("max_stretch_minutes", 180),
                           ("min_break_minutes", 30),
                           ("min_break_breakfast_minutes", 30),
                           ("min_break_lunch_minutes", 30),
-                          ("min_break_diner_minutes", 30),
+                          ("min_break_dinner_minutes", 30),
                           ("preferred_max_stretch_minutes", 120)])
 def test_default_settings_match_the_agreed_rules(setting: str, expected: int):
-    """Testing the default settings.
+    """The defaults are the rules agreed with the volunteer manager.
 
     If this fails, a default was changed: check that this was intended.
     """
@@ -24,6 +25,7 @@ def test_default_settings_match_the_agreed_rules(setting: str, expected: int):
     # Assert
     assert getattr(default_settings, setting) == expected
 
+
 @pytest.mark.parametrize("weight, expected",
                          [("weight_skill_score_3", 0),
                           ("weight_skill_score_2", 2),
@@ -33,7 +35,7 @@ def test_default_settings_match_the_agreed_rules(setting: str, expected: int):
                           ("weight_over_preferred_stretch", 6),
                           ("weight_over_fair_share", 4)])
 def test_default_weights_match_the_workbook(weight: str, expected: int):
-    """Testing the default weights"""
+    """The default weights are the ones written in the workbooks."""
     # Arrange
     # (nothing to arrange: we look at a fresh Settings with all defaults)
 

@@ -81,7 +81,8 @@ class Settings:
     # block, block after the last), e.g. ("Saturday lunch", 120, 128). Empty = no meals. A
     # tuple because Settings is frozen (a list could be changed).
     meal_windows: tuple[tuple[str, int, int], ...] = ()
-    # Meal breaks, in minutes, corresponding to each meal type.
+    # The shortest break each volunteer gets inside a meal window, per meal, in minutes;
+    # 0 = no meal break for that meal. Not used by the solver yet (meal break rule).
     min_break_breakfast_minutes: int = 30
     min_break_lunch_minutes: int = 30
     min_break_dinner_minutes: int = 30
