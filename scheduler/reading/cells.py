@@ -163,13 +163,15 @@ def parse_whole_number(name: str, text: str, minimum: int) -> int:
 def parse_minutes(name: str, text: str, minimum: int) -> int:
     """The text of one cell (already through cell_text) as a multiple of MINUTES_PER_BLOCK
 
-    name is the setting or column, for the message. Text that is not a whole number
-    (also an empty text, "1.5" or "six") devisable by MINUTES_PER_BLOCK or a number
-    below minimum raises ValueError starting with name;
-    the reader puts the tab (and row) in front.
+    extending parse_whole_number, this function also tests the number to be a multiple
+    of MINUTES_PER_BLOCK.
     """
+    value = parse_whole_number(name, text, minimum)
 
-    raise NotImplementedError
+    if value % MINUTES_PER_BLOCK != 0:
+        raise ValueError(f"{name}: {value} is not devisable by {MINUTES_PER_BLOCK}.")
+
+    return value
 
 
 def parse_hour_limits(per_day: tuple[str, str], total: tuple[str, str],
