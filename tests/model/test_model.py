@@ -2,9 +2,16 @@ import pytest
 
 from scheduler.model import Post, Problem, Schedule, Settings, Volunteer, runs_of_consecutive_blocks
 
-
-def test_default_settings_match_the_agreed_rules():
-    """The defaults are a 60-180 minute work stretch and a 30-minute break.
+@pytest.mark.parametrize("setting, expected",
+                         [("min_stretch_minutes", 60),
+                          ("max_stretch_minutes", 180),
+                          ("min_break_minutes", 30),
+                          ("min_break_breakfast_minutes", 30),
+                          ("min_break_lunch_minutes", 30),
+                          ("min_break_diner_minutes", 30),
+                          ("preferred_max_stretch_minutes", 120)])
+def test_default_settings_match_the_agreed_rules(setting: str, expected: int):
+    """Testing the default settings.
 
     If this fails, a default was changed: check that this was intended.
     """
@@ -12,85 +19,29 @@ def test_default_settings_match_the_agreed_rules():
     # (nothing to arrange: we look at a fresh Settings with all defaults)
 
     # Act
-    settings = Settings()
+    default_settings = Settings()
 
     # Assert
-    assert (settings.min_stretch_minutes, settings.max_stretch_minutes,
-            settings.min_break_minutes) == (60, 180, 30)
+    assert getattr(default_settings, setting) == expected
 
-
-def test_default_skill_score_weights_match_the_workbook():
-    """The default skill score weights are 6, 2 and 0 points per block for score 1, 2, 3."""
+@pytest.mark.parametrize("weight, expected",
+                         [("weight_skill_score_3", 0),
+                          ("weight_skill_score_2", 2),
+                          ("weight_skill_score_1", 6),
+                          ("weight_off_round_time", 10),
+                          ("weight_work_stretch", 20),
+                          ("weight_over_preferred_stretch", 6),
+                          ("weight_over_fair_share", 4)])
+def test_default_weights_match_the_workbook(weight: str, expected: int):
+    """Testing the default weights"""
     # Arrange
     # (nothing to arrange: we look at a fresh Settings with all defaults)
 
     # Act
-    settings = Settings()
+    default_settings = Settings()
 
     # Assert
-    assert settings.weight_skill_score_3 == 0
-    assert settings.weight_skill_score_2 == 2
-    assert settings.weight_skill_score_1 == 6
-
-
-def test_default_round_times_weight_is_10_per_start_or_end():
-    """The default penalty for a start or end on :15 or :45 is 10 points."""
-    # Arrange
-    # (nothing to arrange: we look at a fresh Settings with all defaults)
-
-    # Act
-    settings = Settings()
-
-    # Assert
-    assert settings.weight_off_round_time == 10
-
-
-def test_default_work_stretch_weight_is_20_per_stretch():
-    """The default penalty for each work stretch is 20 points."""
-    # Arrange
-    # (nothing to arrange: we look at a fresh Settings with all defaults)
-
-    # Act
-    settings = Settings()
-
-    # Assert
-    assert settings.weight_work_stretch == 20
-
-
-def test_default_preferred_maximum_stretch_is_120_minutes():
-    """The default preferred maximum work stretch is 120 minutes."""
-    # Arrange
-    # (nothing to arrange: we look at a fresh Settings with all defaults)
-
-    # Act
-    settings = Settings()
-
-    # Assert
-    assert settings.preferred_max_stretch_minutes == 120
-
-
-def test_default_weight_over_the_preferred_stretch_is_6_per_block():
-    """The default penalty for each block beyond the preferred maximum stretch is 6 points."""
-    # Arrange
-    # (nothing to arrange: we look at a fresh Settings with all defaults)
-
-    # Act
-    settings = Settings()
-
-    # Assert
-    assert settings.weight_over_preferred_stretch == 6
-
-
-def test_default_weight_over_the_fair_share_is_4_per_block():
-    """The default penalty for each block above a volunteer's fair share is 4 points."""
-    # Arrange
-    # (nothing to arrange: we look at a fresh Settings with all defaults)
-
-    # Act
-    settings = Settings()
-
-    # Assert
-    assert settings.weight_over_fair_share == 4
+    assert getattr(default_settings, weight) == expected
 
 
 def test_settings_have_no_meal_windows_unless_given():
