@@ -2136,6 +2136,12 @@ After the minimal viable scheduler:
       Tests: no switch mechanism for hard rules (user); use the existing patterns (a model
       with only the demand rule + the rule under test, `_model_with_fixed_work`, test
       settings that keep the other rules out of the way).
+      **Guard first (2026-12-09, user wrote it, Claude tidied):**
+      tests/solving/test_solver_uses_every_rule.py finds every `add_..._rule` in
+      hard_rules.py with `dir()`, swaps each for a recorder (monkeypatch) and checks that
+      solve() calls it exactly once; a second test guards against an empty list (pytest
+      would only skip). A rule missing from solve() reds its own case (checked). The user
+      adds the same for the soft rules (`add_..._penalty`).
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
