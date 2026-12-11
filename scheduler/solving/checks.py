@@ -45,6 +45,15 @@ def check_problem(problem: Problem) -> None:
         raise NotEnoughHours(_message_from_lines(lines=lines))
 
 
+def _meal_break_does_not_fit_lines(problem: Problem) -> list[str]:
+    """One line per meal window that is shorter than its meal break; empty list = fine.
+
+    TODO: not called from check_problem yet. Proposal: run it first, it is a mistake in the
+    Settings and its message is the clearest.
+    """
+    raise NotImplementedError
+
+
 def _message_from_lines(lines: list[str]) -> str:
     """Join the lines into one message: at most MAX_LINES lines, then "and N more"."""
     error_text = "\n".join(lines[:MAX_LINES])

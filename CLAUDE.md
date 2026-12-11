@@ -2179,6 +2179,17 @@ After the minimal viable scheduler:
       branch `feature/meal_break_rule`. Waiting to be done after it: the two output bugs
       noted 2026-12-09 (slot gap option B; UKPC hour lines). Large made-up workbook for
       timing: tests/data/large_input.xlsx (see tools/ in the layout).
+      **Step 2 tests agreed (2026-12-10), 17:** A `meal_break_blocks(window_name, settings)` in
+      model.py (2 tests); B the rule via solve() in
+      tests/solving/hard_rules/test_solver_meal_break.py (10 tests: forced = whole window
+      worked, break too short, break just outside, every window, length from the meal's
+      name; guards = break inside, length 0, not available counts, two take turns; pin =
+      a meal break is also a normal break); C pre-check `MealBreakDoesNotFit
+      (NoScheduleFound)` in test_checks.py (4 tests + the subclass test). Code stubs by
+      Claude: `meal_break_blocks` (NotImplementedError), the error class (real),
+      `_meal_break_does_not_fit_lines` in checks.py (not called yet; proposal: first in
+      check_problem). The user writes the test stubs. `add_meal_break_rule` not stubbed
+      yet: the wiring guard would go red at once.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).

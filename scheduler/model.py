@@ -299,3 +299,12 @@ def is_meal_time(first_block: int, block_after_last: int, settings: Settings) ->
             return True
 
     return False
+
+
+def meal_break_blocks(window_name: str, settings: Settings) -> int:
+    """The length of the meal break in a meal window, in blocks; 0 = no break.
+
+    The meal is the last word of the window's name ("Saturday lunch" -> lunch), its length
+    the matching setting (min_break_lunch_minutes), divided by MINUTES_PER_BLOCK.
+    """
+    raise NotImplementedError

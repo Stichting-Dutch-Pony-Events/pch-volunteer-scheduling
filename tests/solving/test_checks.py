@@ -1,7 +1,9 @@
+from dataclasses import replace
+
 import pytest
 
-from scheduler.errors import (NoScheduleFound, NotEnoughHours, NotEnoughQualified,
-                              NotEnoughVolunteers)
+from scheduler.errors import (MealBreakDoesNotFit, NoScheduleFound, NotEnoughHours,
+                              NotEnoughQualified, NotEnoughVolunteers)
 from scheduler.model import Post, Problem, Settings, Volunteer, all_blocks, block_of
 from scheduler.solving import checks
 from scheduler.solving.checks import check_problem
@@ -234,7 +236,8 @@ def test_posts_together_needing_more_people_than_available_raise_not_enough_volu
         check_problem(problem)
 
 
-@pytest.mark.parametrize("error", [NotEnoughQualified, NotEnoughVolunteers, NotEnoughHours])
+@pytest.mark.parametrize("error", [NotEnoughQualified, NotEnoughVolunteers, NotEnoughHours,
+                                   MealBreakDoesNotFit])
 def test_every_check_error_is_a_kind_of_no_schedule_found(error):
     """Code that catches NoScheduleFound also catches the errors from the checks."""
     # Arrange
@@ -628,3 +631,76 @@ def test_hours_checks_only_run_when_checks_one_and_two_find_nothing():
     # Assert
     with pytest.raises(NotEnoughQualified):
         check_problem(problem)
+
+
+# --- Meal checks ---
+
+def _problem_with_lunch(lunch_minutes: int, window: tuple[str, int, int]) -> Problem:
+    """A problem that passes every other check: Mock Mane at Tickets on Friday 07:00-08:00,
+    with one meal window and the given lunch break length."""
+    settings = replace(RULES, min_break_lunch_minutes=lunch_minutes, meal_windows=(window,))
+
+    demand = {}
+    for block in range(4, 8):
+        demand[("Tickets", block)] = 1
+
+    return Problem(volunteers=[Volunteer(name="Mock Mane", skills={"Tickets": 1},
+                                         available_blocks=ALL_DAYS)],
+                   posts=[Post("Tickets")],
+                   demand=demand,
+                   settings=settings)
+
+
+def test_break_longer_than_its_window_raises_meal_break_does_not_fit():
+    """A meal break longer than its window can never be taken."""
+    # Arrange
+    # Friday lunch 12:00-12:30 (blocks 24-25, 30 minutes), lunch break 60 minutes.
+    problem = _problem_with_lunch(lunch_minutes=60, window=("Friday lunch", 24, 26))
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(MealBreakDoesNotFit):
+        check_problem(problem)
+
+
+def test_break_as_long_as_its_window_is_fine():
+    """A meal break exactly as long as its window fits (the edge)."""
+    # Arrange
+    # Friday lunch 12:00-12:30 (30 minutes), lunch break 30 minutes.
+    problem = _problem_with_lunch(lunch_minutes=30, window=("Friday lunch", 24, 26))
+
+    # Act
+    result = check_problem(problem)     # raises if a check finds something
+
+    # Assert
+    assert result is None
+
+
+def test_meal_break_does_not_fit_message_names_the_window_and_both_lengths():
+    """The message names the window, the break length and the window's length."""
+    # Arrange
+    # As the first test: planned message "Friday lunch: a lunch break of 60 minutes does
+    # not fit in the window 12:00-12:30 (30 minutes)."
+    problem = _problem_with_lunch(lunch_minutes=60, window=("Friday lunch", 24, 26))
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(MealBreakDoesNotFit, match="Friday lunch.*60 minutes.*30 minutes"):
+        check_problem(problem)
+
+
+def test_break_of_zero_in_a_short_window_is_fine():
+    """A break length of 0 fits in any window."""
+    # Arrange
+    # Friday lunch 12:00-12:15 (one block), lunch break 0 = no break.
+    problem = _problem_with_lunch(lunch_minutes=0, window=("Friday lunch", 24, 25))
+
+    # Act
+    result = check_problem(problem)     # raises if a check finds something
+
+    # Assert
+    assert result is None
