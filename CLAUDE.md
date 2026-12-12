@@ -2178,8 +2178,8 @@ After the minimal viable scheduler:
       The private workbooks: see the TO DO under 5b. Next: step 2, the rule.
       **Continue here next session (end of 2026-12-09, work laptop):** step 2 of the meal
       breaks (`add_meal_break_rule` + the pre-check "break longer than its window"),
-      branch `feature/meal_break_rule`. Waiting to be done after it: the two output bugs
-      noted 2026-12-09 (slot gap option B; UKPC hour lines). Large made-up workbook for
+      branch `feature/meal_break_rule`. (The two output bugs noted 2026-12-09 were fixed
+      on `develop` on 2026-12-12 and merged in.) Large made-up workbook for
       timing: tests/data/large_input.xlsx (see tools/ in the layout).
       **Step 2 tests agreed (2026-12-10), 17:** A `meal_break_blocks(window_name, settings)` in
       model.py (2 tests); B the rule via solve() in
@@ -2210,7 +2210,12 @@ After the minimal viable scheduler:
       colour by "filled or not" instead of slot number; consistent but leaves greys in the
       middle.) First test: three at Tickets, demand 3 -> 2, slot 2 leaves, slot 3 stays ->
       the stayer is in slot 2 from the drop on, slot 3 empty.
-- [ ] **Bug (user, 2026-12-09): UKPC style tab, hour lines under shift boxes.** A box that
+      **Done (2026-12-12, on `develop`, merged into `feature/meal_break_rule`):** in
+      `assign_slots` a stayer in a slot above the number of people now working moves to the
+      lowest free slot (at that block only, in old slot order, before newcomers); 4 new
+      tests, 2 old tests got data without such a drop. PCH check: no names on grey, no
+      empty needed slots.
+- [x] **Bug (user, 2026-12-09): UKPC style tab, hour lines under shift boxes.** A box that
       starts on a whole hour loses the thick dark red hour line on its left edge: in
       `_write_box` (sheet_ukpc_individual_schedules.py) the first cell gets `left=THIN`,
       which replaces the `HOUR_SIDE` drawn earlier. Wanted: a box edge (start or end) on a
@@ -2219,6 +2224,10 @@ After the minimal viable scheduler:
       HOUR_SIDE when block_after_last is (else THIN). Also check the team tabs (same
       function). Tests first, e.g. start on the hour keeps it, end on the hour keeps it, an
       hour inside the box has none, a start on :15 has a thin line.
+      **Done (2026-12-12, on `develop`, same commit as the slot gap):** `_edge_side(block)`
+      in `_write_shift` (shared by the team tabs) gives a shift edge on a whole hour the
+      hour line, otherwise a thin line; the 4 tests above. PCH check: every start and end
+      on a whole hour has the line.
 - [ ] Maybe: Question vetting, Manestage clean and Sardine duty by the same person
 - [ ] **Think about one-off event shifts (user, 2026-11-08; Claude: remind the user once
       the large-data test runs are done).** Reminded 2026-11-12. **Postponed (user,
