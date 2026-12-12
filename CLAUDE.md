@@ -1584,6 +1584,8 @@ up to date with `main`):
    "version 4". **Also (2026-12-09), same session:** the break length rows: a "Breakfast
    break length" row before "Lunch break length" (30) and the new Meaning texts of all three
    (copy them from the template), and check that every break length is a multiple of 15.
+   **Done (2026-12-12, Claude on request):** both real workbooks at version 5 with the
+   template's meal and break length rows (details in DATA_NOTES.md); both read.
    **5c tests written by Claude (2026-12-08):** instead of `meal_blocks`, one shared
    `is_meal_time(first_block, block_after_last, settings) -> bool` in model.py (stub; the
    Schedule tab asks (block, block + 1), Individual schedules (row, row + 2)), constant
@@ -2195,8 +2197,8 @@ After the minimal viable scheduler:
       change it when this functionality is added).
 - [x] Fair spread of hours (soft rule; done 2026-11-23, see step 2 of version 1.1)
 - [ ] Output: with the stay-at-post rule, a gap can appear between slot columns when a
-      post needs fewer people (see the stay-at-post item; cosmetic, the right people are
-      in the schedule).
+      post needs fewer people (see the stay-at-post item; cosmetic, the right people are
+      in the schedule).
       **Now visible as a bug (user, 2026-12-09, on the large example):** Tickets 5 -> 3 at
       Friday 15:00, the people in slots 3 and 4 stop, the one in slot 5 stays. assign_slots
       keeps the stayer in slot 5, slot_colour colours slots 1-3 white and 4-5 light grey: an
