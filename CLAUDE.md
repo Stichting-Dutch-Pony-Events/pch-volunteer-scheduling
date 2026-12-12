@@ -2140,9 +2140,14 @@ After the minimal viable scheduler:
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
 - [x] Fair spread of hours (soft rule; done 2026-11-23, see step 2 of version 1.1)
-- [ ] Output: with the stay-at-post rule, a gap can appear between slot columns when a
+- [x] Output: with the stay-at-post rule, a gap can appear between slot columns when a
       post needs fewer people (see the stay-at-post item; cosmetic, the right people are
-      in the schedule).
+      in the schedule). **Done (2026-12-12, on `develop`, option B):** in `assign_slots` a
+      stayer in a slot above the number of people now working moves to the lowest free
+      slot (at that block only, in old slot order, before newcomers); 4 new tests, 2 old
+      tests got data without such a drop. Same commit: the UKPC tab's shift edges on a
+      whole hour keep the thick hour line (`_edge_side`), 4 new tests. PCH check: no names
+      on grey, no empty needed slots, every edge on a whole hour has the line.
 - [ ] Maybe: Question vetting, Manestage clean and Sardine duty by the same person
 - [ ] **Think about one-off event shifts (user, 2026-11-08; Claude: remind the user once
       the large-data test runs are done).** Reminded 2026-11-12. **Postponed (user,
