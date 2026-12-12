@@ -72,19 +72,103 @@ def test_volunteer_keeps_their_slot_for_the_whole_shift():
     assert result == expected_result
 
 
-def test_volunteer_in_slot_2_stays_there_when_slot_1_becomes_free():
-    """Staying in your column beats moving up: slot 2 stays slot 2, slot 1 stays empty."""
+def test_stayer_moves_down_to_the_free_slot_when_the_post_needs_fewer_people():
+    """When the post needs fewer people, a stayer above the new number moves down."""
     # Arrange
-    # Mock Mane (slot 1) leaves after block 3, Testy Hooves (slot 2) keeps working.
-    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 0, 4)
+    # Tickets needs 3 in blocks 0-3, then 2. Mock Mane (slot 2) leaves after block 3,
+    # Testy Hooves (slot 3) stays: from block 4 on Testy Hooves is in slot 2, so slot 3
+    # (no longer needed, light grey on the tab) is empty. Before the drop Testy Hooves
+    # stays in slot 3 (no moving back in time).
+    schedule = Schedule(assignments=_works("Dummy Dash", "Tickets", 0, 8)
+                        | _works("Mock Mane", "Tickets", 0, 4)
+                        | _works("Testy Hooves", "Tickets", 0, 8))
+
+    expected_result = {}
+    for block in range(0, 8):
+        expected_result[("Tickets", 1, block)] = "Dummy Dash"
+    for block in range(0, 4):
+        expected_result[("Tickets", 2, block)] = "Mock Mane"
+        expected_result[("Tickets", 3, block)] = "Testy Hooves"
+    for block in range(4, 8):
+        expected_result[("Tickets", 2, block)] = "Testy Hooves"
+
+    # Act
+    result = assign_slots(schedule)
+
+    # Assert
+    assert result == expected_result
+
+
+def test_stayers_within_the_new_number_keep_their_slots():
+    """When the post needs fewer people, stayers already within the new number don't move."""
+    # Arrange
+    # Tickets needs 3 in blocks 0-3, then 2. Testy Hooves (slot 3) leaves after block 3;
+    # Dummy Dash (slot 1) and Mock Mane (slot 2) stay where they are.
+    schedule = Schedule(assignments=_works("Dummy Dash", "Tickets", 0, 8)
+                        | _works("Mock Mane", "Tickets", 0, 8)
+                        | _works("Testy Hooves", "Tickets", 0, 4))
+
+    expected_result = {}
+    for block in range(0, 8):
+        expected_result[("Tickets", 1, block)] = "Dummy Dash"
+        expected_result[("Tickets", 2, block)] = "Mock Mane"
+    for block in range(0, 4):
+        expected_result[("Tickets", 3, block)] = "Testy Hooves"
+
+    # Act
+    result = assign_slots(schedule)
+
+    # Assert
+    assert result == expected_result
+
+
+def test_stayers_that_move_down_keep_their_order():
+    """Several stayers that move down keep their order: the lower slot moves to the lower."""
+    # Arrange
+    # Tickets needs 4 in blocks 0-3, then 2. Dummy Dash (slot 1) and Mock Mane (slot 2)
+    # leave after block 3; from block 4 on Sample Sparkle (slot 3) is in slot 1 and Testy
+    # Hooves (slot 4) in slot 2.
+    schedule = Schedule(assignments=_works("Dummy Dash", "Tickets", 0, 4)
+                        | _works("Mock Mane", "Tickets", 0, 4)
+                        | _works("Sample Sparkle", "Tickets", 0, 8)
                         | _works("Testy Hooves", "Tickets", 0, 8))
 
     expected_result = {}
     for block in range(0, 4):
-        expected_result[("Tickets", 1, block)] = "Mock Mane"
-    for block in range(0, 8):
+        expected_result[("Tickets", 1, block)] = "Dummy Dash"
+        expected_result[("Tickets", 2, block)] = "Mock Mane"
+        expected_result[("Tickets", 3, block)] = "Sample Sparkle"
+        expected_result[("Tickets", 4, block)] = "Testy Hooves"
+    for block in range(4, 8):
+        expected_result[("Tickets", 1, block)] = "Sample Sparkle"
         expected_result[("Tickets", 2, block)] = "Testy Hooves"
-    # Nothing in slot 1 for blocks 4-7: those keys are simply not in the result.
+
+    # Act
+    result = assign_slots(schedule)
+
+    # Assert
+    assert result == expected_result
+
+
+def test_stayers_move_down_before_newcomers_get_a_slot():
+    """At a drop, the stayers move down first; a newcomer then gets the lowest slot left."""
+    # Arrange
+    # Tickets needs 3 in blocks 0-3, then 2. Dummy Dash (slot 1) and Mock Mane (slot 2)
+    # leave after block 3, Testy Hooves (slot 3) stays and Placeholder Pip starts in block
+    # 4: Testy Hooves moves to slot 1, Placeholder Pip gets slot 2.
+    schedule = Schedule(assignments=_works("Dummy Dash", "Tickets", 0, 4)
+                        | _works("Mock Mane", "Tickets", 0, 4)
+                        | _works("Testy Hooves", "Tickets", 0, 8)
+                        | _works("Placeholder Pip", "Tickets", 4, 8))
+
+    expected_result = {}
+    for block in range(0, 4):
+        expected_result[("Tickets", 1, block)] = "Dummy Dash"
+        expected_result[("Tickets", 2, block)] = "Mock Mane"
+        expected_result[("Tickets", 3, block)] = "Testy Hooves"
+    for block in range(4, 8):
+        expected_result[("Tickets", 1, block)] = "Testy Hooves"
+        expected_result[("Tickets", 2, block)] = "Placeholder Pip"
 
     # Act
     result = assign_slots(schedule)

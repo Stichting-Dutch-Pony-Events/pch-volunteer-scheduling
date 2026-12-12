@@ -359,6 +359,67 @@ def test_one_block_shift_has_a_border_on_all_four_sides():
     assert result == expected
 
 
+# Hour lines along the shifts: a shift's edge on a whole hour keeps the thick hour line
+# (medium); an edge on :15, :30 or :45 is thin; a whole hour inside a shift has no line.
+# The day's columns start at the whole hour at or before the shift (column B).
+
+def test_shift_that_starts_on_a_whole_hour_keeps_the_hour_line_on_its_left():
+    """The first cell of a shift starting on a whole hour has the thick hour line on the left."""
+    # Arrange
+    # Tickets Friday 14:00-14:45 (blocks 32-34): 14:00 is column B.
+
+    # Act
+    sheet = _one_shift_sheet(32, 35)
+
+    # Assert
+    result = sheet.cell(row=FIRST_ROW, column=FIRST_BLOCK_COLUMN).border.left.style
+    assert result == "medium"
+
+
+def test_shift_that_ends_on_a_whole_hour_has_the_hour_line_on_its_right():
+    """The last cell of a shift ending on a whole hour has the thick hour line on the right."""
+    # Arrange
+    # Tickets Friday 13:15-14:00 (blocks 53-55): the day starts at 13:00 (column B), so
+    # 13:45, the last block, is column E.
+
+    # Act
+    sheet = _one_shift_sheet(53, 56)
+
+    # Assert
+    result = sheet.cell(row=FIRST_ROW, column=5).border.right.style
+    assert result == "medium"
+
+
+def test_shift_edges_off_the_whole_hour_are_thin():
+    """A shift from :15 to :45 has a thin line on the left and on the right."""
+    # Arrange
+    # Tickets Friday 14:15-14:45 (blocks 57-58): the day starts at 14:00 (column B), so
+    # 14:15 is column C and 14:30 column D.
+    expected = ["thin", "thin"]
+
+    # Act
+    sheet = _one_shift_sheet(57, 59)
+
+    # Assert
+    result = [sheet.cell(row=FIRST_ROW, column=3).border.left.style,
+              sheet.cell(row=FIRST_ROW, column=4).border.right.style]
+    assert result == expected
+
+
+def test_whole_hour_inside_a_shift_has_no_line():
+    """A whole hour in the middle of a shift has no line: the shift reads as one piece."""
+    # Arrange
+    # Tickets Friday 13:30-14:30 (blocks 54-57): the day starts at 13:00 (column B), so
+    # 14:00 is column F.
+
+    # Act
+    sheet = _one_shift_sheet(54, 58)
+
+    # Assert
+    result = _border_sides(sheet.cell(row=FIRST_ROW, column=6))
+    assert "left" not in result
+
+
 @pytest.mark.parametrize("block_after_last, expected", [(36, 9), (35, 7)],
                          ids=["4 blocks", "3 blocks"])
 def test_short_shifts_get_a_smaller_font(block_after_last: int, expected: int):
