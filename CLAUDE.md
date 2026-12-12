@@ -2196,7 +2196,7 @@ After the minimal viable scheduler:
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
 - [x] Fair spread of hours (soft rule; done 2026-11-23, see step 2 of version 1.1)
-- [ ] Output: with the stay-at-post rule, a gap can appear between slot columns when a
+- [x] Output: with the stay-at-post rule, a gap can appear between slot columns when a
       post needs fewer people (see the stay-at-post item; cosmetic, the right people are
       in the schedule).
       **Now visible as a bug (user, 2026-12-09, on the large example):** Tickets 5 -> 3 at

@@ -326,7 +326,8 @@ def _write_shift(sheet: Worksheet, row: int, column_of_block: dict[int, int], fi
     The text goes in the first cell only, centred across the whole run with
     "centerContinuous" (Excel's "Center Across Selection"; looks like a merged cell without
     merging). Every cell gets the post's colour and the top and bottom border; the first
-    also the left one, the last the right one.
+    also the left one, the last the right one (the thick hour line when that edge is on a
+    whole hour, otherwise thin).
     """
     size = FONT_SIZE
     if block_after_last - first_block <= SHORT_SHIFT_BLOCKS:
@@ -341,10 +342,20 @@ def _write_shift(sheet: Worksheet, row: int, column_of_block: dict[int, int], fi
         cell.alignment = Alignment(horizontal="centerContinuous", vertical="center",
                                    wrap_text=True)
 
+        # The shift's edges: thick (the hour line) on a whole hour, else thin. A whole hour
+        # inside the shift gets no line, so the shift reads as one piece.
         left = None
         if block == first_block:
-            left = THIN
+            left = _edge_side(first_block)
         right = None
         if block == block_after_last - 1:
-            right = THIN
+            right = _edge_side(block_after_last)
         cell.border = Border(top=THIN, bottom=THIN, left=left, right=right)
+
+
+def _edge_side(block: int) -> Side:
+    """The line at the edge of a shift just before this block: the thick hour line when the
+    block starts a whole hour, otherwise a thin line."""
+    if block % BLOCKS_PER_HOUR == 0:
+        return HOUR_SIDE
+    return THIN
