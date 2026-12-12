@@ -222,18 +222,19 @@ def test_each_post_has_its_own_slots():
 def test_switching_post_makes_the_volunteer_a_newcomer_at_the_new_post():
     """After switching post, a volunteer gets a slot at the new post like any newcomer."""
     # Arrange
-    # Mock Mane works Tickets in blocks 0-3, then Infobooth in 4-7 (one work stretch).
-    schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 0, 4)
-                        | _works("Mock Mane", "Infobooth", 4, 8)
-                        | _works("Testy Hooves", "Tickets", 0, 8))
+    # Mock Mane works Tickets in blocks 0-3 in slot 2 (next to Dummy Dash in slot 1), then
+    # Infobooth in 4-7 (one work stretch): at Infobooth Mock Mane is new and gets slot 1.
+    # Tickets closes when both leave, so nobody stays behind (see the tests of a drop).
+    schedule = Schedule(assignments=_works("Dummy Dash", "Tickets", 0, 4)
+                        | _works("Mock Mane", "Tickets", 0, 4)
+                        | _works("Mock Mane", "Infobooth", 4, 8))
 
     expected_result = {}
     for block in range(0, 4):
-        expected_result[("Tickets", 1, block)] = "Mock Mane"
+        expected_result[("Tickets", 1, block)] = "Dummy Dash"
+        expected_result[("Tickets", 2, block)] = "Mock Mane"
     for block in range(4, 8):
         expected_result[("Infobooth", 1, block)] = "Mock Mane"
-    for block in range(0, 8):
-        expected_result[("Tickets", 2, block)] = "Testy Hooves"
 
     # Act
     result = assign_slots(schedule)
@@ -247,15 +248,16 @@ def test_after_a_break_a_volunteer_is_a_newcomer_again():
     # Arrange
     # Mock Mane works blocks 0-3, has a break in 4-5 and comes back in 6-9. By then
     # Dummy Dash has taken slot 1 and Testy Hooves still has slot 2, so Mock Mane gets 3.
+    # All three work until block 9, so nobody stays behind after a drop.
     schedule = Schedule(assignments=_works("Mock Mane", "Tickets", 0, 4)
                         | _works("Mock Mane", "Tickets", 6, 10)
                         | _works("Testy Hooves", "Tickets", 0, 10)
-                        | _works("Dummy Dash", "Tickets", 4, 8))
+                        | _works("Dummy Dash", "Tickets", 4, 10))
 
     expected_result = {}
     for block in range(0, 4):
         expected_result[("Tickets", 1, block)] = "Mock Mane"
-    for block in range(4, 8):
+    for block in range(4, 10):
         expected_result[("Tickets", 1, block)] = "Dummy Dash"
     for block in range(0, 10):
         expected_result[("Tickets", 2, block)] = "Testy Hooves"

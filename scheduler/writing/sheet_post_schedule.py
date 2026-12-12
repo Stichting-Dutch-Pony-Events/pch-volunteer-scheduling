@@ -251,7 +251,9 @@ def assign_slots(schedule: Schedule) -> dict[tuple[str, int, int], str]:
     Per post, block by block in time order: someone who also worked at this post in the
     previous block keeps their slot; everyone else is a newcomer and gets the lowest slot
     that is still free in this block (newcomers in the same block in name order). So a
-    volunteer stays in one column for their whole shift at that post.
+    volunteer stays in one column for their whole shift at that post, with one exception:
+    when the post needs fewer people, a stayer in a slot above the new number moves down
+    to the lowest free slot (at that block only, never back in time).
     """
     # 1. Per post, per block: who works there. {"Tickets": {0: ["Mock Mane", ...], ...}}
     people = {}
@@ -279,7 +281,25 @@ def assign_slots(schedule: Schedule) -> dict[tuple[str, int, int], str]:
                 if name in previous_slots:
                     current_slots[name] = previous_slots[name]
 
-            # 3. Everyone else gets the lowest slot that is still free in this block.
+            # 3. A stayer in a slot above the number of people now working moves down to the
+            #    lowest free slot, so no needed slot stays empty while a name sits in a slot
+            #    that is no longer needed (light grey on the tab). This only happens when the
+            #    post needs fewer people than in the block before (demand is always met
+            #    exactly). Stayers move in the order of their old slots, before newcomers.
+            stayers_above = []
+            for name, slot in current_slots.items():
+                if slot > len(names):
+                    stayers_above.append(name)
+            stayers_above.sort(key=lambda name: current_slots[name])
+            for name in stayers_above:
+                del current_slots[name]
+            for name in stayers_above:
+                slot = 1
+                while slot in current_slots.values():
+                    slot = slot + 1
+                current_slots[name] = slot
+
+            # 4. Everyone else gets the lowest slot that is still free in this block.
             for name in names:
                 if name not in current_slots:
                     slot = 1
