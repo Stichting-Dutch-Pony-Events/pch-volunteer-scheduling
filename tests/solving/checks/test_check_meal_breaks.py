@@ -203,3 +203,147 @@ def test_break_longer_than_its_window_gives_only_one_line():
     # Assert
     assert len(lines) == 1
     assert "does not fit the window" in lines[0]
+
+
+# --- Room for meal breaks ---
+# Inside a meal window each volunteer can work at most the window minus the break. If the
+# qualified volunteers together can't cover a post's demand inside the window that way,
+# there is no schedule, even when nobody is forced. The tests below use Friday lunch
+# 12:00-13:00 (blocks 24-27) with a lunch break of 30 minutes: each driver can work at most
+# 30 minutes of it.
+LUNCH_HOUR = ("Friday lunch", 24, 28)
+
+
+def _driver(name: str, available_blocks: set[int] = ALL_DAYS) -> Volunteer:
+    """A volunteer who can only do Driving."""
+    return Volunteer(name=name, skills={"Driving": 1}, available_blocks=available_blocks)
+
+
+def _driving_problem(volunteers: list[Volunteer], demand_blocks: list[int],
+                     lunch_minutes: int = 30) -> Problem:
+    """A problem with Friday lunch 12:00-13:00 where Driving needs 2 people in the demand
+    blocks. Tickets is a post too, without demand."""
+    settings = replace(RULES, min_break_lunch_minutes=lunch_minutes,
+                       meal_windows=(LUNCH_HOUR,))
+
+    demand = {}
+    for block in demand_blocks:
+        demand[("Driving", block)] = 2
+
+    return Problem(volunteers=volunteers,
+                   posts=[Post("Driving"), Post("Tickets")],
+                   demand=demand,
+                   settings=settings)
+
+
+def test_too_little_room_for_meal_breaks_raises_meal_break_does_not_fit():
+    """Volunteers who all need their break can't cover the demand inside the window."""
+    # Arrange
+    # Driving needs 2 the whole lunch hour (2 hours of work), 3 drivers can each work at
+    # most 30 minutes of it (1.5 hours). Nobody is forced (3 drivers for 2 places).
+    drivers = [_driver("Mock Mane"), _driver("Dummy Dash"), _driver("Sample Sparkle")]
+    problem = _driving_problem(volunteers=drivers, demand_blocks=[*range(24, 28)])
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(MealBreakDoesNotFit):
+        check_problem(problem)
+
+
+def test_just_enough_room_for_meal_breaks_is_fine():
+    """Volunteers who can just cover the demand inside the window is fine (the edge)."""
+    # Arrange
+    # As above with a 4th driver: 4 x 30 minutes = the 2 hours needed.
+    drivers = [_driver("Mock Mane"), _driver("Dummy Dash"), _driver("Sample Sparkle"),
+               _driver("Placeholder Pip")]
+    problem = _driving_problem(volunteers=drivers, demand_blocks=[*range(24, 28)])
+
+    # Act
+    result = check_problem(problem)     # raises if a check finds something
+
+    # Assert
+    assert result is None
+
+
+def test_room_for_meal_breaks_counts_only_the_time_a_volunteer_is_available():
+    """A volunteer counts for at most the part of the window they are available."""
+    # Arrange
+    # As the first test, plus Placeholder Pip available only 12:00-12:15: 1.5 hours plus
+    # 15 minutes, still less than the 2 hours needed (with 30 minutes it would be enough).
+    drivers = [_driver("Mock Mane"), _driver("Dummy Dash"), _driver("Sample Sparkle"),
+               _driver("Placeholder Pip", available_blocks={24})]
+    problem = _driving_problem(volunteers=drivers, demand_blocks=[*range(24, 28)])
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(MealBreakDoesNotFit):
+        check_problem(problem)
+
+
+def test_room_for_meal_breaks_counts_only_the_demand_inside_the_window():
+    """Demand outside the meal window doesn't count against the room inside it."""
+    # Arrange
+    # Driving needs 2 from 11:00 to 12:30: inside the window only 12:00-12:30 (1 hour of
+    # work), and the 3 drivers can do 1.5 hours of it. All the demand (3 hours) would not
+    # fit.
+    drivers = [_driver("Mock Mane"), _driver("Dummy Dash"), _driver("Sample Sparkle")]
+    problem = _driving_problem(volunteers=drivers, demand_blocks=[*range(20, 26)])
+
+    # Act
+    result = check_problem(problem)     # raises if a check finds something
+
+    # Assert
+    assert result is None
+
+
+def test_room_for_meal_breaks_with_a_break_of_zero_is_fine():
+    """With a break length of 0 the whole window is room to work."""
+    # Arrange
+    # As the first test, but lunch break 0 = no break.
+    drivers = [_driver("Mock Mane"), _driver("Dummy Dash"), _driver("Sample Sparkle")]
+    problem = _driving_problem(volunteers=drivers, demand_blocks=[*range(24, 28)],
+                               lunch_minutes=0)
+
+    # Act
+    result = check_problem(problem)     # raises if a check finds something
+
+    # Assert
+    assert result is None
+
+
+def test_room_for_meal_breaks_counts_only_qualified_volunteers():
+    """A volunteer who can't do the post adds no room for it."""
+    # Arrange
+    # As the first test, plus Testy Hooves who can only do Tickets.
+    drivers = [_driver("Mock Mane"), _driver("Dummy Dash"), _driver("Sample Sparkle")]
+    testy = Volunteer(name="Testy Hooves", skills={"Tickets": 1}, available_blocks=ALL_DAYS)
+    problem = _driving_problem(volunteers=[*drivers, testy], demand_blocks=[*range(24, 28)])
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(MealBreakDoesNotFit):
+        check_problem(problem)
+
+
+def test_too_little_room_message_names_the_window_the_post_and_the_hours():
+    """The message names the window, the post, the hours needed, the break and the room."""
+    # Arrange
+    # As the first test. Planned message: "'Friday lunch': Driving needs 2 hours, but with
+    # a break of 30 minutes the qualified volunteers can work at most 1.5 hours (Mock
+    # Mane, Dummy Dash, Sample Sparkle)."
+    drivers = [_driver("Mock Mane"), _driver("Dummy Dash"), _driver("Sample Sparkle")]
+    problem = _driving_problem(volunteers=drivers, demand_blocks=[*range(24, 28)])
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(MealBreakDoesNotFit,
+                       match="Friday lunch.*Driving.*2 hours.*30 minutes.*1.5 hours"):
+        check_problem(problem)
