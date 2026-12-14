@@ -8,7 +8,7 @@ from ortools.sat.python import cp_model
 
 from scheduler.debug import debug_print
 from scheduler.model import (BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Problem, block_of,
-                             runs_of_consecutive_blocks)
+                             meal_break_blocks, runs_of_consecutive_blocks)
 from scheduler.solving.variables import (Works, blocks_of_convention,
                                          variables_by_volunteer_and_block, variables_of)
 
@@ -269,6 +269,45 @@ def add_maximum_hours_total_rule(model: cp_model.CpModel, problem: Problem,
 
         # Each variable is one block of MINUTES_PER_BLOCK minutes, so compare in blocks.
         model.add(sum(variables) <= volunteer.max_minutes_total // MINUTES_PER_BLOCK)
+
+
+def add_meal_break_rule(model: cp_model.CpModel, problem: Problem, works: Works) -> None:
+    """Hard rule: a volunteer has a minimum continuous break length during each mealtime.
+
+    Break time before or after the meal window does not count. Each meal type (breakfast, lunch,
+    dinner) can have its own minimum break. Unavailable time counts as a break too. A meal
+    break is also an ordinary break, so the minimum break applies to it too.
+    """
+    debug_print("add_meal_break_rule: adding the rule")
+
+    lookup = variables_by_volunteer_and_block(works)
+
+    for volunteer in problem.volunteers:
+        for window_name, first_block, block_after_last in problem.settings.meal_windows:
+            break_length = meal_break_blocks(window_name=window_name, settings=problem.settings)
+            if break_length == 0:
+                continue
+
+            # Every place in the window where a whole break fits. The last start ends the break
+            # exactly at block_after_last; range leaves out its end, hence the + 1.
+            breaks = []
+            for start_break in range(first_block, block_after_last - break_length + 1):
+                variables = variables_of(lookup, volunteer.name, start_break,
+                                         start_break + break_length)
+
+                # Helper variable, one-sided: if it is 1, these blocks are free.
+                # A wrong value can only make the rule stricter, never looser
+                # (see "Helper variables" in CLAUDE.md).
+                break_here = model.new_bool_var((f"{volunteer.name} takes a {window_name} break "
+                                                 f"at block {start_break}"))
+
+                model.add(sum(variables) == 0).only_enforce_if(break_here)
+
+                breaks.append(break_here)
+
+            # The rule itself: at least one of those places really is a break
+            # (add_bool_or = at least one of them is 1).
+            model.add_bool_or(breaks)
 
 
 def _short_pieces(problem: Problem) -> set[tuple[str, int, int]]:

@@ -272,7 +272,7 @@ tests/reading/        test_celltext.py, test_availability.py, test_find_columns.
 tests/solving/        test_checks.py, test_warnings.py, test_solver_time_limit.py;
                       hard_rules/ (test_solver_availability.py, test_solver_basics.py,
                       test_solver_work_stretches.py, test_solver_stay_at_post.py,
-                      test_solver_maximum_hours.py); soft_rules/
+                      test_solver_maximum_hours.py, test_solver_meal_break.py); soft_rules/
                       (test_solver_skill_score.py)
 tests/writing/        (tests of writing the output workbook) test_write_output.py,
                       test_colours.py, test_layout.py;
@@ -2130,7 +2130,7 @@ After the minimal viable scheduler:
       xlsx`, needs LibreOffice installed).
 - [ ] Soft rules (first objective): start/end on :00/:30, stay at one post, avoid short
       stretches, prefer higher skill scores, prefer work stretches of at most 120 min
-- [ ] Meal breaks. (The windows are settled: per-day meal rows in Settings, read since
+- [x] Meal breaks (rule done 2026-12-14, see below). (The windows are settled: per-day meal rows in Settings, read since
       2026-12-08, e.g. "Saturday lunch" = 12:00-14:00.)
       **Design (agreed 2026-12-09), branch `feature/meal_break_rule`:** no on/off switch
       (no meal rows, or a break length of 0, = no meal breaks).
@@ -2192,6 +2192,17 @@ After the minimal viable scheduler:
       `_meal_break_does_not_fit_lines` in checks.py (not called yet; proposal: first in
       check_problem). The user writes the test stubs. `add_meal_break_rule` not stubbed
       yet: the wiring guard would go red at once.
+      **A and C done (2026-12-14, user; Claude tidied):** `meal_break_blocks` (a `match` on
+      the last word of the window name, unknown meal = ValueError, extra test); the pre-check
+      runs first in `check_problem` ("'Friday lunch': a break of 60 minutes does not fit the
+      window (30 minutes)."). In checks.py every helper's list is now called `lines`.
+      **B done (2026-12-14, user; Claude tidied comments):** `add_meal_break_rule` in
+      hard_rules.py: per volunteer and window (length 0 skipped) one one-sided bool
+      `break_here` per possible start (`range(first_block, block_after_last - L + 1)`),
+      "sum of their variables in those L blocks == 0" only_enforce_if it, and
+      `add_bool_or` over them; one line in solve(). 902 green. **Next:** a real-data run
+      (permission!) to see the effect and the run time, then the PR of
+      `feature/meal_break_rule` into `develop`. README Status updated.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
