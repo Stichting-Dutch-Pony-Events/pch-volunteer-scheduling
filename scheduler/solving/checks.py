@@ -11,22 +11,28 @@ find_warnings (at the bottom) is different: it finds things that don't stop a ru
 are probably a mistake in the input, and only returns them as lines of text.
 """
 from scheduler.debug import debug_print
-from scheduler.errors import NotEnoughHours, NotEnoughQualified, NotEnoughVolunteers
+from scheduler.errors import (MealBreakDoesNotFit, NotEnoughHours, NotEnoughQualified,
+                              NotEnoughVolunteers)
 from scheduler.model import (BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Problem, Volunteer, block_of,
-                             day_and_time_of, day_of, end_time_of, runs_of_consecutive_blocks)
+                             day_and_time_of, day_of, end_time_of, meal_break_blocks,
+                             runs_of_consecutive_blocks)
 
 # At most this many problem lines in one message; the rest is counted ("and 12 more").
 MAX_LINES = 10
 
 
 def check_problem(problem: Problem) -> None:
-    """Raise NotEnoughQualified, NotEnoughVolunteers or NotEnoughHours if a check finds a
-    clear cause.
+    """Raise MealBreakDoesNotFit, NotEnoughQualified, NotEnoughVolunteers or NotEnoughHours
+    if a check finds a clear cause.
 
-    Check 1 (per post) comes first: its message is the most precise. Check 2 (all posts
-    together) only runs when check 1 found nothing. The hours checks (per post, then all
-    posts together) only run when checks 1 and 2 found nothing.
+    Each check only runs when the ones before it found nothing. The meal check comes first:
+    a meal break longer than its window is a mistake in the Settings, and its message is the
+    clearest. Then check 1 (per post): its message is the most precise. Then check 2 (all
+    posts together), then the hours checks (per post, then all posts together).
     """
+    lines = _meal_break_does_not_fit_lines(problem=problem)
+    if lines:
+        raise MealBreakDoesNotFit(_message_from_lines(lines=lines))
 
     lines = _not_enough_qualified_lines(problem=problem)
     if lines:
@@ -48,10 +54,24 @@ def check_problem(problem: Problem) -> None:
 def _meal_break_does_not_fit_lines(problem: Problem) -> list[str]:
     """One line per meal window that is shorter than its meal break; empty list = fine.
 
-    TODO: not called from check_problem yet. Proposal: run it first, it is a mistake in the
-    Settings and its message is the clearest.
+    A break exactly as long as its window fits, and a break of 0 always fits. The break
+    length comes from the meal in the window's name (see meal_break_blocks).
     """
-    raise NotImplementedError
+    debug_print("_meal_break_does_not_fit_lines: Checking before solving")
+
+    lines = []
+
+    for window_name, first_block, block_after_last in problem.settings.meal_windows:
+        length = block_after_last - first_block
+        break_blocks = meal_break_blocks(window_name, problem.settings)
+
+        if length < break_blocks:
+            line = f"{window_name!r} is shorter than the minimum required break of "
+            line = line + f"{break_blocks * MINUTES_PER_BLOCK} minutes."
+
+            lines.append(line)
+
+    return lines
 
 
 def _message_from_lines(lines: list[str]) -> str:
@@ -99,7 +119,7 @@ def _not_enough_qualified_lines(problem: Problem) -> list[str]:
             unmet_demands[(post, end_line)].append(block)
 
     # 3. One line per run of consecutive blocks with the same shortage.
-    messages = []
+    lines = []
     for post, end_line in unmet_demands:
         runs = runs_of_consecutive_blocks(unmet_demands[(post, end_line)])
 
@@ -109,9 +129,9 @@ def _not_enough_qualified_lines(problem: Problem) -> list[str]:
 
             line = f"{post}, {day} {start}-{end}" + end_line
 
-            messages.append(line)
+            lines.append(line)
 
-    return messages
+    return lines
 
 
 def _not_enough_volunteers_lines(problem: Problem) -> list[str]:
@@ -148,7 +168,7 @@ def _not_enough_volunteers_lines(problem: Problem) -> list[str]:
             unmet_demands[end_line].append(block)
 
     # 4. One line per run of consecutive blocks with the same shortage.
-    messages = []
+    lines = []
     for end_line in unmet_demands:
         runs = runs_of_consecutive_blocks(unmet_demands[end_line])
 
@@ -158,9 +178,9 @@ def _not_enough_volunteers_lines(problem: Problem) -> list[str]:
 
             line = f"{day} {start}-{end}" + end_line
 
-            messages.append(line)
+            lines.append(line)
 
-    return messages
+    return lines
 
 
 def _not_enough_hours_at_post_lines(problem: Problem) -> list[str]:
