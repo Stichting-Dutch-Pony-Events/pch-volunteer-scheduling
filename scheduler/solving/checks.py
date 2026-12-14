@@ -66,8 +66,8 @@ def _meal_break_does_not_fit_lines(problem: Problem) -> list[str]:
         break_blocks = meal_break_blocks(window_name, problem.settings)
 
         if length < break_blocks:
-            line = f"{window_name!r} is shorter than the minimum required break of "
-            line = line + f"{break_blocks * MINUTES_PER_BLOCK} minutes."
+            line = (f"{window_name!r}: a break of {break_blocks * MINUTES_PER_BLOCK} minutes "
+                    f"does not fit the window ({length * MINUTES_PER_BLOCK} minutes).")
 
             lines.append(line)
 
