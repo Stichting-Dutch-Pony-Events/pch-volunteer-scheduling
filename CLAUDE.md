@@ -269,7 +269,11 @@ tests/reading/        test_celltext.py, test_availability.py, test_find_columns.
                       test_read_volunteers.py, test_read_teams.py, test_read_posts.py,
                       test_read_skills.py, test_read_demand.py, test_read_problem.py
                       (one test file per reader part)
-tests/solving/        test_checks.py, test_warnings.py, test_solver_time_limit.py;
+tests/solving/        test_solver_time_limit.py and other solver tests; checks/
+                      (test_check_problem.py: check_problem itself and what all checks
+                      share; test_check_people.py: checks 1 and 2; test_check_hours.py;
+                      test_check_meal_breaks.py; test_warnings.py; split from
+                      test_checks.py on 2026-12-14, one file per kind of check);
                       hard_rules/ (test_solver_availability.py, test_solver_basics.py,
                       test_solver_work_stretches.py, test_solver_stay_at_post.py,
                       test_solver_maximum_hours.py, test_solver_meal_break.py); soft_rules/
