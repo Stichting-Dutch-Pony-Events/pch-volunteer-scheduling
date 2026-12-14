@@ -307,4 +307,17 @@ def meal_break_blocks(window_name: str, settings: Settings) -> int:
     The meal is the last word of the window's name ("Saturday lunch" -> lunch), its length
     the matching setting (min_break_lunch_minutes), divided by MINUTES_PER_BLOCK.
     """
-    raise NotImplementedError
+    meal = window_name.split(" ")[-1]
+
+    match meal:
+        case "breakfast":
+            return settings.min_break_breakfast_minutes // MINUTES_PER_BLOCK
+
+        case "lunch":
+            return settings.min_break_lunch_minutes // MINUTES_PER_BLOCK
+
+        case "dinner":
+            return settings.min_break_dinner_minutes // MINUTES_PER_BLOCK
+
+        case _:
+            raise ValueError(f"{window_name!r}: the meal must be breakfast, lunch or dinner.")
