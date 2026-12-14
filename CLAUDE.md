@@ -2200,9 +2200,14 @@ After the minimal viable scheduler:
       hard_rules.py: per volunteer and window (length 0 skipped) one one-sided bool
       `break_here` per possible start (`range(first_block, block_after_last - L + 1)`),
       "sum of their variables in those L blocks == 0" only_enforce_if it, and
-      `add_bool_or` over them; one line in solve(). 902 green. **Next:** a real-data run
-      (permission!) to see the effect and the run time, then the PR of
-      `feature/meal_break_rule` into `develop`. README Status updated.
+      `add_bool_or` over them; one line in solve(). 902 green. README Status updated.
+      **Real-data runs done (2026-12-14, user's permission, one 10-minute run each):** PCH
+      now gives every volunteer their meal breaks (before, 1-7 per window had none), at no
+      visible cost (rule builds in 18 ms, penalty within the range of the runs without
+      it); UKPC has no meal windows, unchanged. Totals in DATA_NOTES.md, times in
+      RUN_TIMES.md. **Next:** the PR of `feature/meal_break_rule` into `develop`.
+      **Found on the way (to look into):** writing the Post schedule tab takes 25.9 s on
+      UKPC (1 s on PCH); probably the per-cell styling since the cosmetics; profile it.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
