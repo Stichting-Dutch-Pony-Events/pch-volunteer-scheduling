@@ -291,19 +291,6 @@ def _hours_shortage_lines(problem: Problem, label: str, posts: set[str],
     return lines
 
 
-def _format_hours_line(start: str, needed: int, who: str, can_work: int, names: list[str],
-                       show_names: bool) -> str:
-    """One line of an hours check, e.g. "Tickets, Friday: needs 3 hours, the qualified
-    volunteers can work 2 hours (Mock Mane)". needed and can_work are in minutes.
-    """
-    line = (f"{start}: needs {_minutes_as_hours_text(needed)}, "
-            f"{who} can work {_minutes_as_hours_text(can_work)}")
-    if show_names:
-        line += " (" + ", ".join(names) + ")"
-
-    return line
-
-
 def _minutes_can_work_on_day(volunteer: Volunteer, blocks_of_day: set[int]) -> int:
     """The minutes a volunteer can work on one day: the lowest of the time they are
     available that day, their limit per day and their limit in total (None = no limit).
@@ -315,6 +302,19 @@ def _minutes_can_work_on_day(volunteer: Volunteer, blocks_of_day: set[int]) -> i
         minutes = min(minutes, volunteer.max_minutes_total)
 
     return minutes
+
+
+def _format_hours_line(start: str, needed: int, who: str, can_work: int, names: list[str],
+                       show_names: bool) -> str:
+    """One line of an hours check, e.g. "Tickets, Friday: needs 3 hours, the qualified
+    volunteers can work 2 hours (Mock Mane)". needed and can_work are in minutes.
+    """
+    line = (f"{start}: needs {_minutes_as_hours_text(needed)}, "
+            f"{who} can work {_minutes_as_hours_text(can_work)}")
+    if show_names:
+        line += " (" + ", ".join(names) + ")"
+
+    return line
 
 
 def _minutes_as_hours_text(minutes: int) -> str:
