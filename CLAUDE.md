@@ -2264,6 +2264,17 @@ After the minimal viable scheduler:
       hours." Possible warnings with it (find_warnings): a post that is never open; a
       volunteer available for less than the minimum stretch; a meal break shorter than the
       minimum break.
+      **Merged into `develop` (PR #14, 2026-12-14).** Pre-checks only on PCH and UKPC: no
+      forced work at all, nothing found, 14-65 ms. Still open: 1 (forced at two posts at
+      once) and 4 (forced hours above a limit; only useful if hour limits are used again).
+      **Continue here next session (end of 2026-12-14, private computer):** on `develop`,
+      clean after `ebde541` (stretch settings on the 15-minute grid, see the
+      `Settings.__post_init__` item), 949 green. Branch protection set on GitHub (see "How we
+      work" point 4); the repo is public. `feature/forced_work` can be deleted (local and
+      remote). Candidates for the next step (Claude's list of 2026-12-14): the Post schedule
+      tab writing 25.9 s on UKPC (profile it); the warnings above; the `__post_init__` net;
+      read_demand with parse_whole_number; type hints on old tests; then the big one,
+      **event wishes** (Claude's recommendation for the next feature branch).
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
