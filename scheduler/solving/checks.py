@@ -11,8 +11,8 @@ find_warnings (at the bottom) is different: it finds things that don't stop a ru
 are probably a mistake in the input, and only returns them as lines of text.
 """
 from scheduler.debug import debug_print
-from scheduler.errors import (MealBreakDoesNotFit, NotEnoughHours, NotEnoughQualified,
-                              NotEnoughVolunteers)
+from scheduler.errors import (ForcedWorkBreaksARule, MealBreakDoesNotFit, NotEnoughHours,
+                              NotEnoughQualified, NotEnoughVolunteers)
 from scheduler.model import (BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Problem, Volunteer, block_of,
                              day_and_time_of, day_of, end_time_of, meal_break_blocks,
                              runs_of_consecutive_blocks)
@@ -22,14 +22,17 @@ MAX_LINES = 10
 
 
 def check_problem(problem: Problem) -> None:
-    """Raise MealBreakDoesNotFit, NotEnoughQualified, NotEnoughVolunteers or NotEnoughHours
-    if a check finds a clear cause.
+    """Raise MealBreakDoesNotFit, NotEnoughQualified, NotEnoughVolunteers,
+    ForcedWorkBreaksARule or NotEnoughHours if a check finds a clear cause.
 
     Each check only runs when the ones before it found nothing. The meal check comes first:
     a meal break that doesn't fit its window (or leaves no room to work in its middle) is a
     mistake in the Settings or the demand, and its message is the clearest. Then check 1 (per
-    post): its message is the most precise. Then check 2 (all posts together), then the
-    hours checks (per post, then all posts together).
+    post): its message is the most precise. Then check 2 (all posts together). Then the
+    forced work checks (they rely on check 1: no post needs more people than are qualified
+    and available). Then the room for meal breaks (MealBreakDoesNotFit again): after the
+    forced work checks, whose messages name the volunteer. Then the hours checks (per post,
+    then all posts together).
     """
     lines = _meal_break_does_not_fit_lines(problem=problem)
     if lines:
@@ -42,6 +45,17 @@ def check_problem(problem: Problem) -> None:
     lines = _not_enough_volunteers_lines(problem=problem)
     if lines:
         raise NotEnoughVolunteers(_message_from_lines(lines=lines))
+
+    # Both forced work checks in one message: each line says which rule is broken.
+    forced = forced_work(problem=problem)
+    lines = _forced_work_too_long_lines(problem=problem, forced=forced)
+    lines += _forced_work_without_meal_break_lines(problem=problem, forced=forced)
+    if lines:
+        raise ForcedWorkBreaksARule(_message_from_lines(lines=lines))
+
+    lines = _too_little_room_for_meal_breaks_lines(problem=problem)
+    if lines:
+        raise MealBreakDoesNotFit(_message_from_lines(lines=lines))
 
     lines = _not_enough_hours_at_post_lines(problem=problem)
     if lines:
@@ -215,6 +229,204 @@ def _not_enough_volunteers_lines(problem: Problem) -> list[str]:
             line = f"{day} {start}-{end}" + end_line
 
             lines.append(line)
+
+    return lines
+
+
+def forced_work(problem: Problem) -> dict[str, set[tuple[str, int]]]:
+    """The work volunteers can't avoid: per volunteer name, the (post, block) pairs where
+    the post needs exactly as many people as there are qualified and available volunteers,
+    so all of them must work there then. Only volunteers with forced work appear.
+
+    Runs after check 1, so a post never needs more people than are qualified and available;
+    "exactly as many" is then the only case without a choice.
+    """
+    debug_print("forced_work: finding work nobody else can do")
+
+    forced = {}
+    for (post, block), needed in problem.demand.items():
+        # Who could work this post at this block?
+        candidates = []
+        for volunteer in problem.volunteers:
+            if post in volunteer.skills and block in volunteer.available_blocks:
+                candidates.append(volunteer.name)
+
+        # Exactly as many as needed: every one of them must work here.
+        if len(candidates) == needed:
+            for name in candidates:
+                if name not in forced:
+                    forced[name] = set()
+                forced[name].add((post, block))
+
+    return forced
+
+
+def _forced_work_too_long_lines(problem: Problem,
+                                forced: dict[str, set[tuple[str, int]]]) -> list[str]:
+    """One line per volunteer and stretch of forced work longer than the maximum work
+    stretch, e.g. "Mock Mane must work Friday 06:00-09:15 (Driving), longer than the maximum
+    work stretch of 3 hours." Empty list = fine.
+
+    A stretch counts across posts, as in the rules. A gap shorter than the minimum break
+    joins the forced work on both sides: such a short break isn't allowed, so the volunteer
+    has to work through it.
+    """
+    debug_print("_forced_work_too_long_lines: Checking before solving")
+
+    settings = problem.settings
+    max_stretch_blocks = settings.max_stretch_minutes // MINUTES_PER_BLOCK
+    min_break_blocks = settings.min_break_minutes // MINUTES_PER_BLOCK
+
+    lines = []
+    for volunteer in problem.volunteers:  # in the order of the Volunteers tab
+        if volunteer.name not in forced:
+            continue
+
+        # 1. The forced blocks of this volunteer, at any post.
+        blocks = set()
+        for _, block in forced[volunteer.name]:
+            blocks.add(block)
+
+        # 2. Runs of consecutive blocks, then join runs with a gap shorter than the minimum
+        #    break between them.
+        stretches = []  # [first_block, block_after_last], as lists so the end can grow
+        for first, block_after_last in runs_of_consecutive_blocks(sorted(blocks)):
+            if stretches and first - stretches[-1][1] < min_break_blocks:
+                stretches[-1][1] = block_after_last
+            else:
+                stretches.append([first, block_after_last])
+
+        # 3. One line per stretch longer than the maximum.
+        for first, block_after_last in stretches:
+            if block_after_last - first > max_stretch_blocks:
+                posts = _forced_posts_text(problem, forced[volunteer.name], first,
+                                           block_after_last)
+                day, start = day_and_time_of(block=first, settings=settings)
+                end = end_time_of(block_after_last=block_after_last, settings=settings)
+                maximum = _minutes_as_hours_text(settings.max_stretch_minutes)
+
+                lines.append(f"{volunteer.name} must work {day} {start}-{end} ({posts}), "
+                             f"longer than the maximum work stretch of {maximum}.")
+
+    return lines
+
+
+def _forced_work_without_meal_break_lines(problem: Problem,
+                                          forced: dict[str, set[tuple[str, int]]]
+                                          ) -> list[str]:
+    """One line per volunteer and meal window where their forced work leaves no free run as
+    long as the meal break, e.g. "Mock Mane must work Driving during 'Saturday lunch' and has
+    no room for a break of 30 minutes." Empty list = fine.
+    """
+    debug_print("_forced_work_without_meal_break_lines: Checking before solving")
+
+    settings = problem.settings
+
+    lines = []
+    for volunteer in problem.volunteers:  # in the order of the Volunteers tab
+        if volunteer.name not in forced:
+            continue
+
+        blocks = set()
+        for _, block in forced[volunteer.name]:
+            blocks.add(block)
+
+        for window_name, first_block, block_after_last in settings.meal_windows:
+            break_blocks = meal_break_blocks(window_name, settings)
+            if break_blocks == 0:
+                continue  # no break needed, so nothing to check
+
+            # The longest run of blocks in the window without forced work.
+            longest_free = 0
+            free = 0
+            for block in range(first_block, block_after_last):
+                if block in blocks:
+                    free = 0
+                else:
+                    free += 1
+                    longest_free = max(longest_free, free)
+
+            if longest_free < break_blocks:
+                posts = _forced_posts_text(problem, forced[volunteer.name], first_block,
+                                           block_after_last)
+                lines.append(f"{volunteer.name} must work {posts} during {window_name!r} and "
+                             f"has no room for a break of {break_blocks * MINUTES_PER_BLOCK} "
+                             "minutes.")
+
+    return lines
+
+
+def _forced_posts_text(problem: Problem, forced_pairs: set[tuple[str, int]], first_block: int,
+                       block_after_last: int) -> str:
+    """The posts of the forced (post, block) pairs in the given blocks, in the order of the
+    Posts tab, e.g. "Driving, Tech"."""
+    names = []
+    for post in problem.posts:
+        for block in range(first_block, block_after_last):
+            if (post.name, block) in forced_pairs and post.name not in names:
+                names.append(post.name)
+
+    return ", ".join(names)
+
+
+def _too_little_room_for_meal_breaks_lines(problem: Problem) -> list[str]:
+    """One line per meal window and post where the qualified volunteers can't cover the
+    post's demand inside the window and still all take their break, e.g. "'Friday lunch':
+    Driving needs 2 hours, but with a break of 30 minutes the qualified volunteers can work
+    at most 1.5 hours (Mock Mane, Dummy Dash, Sample Sparkle)." Empty list = fine.
+
+    Inside a window, a volunteer can work at most the window minus the break, and at most
+    the blocks of the window they are available. Only the demand inside the window counts.
+    The check never gives a false alarm, but it doesn't catch everything: a volunteer
+    qualified for two posts counts in full for each of them.
+    """
+    debug_print("_too_little_room_for_meal_breaks_lines: Checking before solving")
+
+    settings = problem.settings
+
+    lines = []
+    for window_name, first_block, block_after_last in settings.meal_windows:
+        break_blocks = meal_break_blocks(window_name, settings)
+        if break_blocks == 0:
+            continue  # no break needed, so the whole window is room to work
+
+        room_per_volunteer = block_after_last - first_block - break_blocks
+
+        for post in problem.posts:  # in the order of the Posts tab
+            # 1. How much work the post needs inside the window, in person-blocks.
+            needed = 0
+            for block in range(first_block, block_after_last):
+                needed += problem.demand.get((post.name, block), 0)
+
+            if needed == 0:
+                continue
+
+            # 2. How much the qualified volunteers can work inside the window: each at most
+            #    the room left by the break, and at most the blocks they are available.
+            room = 0
+            names = []
+            for volunteer in problem.volunteers:  # in the order of the Volunteers tab
+                if post.name not in volunteer.skills:
+                    continue
+
+                available = 0
+                for block in range(first_block, block_after_last):
+                    if block in volunteer.available_blocks:
+                        available += 1
+
+                if available > 0:
+                    room += min(room_per_volunteer, available)
+                    names.append(volunteer.name)
+
+            # 3. Not enough room: one line for this window and post.
+            if needed > room:
+                needed_text = _minutes_as_hours_text(needed * MINUTES_PER_BLOCK)
+                room_text = _minutes_as_hours_text(room * MINUTES_PER_BLOCK)
+                break_minutes = break_blocks * MINUTES_PER_BLOCK
+
+                lines.append(f"{window_name!r}: {post.name} needs {needed_text}, but with a "
+                             f"break of {break_minutes} minutes the qualified volunteers can "
+                             f"work at most {room_text} ({', '.join(names)}).")
 
     return lines
 
