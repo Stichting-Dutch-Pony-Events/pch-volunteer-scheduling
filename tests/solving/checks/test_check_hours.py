@@ -257,14 +257,18 @@ def test_volunteer_counts_for_at_most_their_total_limit_on_one_day():
     """With 8 hours per day but 6 in total, a volunteer counts as 6 hours on one day."""
     # Arrange
     # Tickets needs 7 hours on Friday. With only the daily limit Mock Mane could do 8 that
-    # day; the total limit of 6 makes Friday short as well (not only "over all days").
+    # day; the total limit of 6 makes Friday short as well (not only "over all days"). The
+    # 7 hours come in pieces with 30-minute breaks, so they aren't one forced stretch longer
+    # than the maximum (the forced work check would find that first).
     volunteers = [Volunteer(name="Mock Mane", skills={"Tickets": 1},
                             available_blocks=ALL_DAYS,
                             max_minutes_per_day=480,
                             max_minutes_total=360)]
 
+    # Tickets: 06:00-09:00, 09:30-12:30 and 13:00-14:00 on Friday, 7 hours in total.
+    # (* unpacks each range into the list)
     demand = {}
-    for block in range(0, 28):  # Tickets: 7 hours on Friday, 06:00-13:00
+    for block in [*range(0, 12), *range(14, 26), *range(28, 32)]:
         demand[("Tickets", block)] = 1
 
     problem = Problem(volunteers=volunteers,

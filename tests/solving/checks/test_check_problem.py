@@ -1,7 +1,9 @@
+from dataclasses import replace
+
 import pytest
 
-from scheduler.errors import (MealBreakDoesNotFit, NoScheduleFound, NotEnoughHours,
-                              NotEnoughQualified, NotEnoughVolunteers)
+from scheduler.errors import (ForcedWorkBreaksARule, MealBreakDoesNotFit, NoScheduleFound,
+                              NotEnoughHours, NotEnoughQualified, NotEnoughVolunteers)
 from scheduler.model import Post, Problem, Settings, Volunteer, all_blocks
 from scheduler.solving import checks
 from scheduler.solving.checks import check_problem
@@ -43,7 +45,7 @@ def test_message_stops_after_the_maximum_number_of_lines_and_counts_the_rest(mon
 
 
 @pytest.mark.parametrize("error", [NotEnoughQualified, NotEnoughVolunteers, NotEnoughHours,
-                                   MealBreakDoesNotFit])
+                                   MealBreakDoesNotFit, ForcedWorkBreaksARule])
 def test_every_check_error_is_a_kind_of_no_schedule_found(error):
     """Code that catches NoScheduleFound also catches the errors from the checks."""
     # Arrange
@@ -80,16 +82,21 @@ def test_solve_runs_the_checks_and_raises_not_enough_qualified():
 def test_a_conflict_between_rules_still_raises_plain_no_schedule_found():
     """When no check finds a cause, solve() raises NoScheduleFound itself, not a child."""
     # Arrange
-    # Lets go for a classic maximum stretch scheduling issue.
+    # A minimum stretch conflict no pre-check can see: Tickets needs 1 for 4 hours, two
+    # people can do it (so nobody is forced), but with a minimum stretch of 150 minutes and
+    # a maximum of 180 every way to split the 4 hours leaves a piece that is too short.
+    # (Mock Mane alone for 4 hours was used before; the forced work check now catches that.)
     demand = {}
     for block in range(0, 16):
         demand[("Tickets", block)] = 1
 
     problem = Problem(volunteers=[Volunteer(name="Mock Mane", skills={"Tickets": 1},
+                                            available_blocks=ALL_DAYS),
+                                  Volunteer(name="Testy Hooves", skills={"Tickets": 1},
                                             available_blocks=ALL_DAYS)],
                       posts=[Post(name="Tickets")],
                       demand=demand,
-                      settings=RULES)
+                      settings=replace(RULES, min_stretch_minutes=150))
 
     # Act
     with pytest.raises(NoScheduleFound) as caught:

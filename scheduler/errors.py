@@ -57,6 +57,15 @@ class MealBreakDoesNotFit(NoScheduleFound):
     """
 
 
+class ForcedWorkBreaksARule(NoScheduleFound):
+    """Work a volunteer can't avoid breaks a rule, e.g. the maximum work stretch.
+
+    Forced work: a post needs exactly as many people at a block as there are qualified and
+    available volunteers, so all of them must work there then. The message names the
+    volunteer, the post, when, and which rule is broken.
+    """
+
+
 class TimeLimitReached(Exception):
     """CP-SAT found no schedule within the time limit.
 

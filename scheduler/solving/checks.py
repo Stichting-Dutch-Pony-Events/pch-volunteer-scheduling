@@ -219,6 +219,19 @@ def _not_enough_volunteers_lines(problem: Problem) -> list[str]:
     return lines
 
 
+def forced_work(problem: Problem) -> dict[str, set[tuple[str, int]]]:
+    """The work volunteers can't avoid: per volunteer name, the (post, block) pairs where
+    the post needs exactly as many people as there are qualified and available volunteers,
+    so all of them must work there then. Only volunteers with forced work appear.
+
+    TODO: not called from check_problem yet. Plan: after checks 1 and 2 (they make sure no
+    post needs more people than are qualified and available), before the hours checks, with
+    _forced_work_too_long_lines and _forced_work_without_meal_break_lines raising
+    ForcedWorkBreaksARule.
+    """
+    raise NotImplementedError
+
+
 def _not_enough_hours_at_post_lines(problem: Problem) -> list[str]:
     """One line per post and day where the post needs more hours than its qualified
     volunteers can work that day, plus one line per post that is short over the whole
