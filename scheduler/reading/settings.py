@@ -36,14 +36,16 @@ def read_settings(sheet: Worksheet) -> Settings:
     The order of the rows is free. Required: Workbook format version (must be
     WORKBOOK_FORMAT_VERSION), Time step (must be 15), Day boundary (must be 06:00), Days
     (comma separated, no duplicates), Minimum work stretch, Maximum work stretch and
-    Minimum break (whole numbers, in minutes), Default maximum hours per day and total
+    Minimum break (minutes on the 15-minute grid; a work stretch at least 15, the minimum
+    not more than the maximum; a break may be 0), Default maximum hours per day and total
     (whole hours or "none"; at most 24 per day, 24 per day of the convention in total,
     per day not more than the total). Optional: Weight: skill score 1, 2 and 3 (points
     per time step), Weight: start or end off the half hour (points per start or end),
     Weight: work stretch (points per stretch), Weight: work stretch longer than preferred
     (points per time step beyond the preferred maximum), Weight: work above fair share
     (points per time step above a volunteer's fair share) and Preferred maximum work stretch
-    (minutes); whole numbers of at least 0, a missing row or empty Value gives the default
+    (minutes on the grid, at least 15 and, when filled in, not more than the maximum work
+    stretch); whole numbers of at least 0, a missing row or empty Value gives the default
     in Settings. Every soft rule is switched on. Settings the scheduler does not
     use yet (meals, the other weights) are accepted and ignored. Raises WorkbookError for
     a missing, empty, duplicate or unknown setting, or a value that is not allowed.
@@ -73,25 +75,26 @@ def read_settings(sheet: Worksheet) -> Settings:
         # Put the tab in front of the message from parse_hour_limits.
         raise WorkbookError(f"Settings, {error}") from None
 
-    # 4. The work stretch, the break and the meal break lengths, in minutes.
+    # 4. The work stretch, the break and the meal break lengths, in minutes on the 15-minute
+    #    grid (a work stretch at least 15 minutes, a break may be 0 = no minimum).
     # 5. The soft rule weights, optional: missing or empty = the default in Settings.
     defaults = Settings()  # only used to look up the defaults of the optional settings
     try:
-        min_stretch = parse_whole_number("Minimum work stretch",
-                                         unparsed_settings["Minimum work stretch"], 0)
-        max_stretch = parse_whole_number("Maximum work stretch",
-                                         unparsed_settings["Maximum work stretch"], 0)
-        min_break = parse_whole_number("Minimum break", unparsed_settings["Minimum break"], 0)
-        preferred_max_stretch_minutes = _optional_whole_number_setting(
+        min_stretch = parse_minutes("Minimum work stretch",
+                                    unparsed_settings["Minimum work stretch"], MINUTES_PER_BLOCK)
+        max_stretch = parse_minutes("Maximum work stretch",
+                                    unparsed_settings["Maximum work stretch"], MINUTES_PER_BLOCK)
+        min_break = parse_minutes("Minimum break", unparsed_settings["Minimum break"], 0)
+        preferred_max_stretch_minutes = _optional_minutes_setting(
             unparsed_settings, "Preferred maximum work stretch",
-            defaults.preferred_max_stretch_minutes)
+            defaults.preferred_max_stretch_minutes, MINUTES_PER_BLOCK)
         # Meal break lengths, optional: missing or empty = the default in Settings.
         min_break_breakfast_minutes = _optional_minutes_setting(
-            unparsed_settings, "Breakfast break length", defaults.min_break_breakfast_minutes)
+            unparsed_settings, "Breakfast break length", defaults.min_break_breakfast_minutes, 0)
         min_break_lunch_minutes = _optional_minutes_setting(
-            unparsed_settings, "Lunch break length", defaults.min_break_lunch_minutes)
+            unparsed_settings, "Lunch break length", defaults.min_break_lunch_minutes, 0)
         min_break_dinner_minutes = _optional_minutes_setting(
-            unparsed_settings, "Dinner break length", defaults.min_break_dinner_minutes)
+            unparsed_settings, "Dinner break length", defaults.min_break_dinner_minutes, 0)
 
         # Weights
         weight_score_1 = _optional_whole_number_setting(
@@ -128,7 +131,19 @@ def read_settings(sheet: Worksheet) -> Settings:
         # Put the tab in front of the message from the parse function.
         raise WorkbookError(f"Settings, {error}") from None
 
-    # 6. Everything together; every soft rule is switched on.
+    # 6. Checks across the work stretch settings. The preferred maximum only when it is filled
+    #    in: its default is nobody's typo (and is harmless: the penalty then never applies).
+    if min_stretch > max_stretch:
+        raise WorkbookError(f"Settings, Minimum work stretch ({min_stretch}) is more than the "
+                            f"Maximum work stretch ({max_stretch}).")
+
+    preferred_is_filled_in = unparsed_settings.get("Preferred maximum work stretch", "") != ""
+    if preferred_is_filled_in and preferred_max_stretch_minutes > max_stretch:
+        raise WorkbookError(f"Settings, Preferred maximum work stretch "
+                            f"({preferred_max_stretch_minutes}) is more than the Maximum work "
+                            f"stretch ({max_stretch}).")
+
+    # 7. Everything together; every soft rule is switched on.
     return Settings(min_stretch_minutes=min_stretch, max_stretch_minutes=max_stretch,
                     min_break_minutes=min_break,
                     min_break_breakfast_minutes=min_break_breakfast_minutes,
@@ -262,12 +277,13 @@ def _optional_whole_number_setting(unparsed_settings: dict[str, str],
 
 
 def _optional_minutes_setting(unparsed_settings: dict[str, str],
-                              name: str, default: int) -> int:
-    """An optional setting in minutes (at least 0, on the 15-minute grid) from the
-    Settings tab, e.g. a meal break length. A missing row or an empty value gives default.
+                              name: str, default: int, minimum: int) -> int:
+    """An optional setting in minutes (at least minimum, on the 15-minute grid) from the
+    Settings tab, e.g. a meal break length (minimum 0) or the preferred maximum work stretch
+    (minimum 15). A missing row or an empty value gives default.
     """
     text = unparsed_settings.get(name, "")
     if text == "":
         return default
 
-    return parse_minutes(name, text, 0)
+    return parse_minutes(name, text, minimum)

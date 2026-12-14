@@ -2121,6 +2121,12 @@ After the minimal viable scheduler:
       2026-11-23: check it here, not with a minimum in the reader), and one above the
       maximum work stretch (harmless, the rule never fires). All three now end in a
       vague NoScheduleFound or a silently different rule instead of a clear input error.
+      **Reader part done (2026-12-14, on `develop`, option A):** the three stretch settings and
+      the minimum break via `parse_minutes` (stretches at least 15, the break may be 0);
+      `_optional_minutes_setting` got a `minimum`; minimum <= maximum, and preferred <= maximum
+      only when the preferred row is filled in (its default is nobody's typo). 10 tests in
+      section "Work stretch and break minutes" of test_read_settings.py. 949 green. The
+      `__post_init__` safety net is still to do.
 - [ ] **Small tidy-up (user, 2026-11-18; after 2c):** read_demand still has its own
       `int()` with `needed = -1` as a trick; let it use `parse_whole_number(post, text, 0)`
       with the hint "(a whole number, 0 = closed)" added, like parse_hour_limit adds the
