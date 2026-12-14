@@ -78,6 +78,8 @@ Version 1.1 makes the schedule nicer and easier to read.
       reshuffling everyone (to decide after the first real run)
 - [x] Meal breaks: everyone gets a break in each meal window (meal windows and break
       lengths per meal in the Settings), with a clear message when a break can't fit
+- [ ] More clear messages before solving, for posts only one or two people can do (e.g.
+      someone who would have to work longer than the maximum or through a meal window)
 - [ ] Maybe: check any schedule against the rules, also one changed by hand afterwards
 - [ ] Event wishes (REALLY want / would like to attend), read from the form answers
 - [ ] More output: a "no double booking" check tab

@@ -2215,6 +2215,24 @@ After the minimal viable scheduler:
       a meal break is shorter than the minimum break (then it is effectively the minimum).
       **Found on the way (to look into):** writing the Post schedule tab takes 25.9 s on
       UKPC (1 s on PCH); probably the per-cell styling since the cosmetics; profile it.
+- [ ] **Next step (agreed 2026-12-14): pre-checks for forced work**, own branch from
+      `develop` after PR #13 (e.g. `feature/forced_work_checks`). Forced work: when a post
+      needs exactly as many people at a block as there are qualified and available
+      volunteers, all of them must work there then. Collect the forced blocks per
+      volunteer once, then exact checks (a reported problem is always real), each a child
+      of NoScheduleFound or reusing an existing one (to decide):
+      1. forced at two posts in the same block (check 2 doesn't always catch it);
+      2. forced work longer than the maximum stretch (gaps shorter than the minimum break
+         count as work); makes "a post open longer than the maximum stretch with one
+         qualified person" exact;
+      3. forced work that leaves no free run of the break length in a meal window;
+      4. forced hours above a volunteer's limit per day or in total.
+      Start with 3 and 2 (most likely on real data: posts only one or two people can do,
+      e.g. Driving, Tech, GoH Security). Message e.g. "Mock Mane must work Driving Saturday
+      10:00-15:00 (the only qualified driver), longer than the maximum work stretch of 3
+      hours." Possible warnings with it (find_warnings): a post that is never open; a
+      volunteer available for less than the minimum stretch; a meal break shorter than the
+      minimum break.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
