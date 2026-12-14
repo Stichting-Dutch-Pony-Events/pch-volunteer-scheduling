@@ -64,6 +64,9 @@ likes to write tests (and often code) themselves; Claude reviews and explains.
    branch from `develop` (e.g. `feature/workbook-reader`, `feature/output-excel`,
    `feature/window-app`), merged back once done and green, then deleted. The first one
    is the workbook reader. When starting a bigger step, remind the user to make the branch.
+   **Branch protection on GitHub (set 2026-12-14, user):** `main` only through a PR (0
+   approvals needed: the user approves their own), also for admins; `develop` allows direct
+   pushes. Neither can be deleted or force-pushed.
 5. **Python only.** Python **3.14** in `.venv` (OR-Tools has no 3.15 wheels yet).
    Use the newer lowercase OR-Tools API (`new_int_var`, `add`, `solve`, `value`).
    **Type hints on every function we write from now on** (agreed 2026-11-01): all
@@ -152,7 +155,8 @@ cautious: write progress, findings and decisions about that data **only** in
 messages or anywhere else in the repo. Here at most a one-line status without details.
 
 The repo is on GitHub (`Stichting-Dutch-Pony-Events/pch-volunteer-scheduling`, GPL-3.0).
-It is currently private, but **always treat it as public**. The user asked to be warned
+**It is public** (found 2026-12-14, user confirmed; it used to be private), so everything in
+git is visible to anyone. The user asked to be warned
 whenever they are (or might be) putting privacy-sensitive data into the repo: check
 `git status` / new files when relevant, and speak up rather than assume it's fine.
 
