@@ -2206,6 +2206,13 @@ After the minimal viable scheduler:
       visible cost (rule builds in 18 ms, penalty within the range of the runs without
       it); UKPC has no meal windows, unchanged. Totals in DATA_NOTES.md, times in
       RUN_TIMES.md. **PR #13** (`feature/meal_break_rule` into `develop`, 2026-12-14).
+      **Added to the pre-check (user's idea, 2026-12-14):** in a window shorter than twice
+      its break (W < 2L) nobody can work in the middle part (offsets W - L to L - 1: too
+      little room for the break before and after), so demand there = one line per post,
+      e.g. "'Friday lunch': with a break of 60 minutes nobody can work 12:15-13:00, but
+      Tickets needs someone then." A window where the break doesn't fit at all gets only
+      the "does not fit" line. 6 tests (9 cases), 911 green. Possible later: a warning when
+      a meal break is shorter than the minimum break (then it is effectively the minimum).
       **Found on the way (to look into):** writing the Post schedule tab takes 25.9 s on
       UKPC (1 s on PCH); probably the per-cell styling since the cosmetics; profile it.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab

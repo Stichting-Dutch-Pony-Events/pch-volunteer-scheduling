@@ -26,9 +26,10 @@ def check_problem(problem: Problem) -> None:
     if a check finds a clear cause.
 
     Each check only runs when the ones before it found nothing. The meal check comes first:
-    a meal break longer than its window is a mistake in the Settings, and its message is the
-    clearest. Then check 1 (per post): its message is the most precise. Then check 2 (all
-    posts together), then the hours checks (per post, then all posts together).
+    a meal break that doesn't fit its window (or leaves no room to work in its middle) is a
+    mistake in the Settings or the demand, and its message is the clearest. Then check 1 (per
+    post): its message is the most precise. Then check 2 (all posts together), then the
+    hours checks (per post, then all posts together).
     """
     lines = _meal_break_does_not_fit_lines(problem=problem)
     if lines:
@@ -52,10 +53,16 @@ def check_problem(problem: Problem) -> None:
 
 
 def _meal_break_does_not_fit_lines(problem: Problem) -> list[str]:
-    """One line per meal window that is shorter than its meal break; empty list = fine.
+    """One line per meal window that is shorter than its meal break, and one per post with
+    demand in the middle part of a window shorter than twice its break; empty list = fine.
 
     A break exactly as long as its window fits, and a break of 0 always fits. The break
     length comes from the meal in the window's name (see meal_break_blocks).
+
+    The middle part: whoever works at a block in the window needs their whole break before
+    or after it, inside the window. In a window shorter than twice the break, the blocks in
+    the middle have too little room on both sides, so nobody can work there. E.g. 12:00-13:15
+    with a break of 60 minutes: nobody can work 12:15-13:00.
     """
     debug_print("_meal_break_does_not_fit_lines: Checking before solving")
 
@@ -64,12 +71,41 @@ def _meal_break_does_not_fit_lines(problem: Problem) -> list[str]:
     for window_name, first_block, block_after_last in problem.settings.meal_windows:
         length = block_after_last - first_block
         break_blocks = meal_break_blocks(window_name, problem.settings)
+        break_minutes = break_blocks * MINUTES_PER_BLOCK
 
+        # 1. The break doesn't fit at all. Then the whole window is a "middle part", but this
+        #    line already says it all, so the window gets no other lines.
         if length < break_blocks:
-            line = (f"{window_name!r}: a break of {break_blocks * MINUTES_PER_BLOCK} minutes "
+            line = (f"{window_name!r}: a break of {break_minutes} minutes "
                     f"does not fit the window ({length * MINUTES_PER_BLOCK} minutes).")
 
             lines.append(line)
+            continue
+
+        # 2. A window shorter than twice the break has a middle part where nobody can work:
+        #    from the first block with less than a whole break after it (in the window) up to
+        #    the last block with less than a whole break before it. At exactly twice the break
+        #    this range is empty.
+        if length < 2 * break_blocks:
+            middle_first = first_block + length - break_blocks
+            middle_after = first_block + break_blocks
+
+            _, start = day_and_time_of(block=middle_first, settings=problem.settings)
+            end = end_time_of(block_after_last=middle_after, settings=problem.settings)
+
+            # One line per post that needs someone at some block of the middle part, in the
+            # order of the Posts tab.
+            for post in problem.posts:
+                needs_someone = False
+                for block in range(middle_first, middle_after):
+                    if (post.name, block) in problem.demand:
+                        needs_someone = True
+
+                if needs_someone:
+                    line = (f"{window_name!r}: with a break of {break_minutes} minutes nobody "
+                            f"can work {start}-{end}, but {post.name} needs someone then.")
+
+                    lines.append(line)
 
     return lines
 
