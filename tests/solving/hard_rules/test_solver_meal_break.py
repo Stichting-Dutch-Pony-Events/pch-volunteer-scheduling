@@ -57,6 +57,19 @@ def test_break_length_of_zero_gives_zero_blocks(window_name: str):
     assert result == 0
 
 
+def test_unknown_meal_raises_value_error():
+    """A window whose name doesn't end in breakfast, lunch or dinner raises ValueError."""
+    # Arrange
+    # Nothing to set up: RULES is enough, the window name is the wrong part.
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(ValueError, match="'Friday snack'.*breakfast, lunch or dinner"):
+        meal_break_blocks("Friday snack", RULES)
+
+
 # --- The rule ---
 
 def test_working_through_a_whole_meal_window_raises_no_schedule_found():
