@@ -20,7 +20,7 @@ GOOD_ROWS = [
     ("Days", "Friday, Saturday"),
     ("Minimum work stretch", 45),
     ("Maximum work stretch", 150),
-    ("Minimum break", 20),
+    ("Minimum break", 30),
     ("Breakfast break length", 15),
     ("Lunch break length", 45),
     ("Dinner break length", 60),
@@ -43,7 +43,7 @@ ALL_SOFT_RULES = frozenset({"fair_spread", "fewer_stretches", "preferred_max_str
 
 # What GOOD_ROWS should give.
 GOOD_SETTINGS = Settings(min_stretch_minutes=45, max_stretch_minutes=150,
-                         min_break_minutes=20, days=("Friday", "Saturday"),
+                         min_break_minutes=30, days=("Friday", "Saturday"),
                          default_max_minutes_per_day=360, default_max_minutes_total=720,
                          preferred_max_stretch_minutes=105,
                          weight_skill_score_1=5, weight_skill_score_2=3, weight_skill_score_3=1,
@@ -417,6 +417,128 @@ def test_default_daily_limit_above_the_default_total_raises_workbook_error():
     match = "Default maximum hours per day.*Default maximum hours total"
     with pytest.raises(WorkbookError, match=match):
         read_settings(sheet)
+
+
+# --- Work stretch and break minutes ---
+# All four must fit the 15-minute time step (a value off the grid would silently be rounded
+# down by the rules); the work stretches must be at least 15 minutes, the minimum break may
+# be 0 (no minimum). GOOD_ROWS: minimum 45, maximum 150, preferred maximum 105, break 30.
+
+@pytest.mark.parametrize("setting", ["Minimum work stretch", "Maximum work stretch",
+                                     "Preferred maximum work stretch", "Minimum break"])
+def test_minutes_off_the_15_minute_grid_raise_workbook_error(setting: str):
+    """Minutes that are not a multiple of 15 raise WorkbookError naming the setting."""
+    # Arrange
+    rows = _rows_with(setting, 50)  # between 45 and 60, so on the right side of every check
+    sheet = _settings_sheet(rows)
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(WorkbookError, match=f"Settings, {setting}.*multiple of 15 minutes"):
+        read_settings(sheet)
+
+
+@pytest.mark.parametrize("setting", ["Minimum work stretch", "Maximum work stretch",
+                                     "Preferred maximum work stretch"])
+def test_work_stretch_of_zero_minutes_raises_workbook_error(setting: str):
+    """A work stretch setting of 0 minutes raises WorkbookError naming the setting."""
+    # Arrange
+    rows = _rows_with(setting, 0)
+    sheet = _settings_sheet(rows)
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(WorkbookError,
+                       match=f"Settings, {setting}.*less than the minimum of 15"):
+        read_settings(sheet)
+
+
+def test_minimum_break_of_zero_is_allowed():
+    """A minimum break of 0 minutes is read as 0 (no minimum break)."""
+    # Arrange
+    rows = _rows_with("Minimum break", 0)
+    sheet = _settings_sheet(rows)
+
+    # Act
+    settings = read_settings(sheet)
+
+    # Assert
+    assert settings.min_break_minutes == 0
+
+
+def test_minimum_work_stretch_above_the_maximum_raises_workbook_error():
+    """A minimum work stretch longer than the maximum is an error naming both settings."""
+    # Arrange
+    rows = _rows_with("Minimum work stretch", 165)  # more than the maximum of 150
+    sheet = _settings_sheet(rows)
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(WorkbookError, match="Minimum work stretch.*Maximum work stretch"):
+        read_settings(sheet)
+
+
+def test_minimum_work_stretch_equal_to_the_maximum_is_fine():
+    """A minimum work stretch as long as the maximum is allowed (the edge)."""
+    # Arrange
+    rows = _rows_with("Minimum work stretch", 150)  # the maximum is 150 too
+    sheet = _settings_sheet(rows)
+
+    # Act
+    settings = read_settings(sheet)
+
+    # Assert
+    assert settings.min_stretch_minutes == 150
+
+
+def test_preferred_maximum_above_the_maximum_work_stretch_raises_workbook_error():
+    """A preferred maximum longer than the maximum work stretch is an error naming both."""
+    # Arrange
+    rows = _rows_with("Preferred maximum work stretch", 165)  # more than the maximum of 150
+    sheet = _settings_sheet(rows)
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(WorkbookError,
+                       match="Preferred maximum work stretch.*Maximum work stretch"):
+        read_settings(sheet)
+
+
+def test_preferred_maximum_equal_to_the_maximum_work_stretch_is_fine():
+    """A preferred maximum as long as the maximum work stretch is allowed (the edge)."""
+    # Arrange
+    rows = _rows_with("Preferred maximum work stretch", 150)  # the maximum is 150 too
+    sheet = _settings_sheet(rows)
+
+    # Act
+    settings = read_settings(sheet)
+
+    # Assert
+    assert settings.preferred_max_stretch_minutes == 150
+
+
+def test_missing_preferred_maximum_is_not_checked_against_the_maximum():
+    """Without a Preferred maximum row its default is used, even above the maximum."""
+    # Arrange
+    # Maximum work stretch 90 and no preferred maximum: the default (120) is longer, but
+    # nobody typed it, so it is no error (the penalty then simply never applies).
+    rows = _rows_without("Preferred maximum work stretch")
+    rows = _rows_with("Maximum work stretch", 90, rows)
+    sheet = _settings_sheet(rows)
+
+    # Act
+    settings = read_settings(sheet)
+
+    # Assert
+    assert settings.preferred_max_stretch_minutes == 120
 
 
 # --- Meal windows ---
