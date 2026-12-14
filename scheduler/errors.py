@@ -51,9 +51,11 @@ class NotEnoughHours(NoScheduleFound):
 
 
 class MealBreakDoesNotFit(NoScheduleFound):
-    """A meal break is longer than its meal window, so nobody can ever take it.
+    """A meal break doesn't fit: it is longer than its meal window, it leaves nobody room to
+    work in the middle of a short window, or it leaves the qualified volunteers too little
+    room to cover a post's demand inside the window.
 
-    The message names the window, the length of the break and the length of the window.
+    The message names the window and the length of the break, and what doesn't fit.
     """
 
 

@@ -30,7 +30,9 @@ def check_problem(problem: Problem) -> None:
     mistake in the Settings or the demand, and its message is the clearest. Then check 1 (per
     post): its message is the most precise. Then check 2 (all posts together). Then the
     forced work checks (they rely on check 1: no post needs more people than are qualified
-    and available). Then the hours checks (per post, then all posts together).
+    and available). Then the room for meal breaks (MealBreakDoesNotFit again): after the
+    forced work checks, whose messages name the volunteer. Then the hours checks (per post,
+    then all posts together).
     """
     lines = _meal_break_does_not_fit_lines(problem=problem)
     if lines:
@@ -50,6 +52,10 @@ def check_problem(problem: Problem) -> None:
     lines += _forced_work_without_meal_break_lines(problem=problem, forced=forced)
     if lines:
         raise ForcedWorkBreaksARule(_message_from_lines(lines=lines))
+
+    lines = _too_little_room_for_meal_breaks_lines(problem=problem)
+    if lines:
+        raise MealBreakDoesNotFit(_message_from_lines(lines=lines))
 
     lines = _not_enough_hours_at_post_lines(problem=problem)
     if lines:
@@ -361,6 +367,68 @@ def _forced_posts_text(problem: Problem, forced_pairs: set[tuple[str, int]], fir
                 names.append(post.name)
 
     return ", ".join(names)
+
+
+def _too_little_room_for_meal_breaks_lines(problem: Problem) -> list[str]:
+    """One line per meal window and post where the qualified volunteers can't cover the
+    post's demand inside the window and still all take their break, e.g. "'Friday lunch':
+    Driving needs 2 hours, but with a break of 30 minutes the qualified volunteers can work
+    at most 1.5 hours (Mock Mane, Dummy Dash, Sample Sparkle)." Empty list = fine.
+
+    Inside a window, a volunteer can work at most the window minus the break, and at most
+    the blocks of the window they are available. Only the demand inside the window counts.
+    The check never gives a false alarm, but it doesn't catch everything: a volunteer
+    qualified for two posts counts in full for each of them.
+    """
+    debug_print("_too_little_room_for_meal_breaks_lines: Checking before solving")
+
+    settings = problem.settings
+
+    lines = []
+    for window_name, first_block, block_after_last in settings.meal_windows:
+        break_blocks = meal_break_blocks(window_name, settings)
+        if break_blocks == 0:
+            continue  # no break needed, so the whole window is room to work
+
+        room_per_volunteer = block_after_last - first_block - break_blocks
+
+        for post in problem.posts:  # in the order of the Posts tab
+            # 1. How much work the post needs inside the window, in person-blocks.
+            needed = 0
+            for block in range(first_block, block_after_last):
+                needed += problem.demand.get((post.name, block), 0)
+
+            if needed == 0:
+                continue
+
+            # 2. How much the qualified volunteers can work inside the window: each at most
+            #    the room left by the break, and at most the blocks they are available.
+            room = 0
+            names = []
+            for volunteer in problem.volunteers:  # in the order of the Volunteers tab
+                if post.name not in volunteer.skills:
+                    continue
+
+                available = 0
+                for block in range(first_block, block_after_last):
+                    if block in volunteer.available_blocks:
+                        available += 1
+
+                if available > 0:
+                    room += min(room_per_volunteer, available)
+                    names.append(volunteer.name)
+
+            # 3. Not enough room: one line for this window and post.
+            if needed > room:
+                needed_text = _minutes_as_hours_text(needed * MINUTES_PER_BLOCK)
+                room_text = _minutes_as_hours_text(room * MINUTES_PER_BLOCK)
+                break_minutes = break_blocks * MINUTES_PER_BLOCK
+
+                lines.append(f"{window_name!r}: {post.name} needs {needed_text}, but with a "
+                             f"break of {break_minutes} minutes the qualified volunteers can "
+                             f"work at most {room_text} ({', '.join(names)}).")
+
+    return lines
 
 
 def _not_enough_hours_at_post_lines(problem: Problem) -> list[str]:

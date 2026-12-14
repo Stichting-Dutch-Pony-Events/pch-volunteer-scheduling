@@ -2246,6 +2246,8 @@ After the minimal viable scheduler:
       (never a false alarm), not complete. Complements the forced work meal check (that
       one also catches scattered forced blocks). Own helper `_meal_break_capacity_lines`,
       raising MealBreakDoesNotFit, right after the forced work checks.
+      **Done (2026-12-14, Claude on request):** named `_too_little_room_for_meal_breaks_lines`;
+      7 tests in section "Room for meal breaks" of test_check_meal_breaks.py. 936 green.
       Start with 3 and 2 (most likely on real data: posts only one or two people can do,
       e.g. Driving, Tech, GoH Security). Message e.g. "Mock Mane must work Driving Saturday
       10:00-15:00 (the only qualified driver), longer than the maximum work stretch of 3
