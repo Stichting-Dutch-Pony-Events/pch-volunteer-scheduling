@@ -2205,7 +2205,7 @@ After the minimal viable scheduler:
       now gives every volunteer their meal breaks (before, 1-7 per window had none), at no
       visible cost (rule builds in 18 ms, penalty within the range of the runs without
       it); UKPC has no meal windows, unchanged. Totals in DATA_NOTES.md, times in
-      RUN_TIMES.md. **Next:** the PR of `feature/meal_break_rule` into `develop`.
+      RUN_TIMES.md. **PR #13** (`feature/meal_break_rule` into `develop`, 2026-12-14).
       **Found on the way (to look into):** writing the Post schedule tab takes 25.9 s on
       UKPC (1 s on PCH); probably the per-cell styling since the cosmetics; profile it.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
