@@ -81,6 +81,11 @@ class Settings:
     # block, block after the last), e.g. ("Saturday lunch", 120, 128). Empty = no meals. A
     # tuple because Settings is frozen (a list could be changed).
     meal_windows: tuple[tuple[str, int, int], ...] = ()
+    # The shortest break each volunteer gets inside a meal window, per meal, in minutes;
+    # 0 = no meal break for that meal. Not used by the solver yet (meal break rule).
+    min_break_breakfast_minutes: int = 30
+    min_break_lunch_minutes: int = 30
+    min_break_dinner_minutes: int = 30
     # The default hour limits in minutes (None = no limit), for volunteers who have no
     # limit of their own on the Volunteers tab. Only the reader uses these: the solver
     # looks at the limits on each Volunteer.
@@ -294,3 +299,25 @@ def is_meal_time(first_block: int, block_after_last: int, settings: Settings) ->
             return True
 
     return False
+
+
+def meal_break_blocks(window_name: str, settings: Settings) -> int:
+    """The length of the meal break in a meal window, in blocks; 0 = no break.
+
+    The meal is the last word of the window's name ("Saturday lunch" -> lunch), its length
+    the matching setting (min_break_lunch_minutes), divided by MINUTES_PER_BLOCK.
+    """
+    meal = window_name.split(" ")[-1]
+
+    match meal:
+        case "breakfast":
+            return settings.min_break_breakfast_minutes // MINUTES_PER_BLOCK
+
+        case "lunch":
+            return settings.min_break_lunch_minutes // MINUTES_PER_BLOCK
+
+        case "dinner":
+            return settings.min_break_dinner_minutes // MINUTES_PER_BLOCK
+
+        case _:
+            raise ValueError(f"{window_name!r}: the meal must be breakfast, lunch or dinner.")

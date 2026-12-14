@@ -39,6 +39,7 @@ def solve(problem: Problem, time_limit_seconds: int | None = None,
     hard_rules.add_stay_at_post_rule(model, problem, works)
     hard_rules.add_maximum_hours_per_day_rule(model, problem, works)
     hard_rules.add_maximum_hours_total_rule(model, problem, works)
+    hard_rules.add_meal_break_rule(model, problem, works)
 
     # Soft rules (see soft_rules.py)
     penalties = []

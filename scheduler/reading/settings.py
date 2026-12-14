@@ -5,7 +5,7 @@ from scheduler.debug import debug_print
 from scheduler.errors import WorkbookError
 from scheduler.model import DAY_STARTS_AT_HOUR, MINUTES_PER_BLOCK, SOFT_RULE_NAMES, Settings
 from scheduler.reading.cells import (cell_text, find_columns, parse_hour_limits,
-                                     parse_time_range, parse_whole_number)
+                                     parse_minutes, parse_time_range, parse_whole_number)
 
 # The layout of the input workbook this scheduler reads (the "Workbook format version"
 # setting). Raise it only when the workbook layout changes, e.g. a renamed setting or a
@@ -73,7 +73,7 @@ def read_settings(sheet: Worksheet) -> Settings:
         # Put the tab in front of the message from parse_hour_limits.
         raise WorkbookError(f"Settings, {error}") from None
 
-    # 4. The work stretch and break, in minutes.
+    # 4. The work stretch, the break and the meal break lengths, in minutes.
     # 5. The soft rule weights, optional: missing or empty = the default in Settings.
     defaults = Settings()  # only used to look up the defaults of the optional settings
     try:
@@ -85,6 +85,13 @@ def read_settings(sheet: Worksheet) -> Settings:
         preferred_max_stretch_minutes = _optional_whole_number_setting(
             unparsed_settings, "Preferred maximum work stretch",
             defaults.preferred_max_stretch_minutes)
+        # Meal break lengths, optional: missing or empty = the default in Settings.
+        min_break_breakfast_minutes = _optional_minutes_setting(
+            unparsed_settings, "Breakfast break length", defaults.min_break_breakfast_minutes)
+        min_break_lunch_minutes = _optional_minutes_setting(
+            unparsed_settings, "Lunch break length", defaults.min_break_lunch_minutes)
+        min_break_dinner_minutes = _optional_minutes_setting(
+            unparsed_settings, "Dinner break length", defaults.min_break_dinner_minutes)
 
         # Weights
         weight_score_1 = _optional_whole_number_setting(
@@ -123,7 +130,11 @@ def read_settings(sheet: Worksheet) -> Settings:
 
     # 6. Everything together; every soft rule is switched on.
     return Settings(min_stretch_minutes=min_stretch, max_stretch_minutes=max_stretch,
-                    min_break_minutes=min_break, days=days,
+                    min_break_minutes=min_break,
+                    min_break_breakfast_minutes=min_break_breakfast_minutes,
+                    min_break_lunch_minutes=min_break_lunch_minutes,
+                    min_break_dinner_minutes=min_break_dinner_minutes,
+                    days=days,
                     default_max_minutes_per_day=default_per_day,
                     default_max_minutes_total=default_total,
                     preferred_max_stretch_minutes=preferred_max_stretch_minutes,
@@ -176,9 +187,9 @@ def _check_setting_names(unparsed_settings: dict[str, str]) -> None:
 
 
 def _meal_of(setting: str) -> tuple[str, str] | None:
-    """Returns a (day, meal) if the setting is ending in a meal like " lunch" or " diner".
-
-    else it returns None"""
+    """(day, meal) if the setting name ends in a meal, e.g. "Saturday lunch" gives
+    ("Saturday", "lunch"); otherwise None.
+    """
     texts = setting.split(" ")
 
     if texts[-1] in MEALS:
@@ -248,3 +259,15 @@ def _optional_whole_number_setting(unparsed_settings: dict[str, str],
         return default
 
     return parse_whole_number(name, text, 0)
+
+
+def _optional_minutes_setting(unparsed_settings: dict[str, str],
+                              name: str, default: int) -> int:
+    """An optional setting in minutes (at least 0, on the 15-minute grid) from the
+    Settings tab, e.g. a meal break length. A missing row or an empty value gives default.
+    """
+    text = unparsed_settings.get(name, "")
+    if text == "":
+        return default
+
+    return parse_minutes(name, text, 0)

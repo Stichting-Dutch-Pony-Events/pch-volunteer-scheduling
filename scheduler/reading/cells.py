@@ -13,7 +13,7 @@ from datetime import time
 from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.errors import NotATimeRange, WorkbookError
-from scheduler.model import BLOCKS_PER_DAY, Settings, block_of
+from scheduler.model import BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Settings, block_of
 
 
 def cell_text(value: str | int | float | time | None) -> str:
@@ -156,6 +156,22 @@ def parse_whole_number(name: str, text: str, minimum: int) -> int:
 
     if value < minimum:
         raise ValueError(f"{name}: {value} is less than the minimum of {minimum}.")
+
+    return value
+
+
+def parse_minutes(name: str, text: str, minimum: int) -> int:
+    """The text of one cell (already through cell_text) as a number of minutes.
+
+    Like parse_whole_number (whole number, at least minimum), and the minutes must also
+    fit the time step: a multiple of MINUTES_PER_BLOCK (15), so 0, 15, 30, ... Anything
+    else raises ValueError starting with name; the reader puts the tab in front.
+    """
+    value = parse_whole_number(name, text, minimum)
+
+    # % = the remainder after dividing: 0 means value fits a whole number of blocks.
+    if value % MINUTES_PER_BLOCK != 0:
+        raise ValueError(f"{name}: {value} is not a multiple of {MINUTES_PER_BLOCK} minutes.")
 
     return value
 

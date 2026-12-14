@@ -50,6 +50,13 @@ class NotEnoughHours(NoScheduleFound):
     """
 
 
+class MealBreakDoesNotFit(NoScheduleFound):
+    """A meal break is longer than its meal window, so nobody can ever take it.
+
+    The message names the window, the length of the break and the length of the window.
+    """
+
+
 class TimeLimitReached(Exception):
     """CP-SAT found no schedule within the time limit.
 

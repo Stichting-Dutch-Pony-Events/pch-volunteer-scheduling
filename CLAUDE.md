@@ -272,7 +272,7 @@ tests/reading/        test_celltext.py, test_availability.py, test_find_columns.
 tests/solving/        test_checks.py, test_warnings.py, test_solver_time_limit.py;
                       hard_rules/ (test_solver_availability.py, test_solver_basics.py,
                       test_solver_work_stretches.py, test_solver_stay_at_post.py,
-                      test_solver_maximum_hours.py); soft_rules/
+                      test_solver_maximum_hours.py, test_solver_meal_break.py); soft_rules/
                       (test_solver_skill_score.py)
 tests/writing/        (tests of writing the output workbook) test_write_output.py,
                       test_colours.py, test_layout.py;
@@ -286,6 +286,16 @@ tests/writing/        (tests of writing the output workbook) test_write_output.p
                       test_sheet_ukpc_individual_schedules.py (the tab), _helpers.py,
                       _teams.py (the team tabs)
 tests/command_line/   test_main.py (tests of the command line)
+tools/                generate_large_example.py: writes tests/data/large_input.xlsx, a
+                      made-up workbook at PCH scale (45 "Volunteer 01".., 24 posts, ~390
+                      person-hours; fixed seed, so the same file every time) for timing
+                      runs. Run `python -m tools.generate_large_example [out.xlsx]`.
+                      Tuned 2026-12-09 (work laptop): hard only 8-9 s, round times only
+                      ~23 s optimal, all soft rules hit the 10 min limit (gap ~69%);
+                      PCH: ~14 s / 62 s / limit (gap 54%). Quarter-hour demand edges
+                      made round times far slower (~190 s) but PCH has none, so the
+                      demand is on the half hour. Not real data: free to run any time.
+                      Later (user): an anonymised PCH set for real comparisons.
 templates/            VolunteerInput_template.xlsx: empty input workbook (all tabs and
                       headers, Settings with example values from PonyCon Holland 2026,
                       no volunteer data). In git: .gitignore allows `templates/*.xlsx`.
@@ -1571,7 +1581,11 @@ up to date with `main`):
    UKPC), backups first (`..._before_meal_rows.xlsx` in their `old/` folders): version 5,
    the four "Lunch/Dinner window start/end" rows replaced by per-day meal rows (real times
    from the user), the change written down in DATA_NOTES.md. Until then they fail with
-   "version 4".
+   "version 4". **Also (2026-12-09), same session:** the break length rows: a "Breakfast
+   break length" row before "Lunch break length" (30) and the new Meaning texts of all three
+   (copy them from the template), and check that every break length is a multiple of 15.
+   **Done (2026-12-12, Claude on request):** both real workbooks at version 5 with the
+   template's meal and break length rows (details in DATA_NOTES.md); both read.
    **5c tests written by Claude (2026-12-08):** instead of `meal_blocks`, one shared
    `is_meal_time(first_block, block_after_last, settings) -> bool` in model.py (stub; the
    Schedule tab asks (block, block + 1), Individual schedules (row, row + 2)), constant
@@ -2116,7 +2130,7 @@ After the minimal viable scheduler:
       xlsx`, needs LibreOffice installed).
 - [ ] Soft rules (first objective): start/end on :00/:30, stay at one post, avoid short
       stretches, prefer higher skill scores, prefer work stretches of at most 120 min
-- [ ] Meal breaks. (The windows are settled: per-day meal rows in Settings, read since
+- [x] Meal breaks (rule done 2026-12-14, see below). (The windows are settled: per-day meal rows in Settings, read since
       2026-12-08, e.g. "Saturday lunch" = 12:00-14:00.)
       **Design (agreed 2026-12-09), branch `feature/meal_break_rule`:** no on/off switch
       (no meal rows, or a break length of 0, = no meal breaks).
@@ -2136,18 +2150,125 @@ After the minimal viable scheduler:
       Tests: no switch mechanism for hard rules (user); use the existing patterns (a model
       with only the demand rule + the rule under test, `_model_with_fixed_work`, test
       settings that keep the other rules out of the way).
+      **Guard first (2026-12-09, user wrote it, Claude tidied):**
+      tests/solving/test_solver_uses_every_rule.py finds every `add_..._rule` in
+      hard_rules.py with `dir()`, swaps each for a recorder (monkeypatch) and checks that
+      solve() calls it exactly once; a second test guards against an empty list (pytest
+      would only skip). A rule missing from solve() reds its own case (checked). The same
+      for the soft rules (`add_..._penalty`, the recorder returns the real result), shared
+      helper `_one_hour_at_tickets()`. 15 cases.
+      **Step 1 tests agreed (2026-12-09); the user writes tests and code himself:** new
+      `parse_minutes(name, text, minimum) -> int` in cells.py (parse_whole_number + a
+      multiple of MINUTES_PER_BLOCK; later also for the stretch settings), 4 tests in
+      section "parse_minutes" of test_parse_values.py (on the grid 0/15/30/90; off the grid
+      20/10/50; not whole / below minimum; message "... is not a multiple of 15 minutes");
+      reader `_optional_minutes_setting`; test_read_settings.py: 3 lines in
+      OPTIONAL_SETTINGS (default 30), the rows in GOOD_ROWS/GOOD_SETTINGS (15/45/60), a
+      case ("Lunch break length", 20) in the invalid-value test, the known-unused test moves
+      to "Shift start step", new `test_break_length_of_zero_means_no_break`; the defaults
+      in `test_default_settings_match_the_agreed_rules`. After the code (Claude): Meaning
+      texts of the break rows in the template and the test workbook, a "Breakfast break
+      length" row in the template.
+      **Step 1 done (2026-12-09, user; Claude tidied docstrings/comments):** fields are named
+      `min_break_breakfast_minutes` / `min_break_lunch_minutes` / `min_break_dinner_minutes`
+      (like `min_break_minutes`), default 30; `parse_minutes` and
+      `_optional_minutes_setting`; the default tests in test_model.py are parametrized.
+      870 green. Meaning texts done (2026-12-09): template (new "Breakfast break length" row,
+      30) and test workbook (Lunch/Dinner only: shows that a missing row = the default).
+      The private workbooks: see the TO DO under 5b. Next: step 2, the rule.
+      **Continue here next session (end of 2026-12-09, work laptop):** step 2 of the meal
+      breaks (`add_meal_break_rule` + the pre-check "break longer than its window"),
+      branch `feature/meal_break_rule`. (The two output bugs noted 2026-12-09 were fixed
+      on `develop` on 2026-12-12 and merged in.) Large made-up workbook for
+      timing: tests/data/large_input.xlsx (see tools/ in the layout).
+      **Step 2 tests agreed (2026-12-10), 17:** A `meal_break_blocks(window_name, settings)` in
+      model.py (2 tests); B the rule via solve() in
+      tests/solving/hard_rules/test_solver_meal_break.py (10 tests: forced = whole window
+      worked, break too short, break just outside, every window, length from the meal's
+      name; guards = break inside, length 0, not available counts, two take turns; pin =
+      a meal break is also a normal break); C pre-check `MealBreakDoesNotFit
+      (NoScheduleFound)` in test_checks.py (4 tests + the subclass test). Code stubs by
+      Claude: `meal_break_blocks` (NotImplementedError), the error class (real),
+      `_meal_break_does_not_fit_lines` in checks.py (not called yet; proposal: first in
+      check_problem). The user writes the test stubs. `add_meal_break_rule` not stubbed
+      yet: the wiring guard would go red at once.
+      **A and C done (2026-12-14, user; Claude tidied):** `meal_break_blocks` (a `match` on
+      the last word of the window name, unknown meal = ValueError, extra test); the pre-check
+      runs first in `check_problem` ("'Friday lunch': a break of 60 minutes does not fit the
+      window (30 minutes)."). In checks.py every helper's list is now called `lines`.
+      **B done (2026-12-14, user; Claude tidied comments):** `add_meal_break_rule` in
+      hard_rules.py: per volunteer and window (length 0 skipped) one one-sided bool
+      `break_here` per possible start (`range(first_block, block_after_last - L + 1)`),
+      "sum of their variables in those L blocks == 0" only_enforce_if it, and
+      `add_bool_or` over them; one line in solve(). 902 green. README Status updated.
+      **Real-data runs done (2026-12-14, user's permission, one 10-minute run each):** PCH
+      now gives every volunteer their meal breaks (before, 1-7 per window had none), at no
+      visible cost (rule builds in 18 ms, penalty within the range of the runs without
+      it); UKPC has no meal windows, unchanged. Totals in DATA_NOTES.md, times in
+      RUN_TIMES.md. **PR #13** (`feature/meal_break_rule` into `develop`, 2026-12-14).
+      **Added to the pre-check (user's idea, 2026-12-14):** in a window shorter than twice
+      its break (W < 2L) nobody can work in the middle part (offsets W - L to L - 1: too
+      little room for the break before and after), so demand there = one line per post,
+      e.g. "'Friday lunch': with a break of 60 minutes nobody can work 12:15-13:00, but
+      Tickets needs someone then." A window where the break doesn't fit at all gets only
+      the "does not fit" line. 6 tests (9 cases), 911 green. Possible later: a warning when
+      a meal break is shorter than the minimum break (then it is effectively the minimum).
+      **Found on the way (to look into):** writing the Post schedule tab takes 25.9 s on
+      UKPC (1 s on PCH); probably the per-cell styling since the cosmetics; profile it.
+- [ ] **Next step (agreed 2026-12-14): pre-checks for forced work**, own branch from
+      `develop` after PR #13 (e.g. `feature/forced_work_checks`). Forced work: when a post
+      needs exactly as many people at a block as there are qualified and available
+      volunteers, all of them must work there then. Collect the forced blocks per
+      volunteer once, then exact checks (a reported problem is always real), each a child
+      of NoScheduleFound or reusing an existing one (to decide):
+      1. forced at two posts in the same block (check 2 doesn't always catch it);
+      2. forced work longer than the maximum stretch (gaps shorter than the minimum break
+         count as work); makes "a post open longer than the maximum stretch with one
+         qualified person" exact;
+      3. forced work that leaves no free run of the break length in a meal window;
+      4. forced hours above a volunteer's limit per day or in total.
+      Start with 3 and 2 (most likely on real data: posts only one or two people can do,
+      e.g. Driving, Tech, GoH Security). Message e.g. "Mock Mane must work Driving Saturday
+      10:00-15:00 (the only qualified driver), longer than the maximum work stretch of 3
+      hours." Possible warnings with it (find_warnings): a post that is never open; a
+      volunteer available for less than the minimum stretch; a meal break shorter than the
+      minimum break.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
 - [x] Fair spread of hours (soft rule; done 2026-11-23, see step 2 of version 1.1)
 - [x] Output: with the stay-at-post rule, a gap can appear between slot columns when a
       post needs fewer people (see the stay-at-post item; cosmetic, the right people are
-      in the schedule). **Done (2026-12-12, on `develop`, option B):** in `assign_slots` a
-      stayer in a slot above the number of people now working moves to the lowest free
-      slot (at that block only, in old slot order, before newcomers); 4 new tests, 2 old
-      tests got data without such a drop. Same commit: the UKPC tab's shift edges on a
-      whole hour keep the thick hour line (`_edge_side`), 4 new tests. PCH check: no names
-      on grey, no empty needed slots, every edge on a whole hour has the line.
+      in the schedule).
+      **Now visible as a bug (user, 2026-12-09, on the large example):** Tickets 5 -> 3 at
+      Friday 15:00, the people in slots 3 and 4 stop, the one in slot 5 stays. assign_slots
+      keeps the stayer in slot 5, slot_colour colours slots 1-3 white and 4-5 light grey: an
+      empty white slot 3 and a name on grey in slot 5.
+      **Decided (user): option B**, fix it in `assign_slots`: at a block where the post needs
+      fewer people than in the block before, a stayer in a slot above the new demand moves
+      to the lowest free slot (a column jump only at the drop, no cascade back to earlier
+      blocks; the grey explains the jump). slot_colour stays as it is. (Rejected option A:
+      colour by "filled or not" instead of slot number; consistent but leaves greys in the
+      middle.) First test: three at Tickets, demand 3 -> 2, slot 2 leaves, slot 3 stays ->
+      the stayer is in slot 2 from the drop on, slot 3 empty.
+      **Done (2026-12-12, on `develop`, merged into `feature/meal_break_rule`):** in
+      `assign_slots` a stayer in a slot above the number of people now working moves to the
+      lowest free slot (at that block only, in old slot order, before newcomers); 4 new
+      tests, 2 old tests got data without such a drop. PCH check: no names on grey, no
+      empty needed slots.
+- [x] **Bug (user, 2026-12-09): UKPC style tab, hour lines under shift boxes.** A box that
+      starts on a whole hour loses the thick dark red hour line on its left edge: in
+      `_write_box` (sheet_ukpc_individual_schedules.py) the first cell gets `left=THIN`,
+      which replaces the `HOUR_SIDE` drawn earlier. Wanted: a box edge (start or end) on a
+      whole hour keeps the thick hour line; a whole hour fully *inside* a box is erased (as
+      now). Probable fix: left = HOUR_SIDE when first_block is a whole hour, right =
+      HOUR_SIDE when block_after_last is (else THIN). Also check the team tabs (same
+      function). Tests first, e.g. start on the hour keeps it, end on the hour keeps it, an
+      hour inside the box has none, a start on :15 has a thin line.
+      **Done (2026-12-12, on `develop`, same commit as the slot gap):** `_edge_side(block)`
+      in `_write_shift` (shared by the team tabs) gives a shift edge on a whole hour the
+      hour line, otherwise a thin line; the 4 tests above. PCH check: every start and end
+      on a whole hour has the line.
 - [ ] Maybe: Question vetting, Manestage clean and Sardine duty by the same person
 - [ ] **Think about one-off event shifts (user, 2026-11-08; Claude: remind the user once
       the large-data test runs are done).** Reminded 2026-11-12. **Postponed (user,
