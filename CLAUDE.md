@@ -2231,6 +2231,21 @@ After the minimal viable scheduler:
          qualified person" exact;
       3. forced work that leaves no free run of the break length in a meal window;
       4. forced hours above a volunteer's limit per day or in total.
+      **2 and 3 done (2026-12-14, branch `feature/forced_work`, Claude on request):**
+      `forced_work(problem)` (public, tested directly), `_forced_work_too_long_lines` and
+      `_forced_work_without_meal_break_lines` in checks.py, one `ForcedWorkBreaksARule`
+      after checks 1 and 2; tests in tests/solving/checks/test_check_forced_work.py (17).
+      Two older tests got new data (the forced work check now catches their scenario):
+      the plain-NoScheduleFound test uses a minimum stretch conflict, an hours test has its
+      7 hours in pieces. 929 green.
+      **Next on the same branch (user's idea, 2026-12-14): room for meal breaks in total.**
+      Per post and meal window, each qualified volunteer can work at most W - L blocks of
+      the window (and at most their available blocks in it); if the sum is less than the
+      post's demand inside the window, no schedule (e.g. 2 drivers needed for a whole
+      12:00-13:00 lunch with 30-minute breaks, only 3 drivers: 3 x 30 min < 2 hours). Sound
+      (never a false alarm), not complete. Complements the forced work meal check (that
+      one also catches scattered forced blocks). Own helper `_meal_break_capacity_lines`,
+      raising MealBreakDoesNotFit, right after the forced work checks.
       Start with 3 and 2 (most likely on real data: posts only one or two people can do,
       e.g. Driving, Tech, GoH Security). Message e.g. "Mock Mane must work Driving Saturday
       10:00-15:00 (the only qualified driver), longer than the maximum work stretch of 3
