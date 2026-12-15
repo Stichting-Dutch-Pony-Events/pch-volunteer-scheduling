@@ -15,6 +15,10 @@ DAY_STARTS_AT_HOUR = 6
 SOFT_RULE_NAMES = {"fair_spread", "fewer_stretches", "preferred_max_stretch", "round_times",
                    "skill_score"}
 
+# How much a volunteer wants to attend an event (the levels of a wish).
+LIKE_TO_ATTEND = 1
+REALLY_WANT = 2
+
 
 def runs_of_consecutive_blocks(blocks) -> list[tuple[int, int]]:
     """Split blocks into runs of consecutive blocks, as (first_block, block_after_last).
@@ -53,6 +57,20 @@ class Volunteer:
     max_minutes_total: int | None = None
     # The team this volunteer belongs to, e.g. "Ticketing" (only for the output; "" = none).
     team: str = ""
+    # event code -> how much they want to attend it: LIKE_TO_ATTEND or REALLY_WANT
+    # (an event that is not here = no wish).
+    wishes: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass
+class Event:
+    """An event of the convention (a panel, a workshop, the music night), from the Events tab."""
+    code: str  # links the wishes to the event, e.g. "OPN"; unique
+    name: str  # the name in the form
+    # The blocks the event takes up: first_block up to, not including, block_after_last.
+    first_block: int
+    block_after_last: int
+    room: str = ""  # where it takes place ("" = not given)
 
 
 @dataclass
@@ -134,6 +152,8 @@ class Problem:
     # field(default_factory=dict): every Problem gets its own new, empty dict. A plain
     # "= {}" would be one dict shared by all Problems, so dataclasses refuse it.
     team_colours: dict[str, str] = field(default_factory=dict)
+    # The events of the convention, in the order of the Events tab (codes are unique).
+    events: list[Event] = field(default_factory=list)
 
 
 @dataclass
