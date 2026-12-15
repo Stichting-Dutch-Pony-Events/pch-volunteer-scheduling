@@ -2310,6 +2310,25 @@ After the minimal viable scheduler:
         helper variables, overlapping events just add up, no 0.9 cap), G wiring guard and
         `generate_large_example` with events and wishes for a timing check. The real
         workbooks (private computer) get the same Events changes when they are next opened.
+      **Where we left off (end of 2026-12-15, work laptop), branch `feature/event_wishes`,
+      everything committed (last commit `4fb6641`):** A, B and C are done and green
+      (`read_events` 41 cases, `read_wishes` 25 cases). **Step D: the 9 tests are written and
+      red, the code in `scheduler/reading/workbook.py` is the user's to write** (the tests in
+      test_read_problem.py: `_good_workbook()` and `GOOD_PROBLEM` now have events and wishes;
+      missing-tab test includes Events and Wishes; 4 cross-tab error cases; a spot check on
+      the test workbook; 2 guards that are green already). What to write: `REQUIRED_TABS` +
+      Events and Wishes, `TABS_NOT_USED_YET = ["ReadMe", "Fixed"]`, call `read_events(sheet,
+      settings)` and `read_wishes(sheet)`, the two cross-tab checks (nickname on Volunteers,
+      exact match; code on Events, exact match; messages start with "Wishes" and name the
+      nickname, then the code), `volunteer.wishes = wishes.get(nickname, {})`,
+      `Problem(events=...)`, then the docstrings. A trial in a scratch copy made all 1028
+      green. **Then:** E (the two weight rows as optional Settings), F (the soft rule), G
+      (wiring guard, the large example with events and wishes), then a PR into `develop`;
+      Problem.__post_init__ duplicate event codes is a later safety net. **On the personal
+      computer:** the two real workbooks need their Events codes to follow the new code rule
+      (at least 3 characters, A-Z and digits, first a letter) and their Events and Wishes
+      tabs need the headers; the Events tab in the real workbooks may still have the
+      "Check" column (harmless). The CSV import stays for when the volunteers are asked.
 - [x] Fair spread of hours (soft rule; done 2026-11-23, see step 2 of version 1.1)
 - [x] Output: with the stay-at-post rule, a gap can appear between slot columns when a
       post needs fewer people (see the stay-at-post item; cosmetic, the right people are
