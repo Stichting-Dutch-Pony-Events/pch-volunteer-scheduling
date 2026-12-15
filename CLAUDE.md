@@ -2295,9 +2295,12 @@ After the minimal viable scheduler:
         `parse_time_range` (night events stay under their day, End 06:00 = end of the day).
       - Wishes tab: Nickname, Event code, Level; the level text is "Really" or "Like" (case
         and spaces ignored), turned into REALLY_WANT / LIKE_TO_ATTEND in one place.
-      - Steps: A model (done), B `read_events` (41 test cases written, the user implements; the code rule is the last red part, the
-        pattern `[A-Z][A-Z0-9]{2,}`),
-        C `read_wishes` (nickname -> {code: level}), D `read_problem`: Events and Wishes
+      - Steps: A model (done), B `read_events` (done 2026-12-15; the code rule: three or more
+        characters, pattern `[A-Z][A-Z0-9]{2,}`), C `read_wishes` (done 2026-12-15, 25 cases;
+        a duplicate (nickname, code) is an error also with another level; the level is a
+        private `_parse_level`),
+        D `read_problem` (decided 2026-12-15: **Events and Wishes are required tabs, format
+        version stays 5**; tests written 2026-12-15, the user implements): Events and Wishes
         no longer "not used yet", cross-tab checks (wish for an unknown nickname or event
         code = error), fills `volunteer.wishes` and `Problem.events`, E the two weight
         rows ("Weight: miss a REALLY-want event" 100 / "... like-to-attend event" 20,
