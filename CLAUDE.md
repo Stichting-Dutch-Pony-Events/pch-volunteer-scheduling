@@ -2278,6 +2278,35 @@ After the minimal viable scheduler:
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
+      **Started 2026-12-15, branch `feature/event-wishes` (user made it). The CSV import
+      waits until the volunteers are actually asked (every volunteer lead may do it
+      differently); the Wishes tab is the interface.** Design (agreed 2026-12-15):
+      - Model: `Event(code, name, first_block, block_after_last, room="")`,
+        `Problem.events: list[Event]` (a list, not a dict: the code is part of the event; a
+        duplicate-code check in `Problem.__post_init__` later), `Volunteer.wishes: dict[str,
+        int]` (event code -> level; the volunteer *is* the nickname), constants
+        `LIKE_TO_ATTEND = 1` and `REALLY_WANT = 2` in model.py (numbers, not strings).
+      - Events tab: columns Code, Name in form, Room, Day, Start, End are read (all six
+        required as columns); "Name in 2026 sheet" and any other column is ignored; the
+        useless "Check" column was removed from the template and test workbook. **Code =
+        at least three characters, capital letters A-Z and digits, the first a letter**
+        (OPN, DR1, OPEN), unique; the name must be filled in (need not be unique); Room may be
+        empty. Start and End are two cells, joined as "start-end" and parsed with
+        `parse_time_range` (night events stay under their day, End 06:00 = end of the day).
+      - Wishes tab: Nickname, Event code, Level; the level text is "Really" or "Like" (case
+        and spaces ignored), turned into REALLY_WANT / LIKE_TO_ATTEND in one place.
+      - Steps: A model (done), B `read_events` (41 test cases written, the user implements; the code rule is the last red part, the
+        pattern `[A-Z][A-Z0-9]{2,}`),
+        C `read_wishes` (nickname -> {code: level}), D `read_problem`: Events and Wishes
+        no longer "not used yet", cross-tab checks (wish for an unknown nickname or event
+        code = error), fills `volunteer.wishes` and `Problem.events`, E the two weight
+        rows ("Weight: miss a REALLY-want event" 100 / "... like-to-attend event" 20,
+        optional, per time step; Meaning texts now say "per time step"), F the soft rule
+        `add_event_wishes_penalty` (switch "event_wishes"; per wish and per block of the
+        event where the volunteer works: the weight; plain `variable * weight` terms, no
+        helper variables, overlapping events just add up, no 0.9 cap), G wiring guard and
+        `generate_large_example` with events and wishes for a timing check. The real
+        workbooks (private computer) get the same Events changes when they are next opened.
 - [x] Fair spread of hours (soft rule; done 2026-11-23, see step 2 of version 1.1)
 - [x] Output: with the stay-at-post rule, a gap can appear between slot columns when a
       post needs fewer people (see the stay-at-post item; cosmetic, the right people are
