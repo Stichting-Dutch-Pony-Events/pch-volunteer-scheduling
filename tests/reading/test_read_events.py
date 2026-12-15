@@ -109,16 +109,16 @@ def test_empty_room_gives_an_empty_string():
     pytest.skip("not written yet")
 
 
-def test_empty_name_gives_an_empty_string():
-    """An event without a name in the form gets name "" (the code is what counts)."""
+def test_two_events_may_have_the_same_name():
+    """Names do not have to be unique (only the codes do): two events with one name are fine."""
     # Arrange
-    # Idea: one event with None in the Name in form cell
+    # Idea: two events with different codes, the same name (e.g. a workshop that runs twice)
 
     # Act
     # Idea: events = read_events(sheet, RULES)
 
     # Assert
-    # Idea: events[0].name == ""
+    # Idea: both events are read, with the same name
     pytest.skip("not written yet")
 
 
@@ -183,6 +183,19 @@ def test_row_with_values_but_no_code_raises_workbook_error():
 
     # Act
     # Idea: pytest.raises(WorkbookError, match="row 2")
+
+    # Assert
+    # (the match in the Act does the checking)
+    pytest.skip("not written yet")
+
+
+def test_event_without_a_name_raises_workbook_error():
+    """A row with a code but no name in the form is an error naming the row and the code."""
+    # Arrange
+    # Idea: one event with None in the Name in form cell
+
+    # Act
+    # Idea: pytest.raises(WorkbookError, match="row 2.*OPN")
 
     # Assert
     # (the match in the Act does the checking)
