@@ -65,7 +65,9 @@ class Volunteer:
 @dataclass
 class Event:
     """An event of the convention (a panel, a workshop, the music night), from the Events tab."""
-    code: str  # links the wishes to the event, e.g. "OPN"; unique
+    # Links the wishes to the event, e.g. "OPN" or "DR1": at least three characters, capital
+    # letters and digits, the first a letter; unique.
+    code: str
     name: str  # the name in the form
     # The blocks the event takes up: first_block up to, not including, block_after_last.
     first_block: int

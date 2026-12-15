@@ -246,6 +246,48 @@ def test_row_with_values_but_no_code_raises_workbook_error():
         read_events(sheet, RULES)
 
 
+# One reason per case. A code is at least three characters: capital letters A-Z and
+# digits, the first one a letter.
+INVALID_CODES = [
+    "OP",      # too short
+    "opn",     # small letters
+    "Opn",     # mixed case
+    "1PN",     # starts with a digit
+    "O N",     # a space inside
+    "OP-",     # a symbol
+    "\u00c9PN",  # a capital letter outside A-Z (E with an accent)
+]
+
+
+@pytest.mark.parametrize("code", INVALID_CODES)
+def test_code_that_is_not_capitals_and_digits_raises_workbook_error(code: str):
+    """A code must be at least 3 capital letters and digits, the first one a letter."""
+    # Arrange
+    rows = [_event_row(code=code)]
+    sheet = _events_sheet(rows)
+
+    # Act
+    # (Act and Assert on the same line)
+
+    # Assert
+    with pytest.raises(WorkbookError, match="Events, row 2.*code"):
+        read_events(sheet, RULES)
+
+
+@pytest.mark.parametrize("code", ["OP1", "O12", "OPEN", "WS12A"])
+def test_code_may_be_longer_and_have_digits_after_the_first_letter(code: str):
+    """A code may be longer than three characters and have digits, if it starts with a letter."""
+    # Arrange
+    rows = [_event_row(code=code)]
+    sheet = _events_sheet(rows)
+
+    # Act
+    events = read_events(sheet, RULES)
+
+    # Assert
+    assert events[0].code == code
+
+
 def test_event_without_a_name_raises_workbook_error():
     """A row with a code but no name in the form is an error naming the row and the code."""
     # Arrange
