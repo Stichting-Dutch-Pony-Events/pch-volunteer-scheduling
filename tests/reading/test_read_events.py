@@ -15,8 +15,12 @@ from scheduler.reading.events import read_events
 RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180, min_break_minutes=30,
                  days=("Friday", "Saturday", "Sunday"))
 
-# Like the real Events tab: Name in 2026 sheet and Check are not read.
-HEADER = ("Code", "Name in form", "Name in 2026 sheet", "Room", "Day", "Start", "End", "Check")
+# Like the real Events tab: Name in 2026 sheet is not read.
+HEADER = ("Code", "Name in form", "Name in 2026 sheet", "Room", "Day", "Start", "End")
+
+GOOD_ROWS = [
+    ["OPN", "Opening Ceremony", None, "Mane Hall", "Saturday", "10:30", "11:30"]
+]
 
 
 def _events_sheet(rows: list[tuple], header: tuple = HEADER) -> Worksheet:
@@ -34,6 +38,7 @@ def test_each_row_gives_an_event_in_the_order_of_the_sheet():
     """Every row becomes an Event with its code, name, room and blocks, in sheet order."""
     # Arrange
     # Idea: two events with every column filled in (e.g. OPN on Friday and DRW on Saturday)
+    row = ["OPN", "Opening Ceremony"]
 
     # Act
     # Idea: events = read_events(sheet, RULES)
@@ -122,11 +127,11 @@ def test_two_events_may_have_the_same_name():
     pytest.skip("not written yet")
 
 
-def test_name_in_2026_sheet_and_check_are_ignored():
-    """The columns Name in 2026 sheet and Check do not end up anywhere (and cannot cause errors)."""
+def test_name_in_2026_sheet_and_extra_columns_are_ignored():
+    """Name in 2026 sheet and any extra column (e.g. Notes) do not end up anywhere."""
     # Arrange
-    # Idea: fill both columns with odd text (e.g. a formula result or a note), also leave
-    # them out of the header entirely in a second sheet?
+    # Idea: fill Name in 2026 sheet and an extra Notes column with odd text (header and
+    # rows get one more column), and leave Name in 2026 sheet empty in a second event
 
     # Act
     # Idea: events = read_events(sheet, RULES)
