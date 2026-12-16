@@ -10,6 +10,8 @@ Where to find what, in the order a run goes through them:
                   hard_rules.py, soft_rules.py
     writing/      writes the output workbook: output.py (write_output), one sheet_<tab>.py
                   module per tab, colours.py and layout.py (shared by the tabs)
+    summary.py    a short summary of the schedule (summary_lines): printed after a run and
+                  shown on the Summary tab
 
 Used by all of them:
 

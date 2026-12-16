@@ -2,8 +2,13 @@
 
 summary_lines gives the lines; the command line prints them after a run and the Summary
 tab of the output shows them too. Plain text, no openpyxl, so it is easy to test.
+summary_lines first, then one helper per line in the same order, then small text helpers.
 """
-from scheduler.model import Problem, Schedule
+from scheduler.model import MINUTES_PER_BLOCK, REALLY_WANT, Problem, Schedule
+from scheduler.solving.soft_rules import fair_share_targets
+
+# An hour in blocks: the fair share line counts who is more than this above or below.
+BLOCKS_PER_HOUR = 60 // MINUTES_PER_BLOCK
 
 
 def summary_lines(problem: Problem, schedule: Schedule) -> list[str]:
@@ -17,4 +22,206 @@ def summary_lines(problem: Problem, schedule: Schedule) -> list[str]:
     (how many, shortest, longest, average, how many of exactly the minimum, how many longer
     than the preferred maximum); 7. post switches inside a work stretch.
     """
-    raise NotImplementedError
+    # The blocks each volunteer works, once for all lines: {name: {block, ...}}. Everyone
+    # is in it, also without work (an empty set).
+    blocks_of = {}
+    for volunteer in problem.volunteers:
+        blocks_of[volunteer.name] = set()
+    for name, post, block in schedule.assignments:
+        blocks_of[name].add(block)
+
+    return [_totals_line(blocks_of),
+            _hours_line(blocks_of),
+            _fair_share_line(problem, blocks_of),
+            _no_shift_line(blocks_of),
+            _event_wishes_line(problem, blocks_of),
+            _work_stretches_line(problem, schedule),
+            _post_switches_line(problem, schedule)]
+
+
+def _totals_line(blocks_of: dict[str, set[int]]) -> str:
+    """"45 volunteers, 364 hours of work." """
+    total_blocks = 0
+    for blocks in blocks_of.values():
+        total_blocks = total_blocks + len(blocks)
+
+    hours = "hour" if total_blocks == BLOCKS_PER_HOUR else "hours"
+    return (f"{_count_of(len(blocks_of), 'volunteer')}, "
+            f"{_hours_text(total_blocks)} {hours} of work.")
+
+
+def _hours_line(blocks_of: dict[str, set[int]]) -> str:
+    """"Hours per volunteer: 2 to 12.5 h, average 8.1 h." (no work counts as 0)"""
+    numbers = []
+    for blocks in blocks_of.values():
+        numbers.append(len(blocks))
+
+    if not numbers:
+        return "Hours per volunteer: no volunteers."
+
+    average_hours = sum(numbers) / len(numbers) / BLOCKS_PER_HOUR
+    return (f"Hours per volunteer: {_hours_text(min(numbers))} to "
+            f"{_hours_text(max(numbers))} h, average {average_hours:.1f} h.")
+
+
+def _fair_share_line(problem: Problem, blocks_of: dict[str, set[int]]) -> str:
+    """"Fair share: 30 within an hour of their share; 8 more than an hour above (most: Mock
+    Mane +2.5 h); 7 more than an hour below (most: Testy Hooves -2 h)."
+
+    Exactly an hour off still counts as within. The furthest off is named; between two
+    equally far off, the first in name order.
+    """
+    targets = fair_share_targets(problem)
+
+    within = 0
+    above = []   # (blocks above the share, name)
+    below = []   # (blocks below the share, name)
+    for name, blocks in blocks_of.items():
+        difference = len(blocks) - targets[name]
+        if difference > BLOCKS_PER_HOUR:
+            above.append((difference, name))
+        elif difference < -BLOCKS_PER_HOUR:
+            below.append((-difference, name))
+        else:
+            within = within + 1
+
+    return (f"Fair share: {within} within an hour of their share; "
+            f"{_furthest_off(above, 'above', '+')}; "
+            f"{_furthest_off(below, 'below', '-')}.")
+
+
+def _furthest_off(off: list[tuple[int, str]], direction: str, sign: str) -> str:
+    """"8 more than an hour above (most: Mock Mane +2.5 h)", or "nobody more than an hour
+    above" when off is empty. off holds (blocks off the share, name).
+    """
+    if not off:
+        return f"nobody more than an hour {direction}"
+
+    # Furthest off first; between equals, name order.
+    off.sort(key=lambda entry: (-entry[0], entry[1]))
+    blocks, name = off[0]
+    return (f"{len(off)} more than an hour {direction} "
+            f"(most: {name} {sign}{_hours_text(blocks)} h)")
+
+
+def _no_shift_line(blocks_of: dict[str, set[int]]) -> str:
+    """"No shift at all: Dummy Dash, Mock Mane." (name order) or "No shift at all: nobody." """
+    names = []
+    for name, blocks in blocks_of.items():
+        if not blocks:
+            names.append(name)
+
+    if not names:
+        return "No shift at all: nobody."
+    return f"No shift at all: {', '.join(sorted(names))}."
+
+
+def _event_wishes_line(problem: Problem, blocks_of: dict[str, set[int]]) -> str:
+    """"Event wishes: 1 h worked during REALLY-wishes (1 volunteer), 0.5 h during
+    like-wishes (1 volunteer)." or "Event wishes: none in the input."
+
+    A block in two wished events counts once, at the highest level (like the soft rule).
+    """
+    events = {}
+    for event in problem.events:
+        events[event.code] = event
+
+    anyone_has_wishes = False
+    really_blocks = 0     # blocks worked during a REALLY-wish, all volunteers together
+    like_blocks = 0       # the same for like-wishes (blocks not already in a REALLY-wish)
+    really_volunteers = 0
+    like_volunteers = 0
+    for volunteer in problem.volunteers:
+        if volunteer.wishes:
+            anyone_has_wishes = True
+
+        # The blocks of their wished events, per level.
+        really = set()
+        like = set()
+        for code, level in volunteer.wishes.items():
+            event = events[code]
+            event_blocks = set(range(event.first_block, event.block_after_last))
+            if level == REALLY_WANT:
+                really = really | event_blocks
+            else:
+                like = like | event_blocks
+        like = like - really   # a block in both counts once, as REALLY
+
+        worked = blocks_of[volunteer.name]
+        if worked & really:
+            really_blocks = really_blocks + len(worked & really)
+            really_volunteers = really_volunteers + 1
+        if worked & like:
+            like_blocks = like_blocks + len(worked & like)
+            like_volunteers = like_volunteers + 1
+
+    if not anyone_has_wishes:
+        return "Event wishes: none in the input."
+    return (f"Event wishes: {_hours_text(really_blocks)} h worked during REALLY-wishes "
+            f"({_count_of(really_volunteers, 'volunteer')}), {_hours_text(like_blocks)} h "
+            f"during like-wishes ({_count_of(like_volunteers, 'volunteer')}).")
+
+
+def _work_stretches_line(problem: Problem, schedule: Schedule) -> str:
+    """"Work stretches: 290, from 1 to 3 h, average 1.6 h; 40 of exactly the minimum (1 h),
+    12 longer than the preferred maximum (2 h)." or "Work stretches: none."
+    """
+    lengths = []   # in blocks, every stretch of every volunteer
+    for volunteer in problem.volunteers:
+        for first_block, block_after_last in schedule.work_stretches_of(volunteer.name):
+            lengths.append(block_after_last - first_block)
+
+    if not lengths:
+        return "Work stretches: none."
+
+    minimum = problem.settings.min_stretch_minutes // MINUTES_PER_BLOCK
+    preferred_maximum = problem.settings.preferred_max_stretch_minutes // MINUTES_PER_BLOCK
+    exactly_the_minimum = 0
+    longer_than_preferred = 0
+    for length in lengths:
+        if length == minimum:
+            exactly_the_minimum = exactly_the_minimum + 1
+        if length > preferred_maximum:
+            longer_than_preferred = longer_than_preferred + 1
+
+    average_hours = sum(lengths) / len(lengths) / BLOCKS_PER_HOUR
+    return (f"Work stretches: {len(lengths)}, from {_hours_text(min(lengths))} to "
+            f"{_hours_text(max(lengths))} h, average {average_hours:.1f} h; "
+            f"{exactly_the_minimum} of exactly the minimum ({_hours_text(minimum)} h), "
+            f"{longer_than_preferred} longer than the preferred maximum "
+            f"({_hours_text(preferred_maximum)} h).")
+
+
+def _post_switches_line(problem: Problem, schedule: Schedule) -> str:
+    """"Post switches inside a work stretch: 12, by 9 volunteers." or "...: none."
+
+    A stretch spent at k posts in a row has k - 1 switches, so a volunteer's switches are
+    their shifts (runs at one post) minus their stretches.
+    """
+    switches = 0
+    volunteers = 0
+    for volunteer in problem.volunteers:
+        their_switches = (len(schedule.shifts_of(volunteer.name))
+                          - len(schedule.work_stretches_of(volunteer.name)))
+        if their_switches > 0:
+            switches = switches + their_switches
+            volunteers = volunteers + 1
+
+    if switches == 0:
+        return "Post switches inside a work stretch: none."
+    return (f"Post switches inside a work stretch: {switches}, "
+            f"by {_count_of(volunteers, 'volunteer')}.")
+
+
+def _hours_text(blocks: int) -> str:
+    """A number of blocks as hours, exact to the quarter: 8 -> "2", 9 -> "2.25", 2 -> "0.5"."""
+    hours = blocks / BLOCKS_PER_HOUR
+    # Two decimals, then drop trailing zeros and a trailing point: "2.50" -> "2.5", "2.00" -> "2".
+    return f"{hours:.2f}".rstrip("0").rstrip(".")
+
+
+def _count_of(count: int, word: str) -> str:
+    """"1 volunteer", "2 volunteers", "0 volunteers"."""
+    if count == 1:
+        return f"1 {word}"
+    return f"{count} {word}s"
