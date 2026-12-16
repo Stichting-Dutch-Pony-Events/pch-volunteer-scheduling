@@ -295,15 +295,17 @@ tests/writing/        (tests of writing the output workbook) test_write_output.p
                       _teams.py (the team tabs)
 tests/command_line/   test_main.py (tests of the command line)
 tools/                generate_large_example.py: writes tests/data/large_input.xlsx, a
-                      made-up workbook at PCH scale (45 "Volunteer 01".., 24 posts, ~390
-                      person-hours; fixed seed, so the same file every time) for timing
-                      runs. Run `python -m tools.generate_large_example [out.xlsx]`.
-                      Tuned 2026-12-09 (work laptop): hard only 8-9 s, round times only
-                      ~23 s optimal, all soft rules hit the 10 min limit (gap ~69%);
-                      PCH: ~14 s / 62 s / limit (gap 54%). Quarter-hour demand edges
-                      made round times far slower (~190 s) but PCH has none, so the
-                      demand is on the half hour. Not real data: free to run any time.
-                      Later (user): an anonymised PCH set for real comparisons.
+                      made-up workbook in the shape of the PCH 2026 draft (measured
+                      2026-12-16, numbers only): 45 "Volunteer 01".., teams of 3/6/15/10/5/5
+                      + 1 without, 28 posts (4 without demand), team-only and open posts,
+                      364 person-hours on PCH's opening hours, 34 invented events (Friday
+                      ones not on the form), 24 wishers within 3 REALLY / 5 like (128
+                      wishes). Fixed seed, so the same file every time. Run `python -m
+                      tools.generate_large_example [out.xlsx]`. Timing 2026-12-16 (personal
+                      laptop, all soft rules): model 3.4 s, first schedule 42 s, limit
+                      reached, penalty 5,832, gap 59%; PCH the same day: 3.0 s, 63 s,
+                      6,012, 70%. Not real data: free to run any time. Older version
+                      (2026-12-09, no events) had ~390 person-hours, 24 posts.
 templates/            VolunteerInput_template.xlsx: empty input workbook (all tabs and
                       headers, Settings with example values from PonyCon Holland 2026,
                       no volunteer data). In git: .gitignore allows `templates/*.xlsx`.
@@ -2310,6 +2312,16 @@ After the minimal viable scheduler:
         helper variables, overlapping events just add up, no 0.9 cap), G wiring guard and
         `generate_large_example` with events and wishes for a timing check. The real
         workbooks (private computer) get the same Events changes when they are next opened.
+      **Step G done (2026-12-16, personal laptop, Claude on its own with the user's
+      permission to commit):** the large example mimics PCH incl. events and wishes (see
+      tools/ in the layout); README Status ticked; the missing test (unknown event code
+      with both weights 0 still raises) is committed **red**: the early `return []` for
+      `costs_nothing` skips the code check, so the user moves that check before it. Then
+      the PR into `develop` (text in the scratchpad). Fairness findings (DATA_NOTES.md and
+      README): wishers work ~0.7 h below their fair share, non-wishers ~0.75 h above,
+      mostly through skills; the user will limit the form to 3 REALLY / 5 like wishes.
+      Options for later: a budget of wished blocks per volunteer, or fair spread that also
+      costs below the share; tune weights once the limits are in the form.
       **Status 2026-12-16 (work laptop; continue on the personal laptop), branch
       `feature/event_wishes`: steps A-F are done, 1056 green.** D (`read_problem` reads Events
       and Wishes, cross-tab checks), E (the two weight rows) and F (the soft rule) are done:

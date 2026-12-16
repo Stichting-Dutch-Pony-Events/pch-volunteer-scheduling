@@ -82,7 +82,8 @@ Version 1.1 makes the schedule nicer and easier to read.
       who would have to work longer than the maximum or through a meal window, or too few
       people to cover a post and still all take their meal break
 - [ ] Maybe: check any schedule against the rules, also one changed by hand afterwards
-- [ ] Event wishes (REALLY want / would like to attend), read from the form answers
+- [x] Event wishes: volunteers are spared during events they REALLY want or would like
+      to attend (Events and Wishes tabs; reading the form answers directly comes later)
 - [ ] More output: a "no double booking" check tab
 - [ ] More output: an "Assignments" tab, one row per shift with room for notes; later
       also read back in, to check or change an existing schedule
