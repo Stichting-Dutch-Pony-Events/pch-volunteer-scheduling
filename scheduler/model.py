@@ -42,12 +42,12 @@ def runs_of_consecutive_blocks(blocks) -> list[tuple[int, int]]:
     return runs
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Volunteer:
     """A volunteer and the posts they may work."""
     name: str  # the nickname used in the schedule
-    # post -> skill level: 1 can, 2 good at it / likes it, 3 main role (missing = never)
-    skills: dict[str, int]
+    # The team this volunteer belongs to, e.g. "Ticketing" (only for the output; "" = none).
+    team: str = ""
     # The blocks this volunteer can work (empty = never). For the whole weekend use
     # all_blocks(settings).
     available_blocks: set[int]
@@ -55,8 +55,8 @@ class Volunteer:
     # in minutes (None = no limit). The workbook gives whole hours.
     max_minutes_per_day: int | None = None
     max_minutes_total: int | None = None
-    # The team this volunteer belongs to, e.g. "Ticketing" (only for the output; "" = none).
-    team: str = ""
+    # post -> skill level: 1 can, 2 good at it / likes it, 3 main role (missing = never)
+    skills: dict[str, int]
     # event code -> how much they want to attend it: LIKE_TO_ATTEND or REALLY_WANT
     # (an event that is not here = no wish).
     wishes: dict[str, int] = field(default_factory=dict)
