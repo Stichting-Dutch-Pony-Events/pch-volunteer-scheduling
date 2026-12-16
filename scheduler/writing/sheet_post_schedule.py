@@ -38,6 +38,14 @@ HEADER_ALIGNMENT = Alignment(horizontal="center")
 CLOSED_GREY = "A6A6A6"
 NOT_NEEDED_GREY = "D9D9D9"
 
+# The fills of the body, made once and shared by every cell: a new fill per cell would make
+# openpyxl compare it with all fills it already knows, every time (slow on a large tab).
+# SLOT_FILLS has a fill for every colour slot_colour can give.
+MEAL_FILL = fill(MEAL_COLOUR)
+SLOT_FILLS = {CLOSED_GREY: fill(CLOSED_GREY),
+              NOT_NEEDED_GREY: fill(NOT_NEEDED_GREY),
+              "": fill("")}
+
 
 def create_post_schedule_sheet(workbook: Workbook, problem: Problem, schedule: Schedule) -> None:
     """Add the tab "Post schedule" to the workbook: one row per block, one column per post slot.
@@ -97,14 +105,14 @@ def create_post_schedule_sheet(workbook: Workbook, problem: Problem, schedule: S
         # Day and Time light orange when this block is in a meal window.
         if is_meal_time(first_block=block, block_after_last=block + 1,
                         settings=problem.settings):
-            sheet.cell(row=row_number, column=1).fill = fill(MEAL_COLOUR)
-            sheet.cell(row=row_number, column=2).fill = fill(MEAL_COLOUR)
+            sheet.cell(row=row_number, column=1).fill = MEAL_FILL
+            sheet.cell(row=row_number, column=2).fill = MEAL_FILL
 
         # The slot cells in their grey (closed / not needed) or white (needed): slot_colour
         # decides.
         for column, (post, slot) in enumerate(columns, start=3):
             colour = slot_colour(problem, post, slot, block)
-            sheet.cell(row=row_number, column=column).fill = fill(colour)
+            sheet.cell(row=row_number, column=column).fill = SLOT_FILLS[colour]
 
     # 5. Keep the header row and the Day and Time columns in view when scrolling.
     sheet.freeze_panes = "C2"
