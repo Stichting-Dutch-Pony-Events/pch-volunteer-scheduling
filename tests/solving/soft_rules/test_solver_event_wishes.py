@@ -391,3 +391,19 @@ def test_wish_for_an_event_that_is_not_in_the_problem_raises_value_error():
     # Assert
     with pytest.raises(ValueError, match="XYZ"):
         add_event_wishes_penalty(model, problem, works)
+
+
+def test_wish_for_an_unknown_event_raises_value_error_even_when_both_weights_are_zero():
+    """The unknown event code is still an error when the wishes cost nothing (both weights 0)."""
+    # Arrange
+    free_settings = replace(RULES, weight_miss_really_want=0, weight_miss_like_to_attend=0)
+    volunteers = [_make_volunteer(name="Mock Mane", wishes={"XYZ": REALLY_WANT})]
+    problem = _make_problem(volunteers=volunteers, events=[], settings=free_settings)
+    model, works = _model_and_works(problem)
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(ValueError, match="XYZ"):
+        add_event_wishes_penalty(model, problem, works)
