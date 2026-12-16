@@ -10,6 +10,7 @@ from openpyxl import Workbook
 from scheduler.model import Problem, Schedule
 from scheduler.writing.sheet_individual_schedules import create_individual_schedules_sheet
 from scheduler.writing.sheet_post_schedule import create_post_schedule_sheet
+from scheduler.writing.sheet_summary import create_summary_sheet
 from scheduler.writing.sheet_ukpc_individual_schedules import (
     create_team_schedules_sheets, create_ukpc_individual_schedules_sheet)
 
@@ -19,7 +20,8 @@ def write_output(problem: Problem, schedule: Schedule, path: str | Path) -> None
 
     The table of contents of the output: a new workbook, one create_<name>_sheet call per
     tab ("Post schedule", "Individual schedules", "Individual schedules (UKPC)", then one
-    "Team ..." tab per team), then save. A path that does not end in .xlsx is a ValueError.
+    "Team ..." tab per team, "Summary"), then save. A path that does not end in .xlsx is a
+    ValueError.
     """
     # 1. Only .xlsx for now (like read_problem); other file types maybe later.
     if Path(path).suffix.lower() != ".xlsx":
@@ -34,6 +36,7 @@ def write_output(problem: Problem, schedule: Schedule, path: str | Path) -> None
     create_individual_schedules_sheet(workbook, problem, schedule)
     create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
     create_team_schedules_sheets(workbook, problem, schedule)
+    create_summary_sheet(workbook, problem, schedule)
 
     # 4. Save. An existing file at path is overwritten without asking.
     workbook.save(path)
