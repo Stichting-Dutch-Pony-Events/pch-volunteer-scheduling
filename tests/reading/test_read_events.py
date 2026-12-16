@@ -288,18 +288,17 @@ def test_code_may_be_longer_and_have_digits_after_the_first_letter(code: str):
     assert events[0].code == code
 
 
-def test_event_without_a_name_raises_workbook_error():
-    """A row with a code but no name in the form is an error naming the row and the code."""
+def test_event_without_a_name_in_the_form_gets_an_empty_string():
+    """An event that was not on the form (no name in form) is fine and gets name ""."""
     # Arrange
     rows = [_event_row(code="OPN", name=None)]
     sheet = _events_sheet(rows)
 
     # Act
-    # (Act and Assert on the same line)
+    events = read_events(sheet, RULES)
 
     # Assert
-    with pytest.raises(WorkbookError, match=r"Events, row 2 \(OPN\).*name"):
-        read_events(sheet, RULES)
+    assert events[0].name == ""
 
 
 def test_same_code_twice_raises_workbook_error():

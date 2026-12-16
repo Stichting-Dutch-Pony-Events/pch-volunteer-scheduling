@@ -19,13 +19,13 @@ def read_events(sheet: Worksheet, settings: Settings) -> list[Event]:
     are two cells; they are joined and parsed with parse_time_range, so an event may pass
     midnight (it stays under its Day) and an End of 06:00 means the end of the convention
     day. The code is at least three characters: capital letters A-Z and digits, the first a
-    letter (OPN, DR1, OPEN), and unique. Room may be empty (""); the name must be filled in
-    but need not be unique. A completely empty row is skipped; a tab with only a header
-    gives []. Raises WorkbookError (naming the row, and the code where possible) for a
-    missing column, a row without a code, a code that is shorter than three characters, has
-    anything but capital letters and digits or does not start with a letter, a row without
-    a name, a code that appears twice, an invalid Day, Start or End, or an End that is not
-    after the Start.
+    letter (OPN, DR1, OPEN), and unique. Room and Name in form may be empty ("": an event
+    that was not on the form has no name there); the name need not be unique. A completely
+    empty row is skipped; a tab with only a header gives []. Raises WorkbookError (naming
+    the row, and the code where possible) for a missing column, a row without a code, a
+    code that is shorter than three characters, has anything but capital letters and digits
+    or does not start with a letter, a code that appears twice, an invalid Day, Start or
+    End, or an End that is not after the Start.
     """
     debug_print(f"read_events: reading tab {sheet.title}")
     columns = find_columns(sheet, ["Code", "Name in form", "Room", "Day", "Start", "End"])
@@ -64,10 +64,6 @@ def read_events(sheet: Worksheet, settings: Settings) -> list[Event]:
         # Check code is unique
         if code in codes:
             raise WorkbookError(f"Events, row {row}: the code {code!r} appears more than once.")
-
-        # The name in the form must be filled in (it need not be unique)
-        if name == "":
-            raise WorkbookError(f"Events, row {row} ({code}): no name in form.")
 
         # Parse timespan
         timespan_str = start + "-" + end
