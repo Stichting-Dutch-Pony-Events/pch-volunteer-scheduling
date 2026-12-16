@@ -6,7 +6,7 @@ from ortools.sat.python import cp_model
 
 from scheduler.debug import debug_print
 from scheduler.errors import NoScheduleFound, TimeLimitReached
-from scheduler.model import Problem, Schedule
+from scheduler.model import Problem, Schedule, SearchPoint
 from scheduler.solving import checks, hard_rules, soft_rules, variables
 
 
@@ -53,13 +53,13 @@ def solve(problem: Problem, time_limit_seconds: int | None = None,
 
     # Run CP-SAT (Ctrl+C stops it and keeps the best schedule so far)
     solver = make_cp_sat_solver(time_limit_seconds=time_limit_seconds)
-    reporter = _FirstScheduleReporter(on_first_schedule)
-    status = run_cp_sat(solver, model, reporter, on_stopping)
+    recorder = _ScheduleRecorder(on_first_schedule)
+    status = run_cp_sat(solver, model, recorder, on_stopping)
 
     # Stop here if CP-SAT found no schedule
     raise_if_no_schedule(status=status, time_limit_seconds=time_limit_seconds)
 
-    return _read_schedule(solver, works, status)
+    return _read_schedule(solver, works, status, recorder.progress)
 
 
 def make_cp_sat_solver(time_limit_seconds: int | None) -> cp_model.CpSolver:
@@ -78,9 +78,9 @@ def make_cp_sat_solver(time_limit_seconds: int | None) -> cp_model.CpSolver:
     return solver
 
 
-class _FirstScheduleReporter(cp_model.CpSolverSolutionCallback):
-    """Passes CP-SAT's first schedule on to on_first_schedule; later (better) ones are not
-    reported.
+class _ScheduleRecorder(cp_model.CpSolverSolutionCallback):
+    """Records every schedule CP-SAT finds (a SearchPoint in progress) and passes the first
+    one on to on_first_schedule; later (better) ones are only recorded.
 
     CP-SAT calls on_solution_callback for every schedule it finds while searching. It wants
     an object of this kind, not a plain function, so this class sits in between.
@@ -89,15 +89,20 @@ class _FirstScheduleReporter(cp_model.CpSolverSolutionCallback):
     def __init__(self, on_first_schedule: Callable[[float, int], None] | None) -> None:
         super().__init__()   # CP-SAT's own part of the object must be set up as well
         self.on_first_schedule = on_first_schedule
-        self.already_reported = False
+        self.progress: list[SearchPoint] = []
 
     def on_solution_callback(self) -> None:
         """Called by CP-SAT for every schedule it finds."""
-        if self.on_first_schedule is None or self.already_reported:
-            return
-        self.already_reported = True
-        # wall_time = seconds since CP-SAT started; objective_value = this schedule's penalty.
-        self.on_first_schedule(self.wall_time, round(self.objective_value))
+        # wall_time = seconds since CP-SAT started; objective_value = this schedule's
+        # penalty; best_objective_bound = no schedule can do better than this (so far).
+        self.progress.append(SearchPoint(seconds=self.wall_time,
+                                         penalty=round(self.objective_value),
+                                         lowest_possible_penalty=round(
+                                             self.best_objective_bound)))
+
+        # Only the first schedule is reported.
+        if self.on_first_schedule is not None and len(self.progress) == 1:
+            self.on_first_schedule(self.wall_time, round(self.objective_value))
 
 
 def run_cp_sat(solver: cp_model.CpSolver, model: cp_model.CpModel,
@@ -174,17 +179,26 @@ def raise_if_no_schedule(status: int, time_limit_seconds: int | None) -> None:
         raise NoScheduleFound("No schedule meets all the hard rules.")
 
 
-def _read_schedule(solver: cp_model.CpSolver, works: variables.Works,
-                   status: int) -> Schedule:
+def _read_schedule(solver: cp_model.CpSolver, works: variables.Works, status: int,
+                   progress: list[SearchPoint]) -> Schedule:
     """The schedule CP-SAT found: every variable set to 1 is an assignment. The Schedule
-    also says whether CP-SAT proved it optimal, its penalty and the lowest penalty possible.
+    also says whether CP-SAT proved it optimal, its penalty and the lowest penalty possible,
+    and how the search went: the progress recorded while searching, plus a last point for
+    the end of the search (CP-SAT may have raised the lowest possible penalty since the
+    last schedule it found).
     """
     assignments = set()
     for key, variable in works.items():
         if solver.value(variable) == 1:
             assignments.add(key)
 
+    penalty = round(solver.objective_value)
+    lowest_possible_penalty = round(solver.best_objective_bound)
+    end_of_search = SearchPoint(seconds=solver.wall_time, penalty=penalty,
+                                lowest_possible_penalty=lowest_possible_penalty)
+
     return Schedule(assignments=assignments,
                     proven_optimal=(status == cp_model.OPTIMAL),
-                    penalty=round(solver.objective_value),
-                    lowest_possible_penalty=round(solver.best_objective_bound))
+                    penalty=penalty,
+                    lowest_possible_penalty=lowest_possible_penalty,
+                    progress=progress + [end_of_search])
