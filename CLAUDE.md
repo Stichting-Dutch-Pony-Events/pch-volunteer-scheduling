@@ -2231,6 +2231,9 @@ After the minimal viable scheduler:
       a meal break is shorter than the minimum break (then it is effectively the minimum).
       **Found on the way (to look into):** writing the Post schedule tab takes 25.9 s on
       UKPC (1 s on PCH); probably the per-cell styling since the cosmetics; profile it.
+      **Done (2026-12-16, on `develop`):** it was `sheet.max_row` in the row loop (openpyxl
+      searches every cell on each call: quadratic) plus a new fill per cell; now a row counter
+      and shared fills (`MEAL_FILL`, `SLOT_FILLS`). UKPC 20.9 s -> 0.73 s.
 - [ ] **Next step (agreed 2026-12-14): pre-checks for forced work**, own branch from
       `develop` after PR #13 (e.g. `feature/forced_work_checks`). Forced work: when a post
       needs exactly as many people at a block as there are qualified and available
