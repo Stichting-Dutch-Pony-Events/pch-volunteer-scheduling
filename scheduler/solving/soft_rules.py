@@ -303,6 +303,16 @@ def add_event_wishes_penalty(model: cp_model.CpModel, problem: Problem,
     the sum. Raises ValueError for a wish for an event code that is not in problem.events
     (read_problem checks this, so it only happens for a Problem made by hand).
     """
+    # step 0: check if there is a wish present with an unknown event code.
+    event_dict: dict[str, Event] = {}
+    for event in problem.events:
+        event_dict[event.code] = event
+
+    for volunteer in problem.volunteers:
+        for event_code in volunteer.wishes.keys():
+            if event_code not in event_dict:
+                raise ValueError(f"Unknown event code {event_code!r}")
+
     # The rule is off, or both weights are 0 (it would cost nothing): no terms, no variables.
     weights = {LIKE_TO_ATTEND: problem.settings.weight_miss_like_to_attend,
                REALLY_WANT: problem.settings.weight_miss_really_want}
@@ -316,9 +326,6 @@ def add_event_wishes_penalty(model: cp_model.CpModel, problem: Problem,
     debug_print("add_event_wishes_penalty: adding the rule")
 
     lookup = variables_by_volunteer_and_block(works=works)
-    event_dict: dict[str, Event] = {}
-    for event in problem.events:
-        event_dict[event.code] = event
 
     penalties = []
     for volunteer in problem.volunteers:
@@ -326,10 +333,6 @@ def add_event_wishes_penalty(model: cp_model.CpModel, problem: Problem,
         # highest weight wins (they can only attend one event at a time), so no summing.
         block_weights = {}
         for event_code, level in volunteer.wishes.items():
-            # Check the code first, so an unknown code is found even when its weight is 0.
-            if event_code not in event_dict:
-                raise ValueError(f"Unknown event code {event_code!r}")
-
             if weights[level] == 0:
                 continue
 
