@@ -25,6 +25,11 @@ CHART_COLUMN = "E"
 CHART_WIDTH = 18
 CHART_HEIGHT = 9
 
+# The colours of the two lines (Penalty, Lowest possible penalty): blue and orange, easy to
+# tell apart, also when printed. LINE_WIDTH is in EMU, Excel's unit (12700 = 1 point).
+LINE_COLOURS = {2: "2F5597", 3: "C55A11"}
+LINE_WIDTH = 22225
+
 
 def create_summary_sheet(workbook: Workbook, problem: Problem, schedule: Schedule) -> None:
     """Add the tab "Summary": a bold title, the summary lines (summary_lines) one per row,
@@ -86,7 +91,6 @@ def _add_progress_chart(sheet: Worksheet, header_row: int, points: int) -> None:
 
     chart = ScatterChart()
     chart.title = "Penalty while searching"
-    chart.style = 13
     chart.x_axis.title = "Seconds"
     chart.y_axis.title = "Penalty"
     chart.width = CHART_WIDTH
@@ -94,6 +98,15 @@ def _add_progress_chart(sheet: Worksheet, header_row: int, points: int) -> None:
     # Newer Excel versions hide the axes of an openpyxl chart unless told otherwise.
     chart.x_axis.delete = False
     chart.y_axis.delete = False
+    # The titles next to the plot and the legend at the top (under the title; at the bottom
+    # it runs into the title of the seconds), instead of on top of the lines.
+    chart.title.overlay = False
+    chart.x_axis.title.overlay = False
+    chart.y_axis.title.overlay = False
+    chart.legend.position = "t"
+    # Whole seconds along the bottom, and only horizontal grid lines.
+    chart.x_axis.number_format = "0"
+    chart.x_axis.majorGridlines = None
 
     seconds = Reference(sheet, min_col=1, min_row=first_row, max_row=last_row)
     for column in [2, 3]:   # Penalty, Lowest possible penalty
@@ -101,7 +114,11 @@ def _add_progress_chart(sheet: Worksheet, header_row: int, points: int) -> None:
         series = Series(values, seconds, title_from_data=False)
         # The line's name is its header cell, so the legend says what it is.
         series.tx = _header_cell_reference(sheet, header_row, column)
-        series.marker.symbol = "circle"
+        # A plain line in its own colour; no dots (a long search has hundreds of points).
+        series.marker.symbol = "none"
+        series.graphicalProperties.line.solidFill = LINE_COLOURS[column]
+        series.graphicalProperties.line.width = LINE_WIDTH
+        series.smooth = False
         chart.series.append(series)
 
     sheet.add_chart(chart, f"{CHART_COLUMN}{header_row}")
