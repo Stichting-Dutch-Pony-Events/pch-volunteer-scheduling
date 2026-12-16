@@ -62,17 +62,18 @@ class Volunteer:
     wishes: dict[str, int] = field(default_factory=dict)
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Event:
     """An event of the convention (a panel, a workshop, the music night), from the Events tab."""
     # Links the wishes to the event, e.g. "OPN" or "DR1": at least three characters, capital
     # letters and digits, the first a letter; unique.
     code: str
     name: str  # the name in the form
-    # The blocks the event takes up: first_block up to, not including, block_after_last.
+    room: str = ""  # where it takes place ("" = not given)
+    # The blocks the event takes up (from Day, Start and End): first_block up to, not
+    # including, block_after_last.
     first_block: int
     block_after_last: int
-    room: str = ""  # where it takes place ("" = not given)
 
 
 @dataclass
