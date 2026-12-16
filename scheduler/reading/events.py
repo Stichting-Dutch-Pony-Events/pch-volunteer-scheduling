@@ -77,7 +77,8 @@ def read_events(sheet: Worksheet, settings: Settings) -> list[Event]:
 
         # Record event
         codes.append(code)
-        events.append(Event(code, name, first_block, block_after_last, room))
+        events.append(Event(code=code, name=name, room=room,
+                            first_block=first_block, block_after_last=block_after_last))
 
     return events
 

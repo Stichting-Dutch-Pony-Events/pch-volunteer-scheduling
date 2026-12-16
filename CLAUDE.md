@@ -2310,6 +2310,27 @@ After the minimal viable scheduler:
         helper variables, overlapping events just add up, no 0.9 cap), G wiring guard and
         `generate_large_example` with events and wishes for a timing check. The real
         workbooks (private computer) get the same Events changes when they are next opened.
+      **Status 2026-12-16 (work laptop; continue on the personal laptop), branch
+      `feature/event_wishes`: steps A-F are done, 1056 green.** D (`read_problem` reads Events
+      and Wishes, cross-tab checks), E (the two weight rows) and F (the soft rule) are done:
+      `add_event_wishes_penalty` in soft_rules.py (switch "event_wishes"; per volunteer per
+      block of a wished event the **highest** weight of the wishes covering it, never the sum;
+      one term `LinearExpr.sum(variables at any post) * weight`; a block without variables
+      (not available) gets no term; weight 0 skipped, both weights 0 = off; a wish for a code
+      not in `problem.events` = ValueError, checked before the weight-0 skip; the events are
+      looked up in a dict made inside the rule); one line in `solve()`; tests in
+      tests/solving/soft_rules/test_solver_event_wishes.py (21 cases, checked against a trial
+      and without the rule: the 6 preference tests go red). The dataclasses `Problem`, `Event`
+      and `Volunteer` are `kw_only=True`, their fields in the order of the workbook tabs, all
+      calls use keywords. `ALL_SOFT_RULES` in test_read_problem.py and test_read_settings.py
+      has "event_wishes". **Left to do:** (G) `tools/generate_large_example.py` with events
+      and wishes for a timing check (the template already has the tabs), then a PR into
+      `develop`; a test that an unknown event code with weight 0 still raises; maybe
+      `Problem.__post_init__` (duplicate event codes, wish for an unknown event); README
+      Status. **On the personal laptop first:** the real workbooks (see the to-do at the end
+      of this item, backups first, notes in DATA_NOTES.md), then a real-data run with
+      permission (event wishes need the Wishes filled in to have any effect).
+      Older note from the end of 2026-12-15:
       **Where we left off (end of 2026-12-15, work laptop), branch `feature/event_wishes`,
       everything committed (last commit `4fb6641`):** A, B and C are done and green
       (`read_events` 41 cases, `read_wishes` 25 cases). **Step D: the 9 tests are written and
@@ -2325,7 +2346,12 @@ After the minimal viable scheduler:
       green. **Then:** E (the two weight rows as optional Settings), F (the soft rule), G
       (wiring guard, the large example with events and wishes), then a PR into `develop`;
       Problem.__post_init__ duplicate event codes is a later safety net. **On the personal
-      computer:** the two real workbooks need their Events codes to follow the new code rule
+      computer:** the Meaning texts of the two rows "Weight: miss a REALLY-want event" and
+      "Weight: miss a like-to-attend event" (Settings tab, both real workbooks, backups
+      first): copy the new texts from the template ("Penalty per time step (15 minutes) a
+      volunteer works during an event ... Optional: empty or missing = 100 / 20"); the
+      values stay as they are. Also the two real workbooks need their Events codes to follow
+      the new code rule
       (at least 3 characters, A-Z and digits, first a letter) and their Events and Wishes
       tabs need the headers; the Events tab in the real workbooks may still have the
       "Check" column (harmless). The CSV import stays for when the volunteers are asked.

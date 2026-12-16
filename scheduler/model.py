@@ -12,8 +12,8 @@ DAY_STARTS_AT_HOUR = 6
 # The names that may be used in Settings.soft_rules to switch a soft rule on (each one is
 # a function in solving/soft_rules.py). Settings refuses any other name, so a typo can't
 # silently switch nothing on. Add the name here when adding a soft rule.
-SOFT_RULE_NAMES = {"fair_spread", "fewer_stretches", "preferred_max_stretch", "round_times",
-                   "skill_score"}
+SOFT_RULE_NAMES = {"event_wishes", "fair_spread", "fewer_stretches", "preferred_max_stretch",
+                   "round_times", "skill_score"}
 
 # How much a volunteer wants to attend an event (the levels of a wish).
 LIKE_TO_ATTEND = 1
@@ -42,12 +42,12 @@ def runs_of_consecutive_blocks(blocks) -> list[tuple[int, int]]:
     return runs
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Volunteer:
     """A volunteer and the posts they may work."""
     name: str  # the nickname used in the schedule
-    # post -> skill level: 1 can, 2 good at it / likes it, 3 main role (missing = never)
-    skills: dict[str, int]
+    # The team this volunteer belongs to, e.g. "Ticketing" (only for the output; "" = none).
+    team: str = ""
     # The blocks this volunteer can work (empty = never). For the whole weekend use
     # all_blocks(settings).
     available_blocks: set[int]
@@ -55,24 +55,25 @@ class Volunteer:
     # in minutes (None = no limit). The workbook gives whole hours.
     max_minutes_per_day: int | None = None
     max_minutes_total: int | None = None
-    # The team this volunteer belongs to, e.g. "Ticketing" (only for the output; "" = none).
-    team: str = ""
+    # post -> skill level: 1 can, 2 good at it / likes it, 3 main role (missing = never)
+    skills: dict[str, int]
     # event code -> how much they want to attend it: LIKE_TO_ATTEND or REALLY_WANT
     # (an event that is not here = no wish).
     wishes: dict[str, int] = field(default_factory=dict)
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Event:
     """An event of the convention (a panel, a workshop, the music night), from the Events tab."""
     # Links the wishes to the event, e.g. "OPN" or "DR1": at least three characters, capital
     # letters and digits, the first a letter; unique.
     code: str
-    name: str  # the name in the form ("" = the event was not on the form)
-    # The blocks the event takes up: first_block up to, not including, block_after_last.
+    name: str  # the name in the form
+    room: str = ""  # where it takes place ("" = the event was not on the form)
+    # The blocks the event takes up (from Day, Start and End): first_block up to, not
+    # including, block_after_last.
     first_block: int
     block_after_last: int
-    room: str = ""  # where it takes place ("" = not given)
 
 
 @dataclass
@@ -133,6 +134,10 @@ class Settings:
     # Penalty points for every time block (15 minutes) a volunteer works above their fair
     # share of the work (see fair_share_targets in solving/soft_rules.py).
     weight_over_fair_share: int = 4
+    # Penalty points for every time block (15 minutes) a volunteer works during an event
+    # they REALLY want to attend, or would like to attend (see Volunteer.wishes).
+    weight_miss_really_want: int = 100
+    weight_miss_like_to_attend: int = 20
 
     def __post_init__(self) -> None:
         """Check the settings right after initialisation."""
@@ -142,20 +147,20 @@ class Settings:
                                  + ", ".join(sorted(SOFT_RULE_NAMES)))
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Problem:
     """Everything the solver needs: who can work, where, and how many people when."""
-    volunteers: list[Volunteer]
-    posts: list[Post]
-    # (post, block) -> number of volunteers needed (missing = closed)
-    demand: dict[tuple[str, int], int]
     settings: Settings = Settings()
+    volunteers: list[Volunteer]
     # team -> colour in the output as six hex digits in capitals ("" = no colour, white).
     # field(default_factory=dict): every Problem gets its own new, empty dict. A plain
     # "= {}" would be one dict shared by all Problems, so dataclasses refuse it.
     team_colours: dict[str, str] = field(default_factory=dict)
+    posts: list[Post]
     # The events of the convention, in the order of the Events tab (codes are unique).
     events: list[Event] = field(default_factory=list)
+    # (post, block) -> number of volunteers needed (missing = closed)
+    demand: dict[tuple[str, int], int]
 
 
 @dataclass

@@ -43,12 +43,14 @@ def read_settings(sheet: Worksheet) -> Settings:
     per time step), Weight: start or end off the half hour (points per start or end),
     Weight: work stretch (points per stretch), Weight: work stretch longer than preferred
     (points per time step beyond the preferred maximum), Weight: work above fair share
-    (points per time step above a volunteer's fair share) and Preferred maximum work stretch
-    (minutes on the grid, at least 15 and, when filled in, not more than the maximum work
-    stretch); whole numbers of at least 0, a missing row or empty Value gives the default
-    in Settings. Every soft rule is switched on. Settings the scheduler does not
-    use yet (meals, the other weights) are accepted and ignored. Raises WorkbookError for
-    a missing, empty, duplicate or unknown setting, or a value that is not allowed.
+    (points per time step above a volunteer's fair share), Weight: miss a REALLY-want event
+    and Weight: miss a like-to-attend event (points per time step worked during such an
+    event) and Preferred maximum work stretch (minutes on the grid, at least 15 and, when
+    filled in, not more than the maximum work stretch); whole numbers of at least 0, a
+    missing row or empty Value gives the default in Settings. Every soft rule is switched
+    on. Settings the scheduler does not use yet (Shift start step) are accepted and
+    ignored. Raises WorkbookError for a missing, empty, duplicate or unknown setting, or a
+    value that is not allowed.
     """
     debug_print(f"read_settings: reading tab {sheet.title}")
     # 1. Every setting as text, by name; then the names: nothing unknown, nothing missing.
@@ -113,6 +115,12 @@ def read_settings(sheet: Worksheet) -> Settings:
             defaults.weight_over_preferred_stretch)
         weight_over_fair_share = _optional_whole_number_setting(
             unparsed_settings, "Weight: work above fair share", defaults.weight_over_fair_share)
+        weight_miss_really_want = _optional_whole_number_setting(
+            unparsed_settings, "Weight: miss a REALLY-want event",
+            defaults.weight_miss_really_want)
+        weight_miss_like_to_attend = _optional_whole_number_setting(
+            unparsed_settings, "Weight: miss a like-to-attend event",
+            defaults.weight_miss_like_to_attend)
 
         meal_windows = []
         for name, text in unparsed_settings.items():
@@ -159,6 +167,8 @@ def read_settings(sheet: Worksheet) -> Settings:
                     weight_work_stretch=weight_work_stretch,
                     weight_over_preferred_stretch=weight_over_preferred_stretch,
                     weight_over_fair_share=weight_over_fair_share,
+                    weight_miss_really_want=weight_miss_really_want,
+                    weight_miss_like_to_attend=weight_miss_like_to_attend,
                     meal_windows=tuple(meal_windows),
                     soft_rules=frozenset(SOFT_RULE_NAMES))
 
