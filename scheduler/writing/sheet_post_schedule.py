@@ -83,26 +83,28 @@ def create_post_schedule_sheet(workbook: Workbook, problem: Problem, schedule: S
     # 4. One row per block, Day and Time light orange at meal times, its slot cells grey or
     #    white. The cells follow the same columns list as the header, so each nickname lands
     #    under the right header. .get gives None (an empty cell) when nobody sits in that
-    #    slot during this block.
-    for block in rows_to_show(problem, margin=MARGIN_BLOCKS):
+    #    slot during this block. row_number counts along with the rows appended: asking
+    #    openpyxl for sheet.max_row instead would search every cell written so far, each time
+    #    (very slow on a large tab).
+    for row_number, block in enumerate(rows_to_show(problem, margin=MARGIN_BLOCKS),
+                                       start=FIRST_ROW):
         day, time = day_and_time_of(block, problem.settings)
-        row = [day, time]
+        values = [day, time]
         for post, slot in columns:
-            row.append(names.get((post, slot, block)))
-        sheet.append(row)
+            values.append(names.get((post, slot, block)))
+        sheet.append(values)
 
-        # Day and Time light orange when this block is in a meal window; sheet.max_row is
-        # the row just appended.
+        # Day and Time light orange when this block is in a meal window.
         if is_meal_time(first_block=block, block_after_last=block + 1,
                         settings=problem.settings):
-            sheet.cell(row=sheet.max_row, column=1).fill = fill(MEAL_COLOUR)
-            sheet.cell(row=sheet.max_row, column=2).fill = fill(MEAL_COLOUR)
+            sheet.cell(row=row_number, column=1).fill = fill(MEAL_COLOUR)
+            sheet.cell(row=row_number, column=2).fill = fill(MEAL_COLOUR)
 
         # The slot cells in their grey (closed / not needed) or white (needed): slot_colour
         # decides.
         for column, (post, slot) in enumerate(columns, start=3):
             colour = slot_colour(problem, post, slot, block)
-            sheet.cell(row=sheet.max_row, column=column).fill = fill(colour)
+            sheet.cell(row=row_number, column=column).fill = fill(colour)
 
     # 5. Keep the header row and the Day and Time columns in view when scrolling.
     sheet.freeze_panes = "C2"
