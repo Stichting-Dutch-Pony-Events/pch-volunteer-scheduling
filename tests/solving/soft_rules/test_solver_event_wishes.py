@@ -26,6 +26,51 @@ ALL_DAYS = all_blocks(RULES)
 # the list), so in every preference test the volunteer who should work is FIRST in the list.
 # After implementing, check with a few seeds that these tests go red without the rule.
 
+# The event most tests use: the first hour (blocks 0-3, so block_after_last is 4).
+OPENING_CEREMONY = Event(code="OPN", name="Opening Ceremony", room="Mane Hall",
+                         first_block=0, block_after_last=4)
+
+
+def _make_volunteer(name: str, wishes: dict[str, int] | None = None, skill: int = 1,
+                    available_blocks: set[int] | None = None) -> Volunteer:
+    """A volunteer qualified for Tickets with this skill score.
+
+    They are available the whole convention unless available_blocks says otherwise, and have
+    no wishes unless wishes gives them (event code -> REALLY_WANT or LIKE_TO_ATTEND).
+    """
+    if wishes is None:
+        wishes = {}
+    if available_blocks is None:
+        available_blocks = set(ALL_DAYS)    # a copy, so volunteers never share one set
+
+    return Volunteer(name=name, skills={"Tickets": skill}, available_blocks=available_blocks,
+                     wishes=wishes)
+
+
+def _make_problem(volunteers: list[Volunteer], events: list[Event], people_needed: int = 1,
+                  blocks: range = range(0, 8), settings: Settings = RULES) -> Problem:
+    """A problem with one post, Tickets, that needs people_needed people in each of blocks.
+
+    The default is 1 person for 2 hours (blocks 0-7), and the settings of this file.
+    """
+    demand = {}
+    for block in blocks:
+        demand[("Tickets", block)] = people_needed
+
+    return Problem(settings=settings, volunteers=volunteers, posts=[Post("Tickets")],
+                   events=events, demand=demand)
+
+
+def _model_and_works(problem: Problem) -> tuple[cp_model.CpModel, Works]:
+    """A new model with the solver's variables for this problem.
+
+    For the tests that call add_event_wishes_penalty directly, without solving.
+    """
+    model = cp_model.CpModel()
+    works = create_variables(model, problem)
+
+    return (model, works)
+
 
 # Behaviour, through solve().
 
@@ -33,73 +78,123 @@ ALL_DAYS = all_blocks(RULES)
 def test_volunteer_who_wants_to_attend_does_not_work_during_the_event(level: int):
     """Of two qualified volunteers, the one with a wish for the event is spared during it."""
     # Arrange
-    # Idea: Testy Hooves FIRST (no wish), Mock Mane with the wish; Tickets needs 1 person in
-    # blocks 0-7 (2 hours); the event is blocks 0-3. Expected: Testy Hooves works every block.
+    # Testy Hooves FIRST (no wish), Mock Mane with the wish; Tickets needs 1 person in
+    # blocks 0-3 (1 hour), exactly the event (blocks 0-3). Expected: Testy Hooves works
+    # every block. (Demand after the event would be free for Mock Mane to take.)
+    volunteers = [_make_volunteer(name="Testy Hooves"),
+                  _make_volunteer(name="Mock Mane", wishes={"OPN": level})]
+
+    problem = _make_problem(volunteers=volunteers,
+                            events=[OPENING_CEREMONY],
+                            blocks=range(0, 4))
+
+    expected = set()
+    for block in range(0, 4):
+        expected.add(("Testy Hooves", "Tickets", block))
 
     # Act
-    # Idea: schedule = solve(problem)
+    schedule = solve(problem)
 
     # Assert
-    # Idea: the assignments equal the expected set (build it with a loop over range(0, 8))
-    pytest.skip("not written yet")
+    assert schedule.assignments == expected
 
 
 def test_volunteer_who_wants_to_attend_still_works_outside_the_event():
     """The rule moves the work during the event to someone else; it does not stop the wisher."""
     # Arrange
-    # Idea: Mock Mane (the wisher, available all days) and Testy Hooves (available only in
+    # Mock Mane (the wisher, available all days) and Testy Hooves (available only in
     # blocks 4-7, the event). Tickets needs 1 person in blocks 0-11 (3 hours). Without the
     # rule Mock Mane could work all 12 blocks (exactly the maximum). Mock Mane goes LAST in
     # the list.
+    volunteers = [_make_volunteer(name="Testy Hooves", available_blocks=set(range(4, 8))),
+                  _make_volunteer(name="Mock Mane", wishes={"OPN": REALLY_WANT})]
+
+    problem = _make_problem(volunteers=volunteers,
+                            events=[replace(OPENING_CEREMONY, first_block=4, block_after_last=8)],
+                            blocks=range(0, 12))
+
+    expected = set()
+    for block in [*range(0, 4), *range(8, 12)]:
+        expected.add(("Mock Mane", "Tickets", block))
+    for block in range(4, 8):
+        expected.add(("Testy Hooves", "Tickets", block))
 
     # Act
-    # Idea: schedule = solve(problem)
+    schedule = solve(problem)
 
     # Assert
-    # Idea: Testy Hooves works blocks 4-7, Mock Mane works blocks 0-3 and 8-11
-    # (use [*range(0, 4), *range(8, 12)], like the other tests)
-    pytest.skip("not written yet")
+    assert schedule.assignments == expected
 
 
 def test_really_want_is_spared_before_like_to_attend():
     """With the same event wished by two volunteers, the one who only likes it works."""
     # Arrange
-    # Idea: Testy Hooves (LIKE_TO_ATTEND) FIRST, Mock Mane (REALLY_WANT) second; Tickets
+    # Testy Hooves (LIKE_TO_ATTEND) FIRST, Mock Mane (REALLY_WANT) second; Tickets
     # needs 1 person during the event (blocks 0-7).
+    volunteers = [_make_volunteer(name="Testy Hooves", wishes={"OPN": LIKE_TO_ATTEND}),
+                  _make_volunteer(name="Mock Mane", wishes={"OPN": REALLY_WANT})]
+
+    problem = _make_problem(volunteers=volunteers,
+                            events=[replace(OPENING_CEREMONY, first_block=0, block_after_last=8)])
+
+    expected = set()
+    for block in range(0, 8):
+        expected.add(("Testy Hooves", "Tickets", block))
 
     # Act
-    # Idea: schedule = solve(problem)
+    schedule = solve(problem)
 
     # Assert
-    # Idea: Testy Hooves works every block
-    pytest.skip("not written yet")
+    assert schedule.assignments == expected
 
 
 def test_weights_come_from_the_settings():
     """With the two weights reversed, the volunteer who only likes the event is spared."""
     # Arrange
-    # Idea: the same two volunteers as the test above, but Mock Mane FIRST; new settings with
+    # The same two volunteers as the test above, but Mock Mane FIRST; new settings with
     # replace(RULES, weight_miss_really_want=20, weight_miss_like_to_attend=100)
+    volunteers = [_make_volunteer(name="Mock Mane", wishes={"OPN": REALLY_WANT}),
+                  _make_volunteer(name="Testy Hooves", wishes={"OPN": LIKE_TO_ATTEND})]
+
+    new_settings = replace(RULES, weight_miss_really_want=20,
+                           weight_miss_like_to_attend=100)
+
+    problem = _make_problem(volunteers=volunteers,
+                            events=[replace(OPENING_CEREMONY, first_block=0, block_after_last=8)],
+                            settings=new_settings)
+
+    expected = set()
+    for block in range(0, 8):
+        expected.add(("Mock Mane", "Tickets", block))
 
     # Act
-    # Idea: schedule = solve(problem)
+    schedule = solve(problem)
 
     # Assert
-    # Idea: Mock Mane works every block
-    pytest.skip("not written yet")
+    assert schedule.assignments == expected
 
 
 def test_wish_gives_way_to_the_demand():
     """When the post needs two people during the event, both work although both want it."""
     # Arrange
-    # Idea: two volunteers with a wish for the same event (blocks 0-7), Tickets needs 2
+    # Two volunteers with a wish for the same event (blocks 0-7), Tickets needs 2
+    volunteers = [_make_volunteer(name="Mock Mane", wishes={"OPN": REALLY_WANT}),
+                  _make_volunteer(name="Testy Hooves", wishes={"OPN": LIKE_TO_ATTEND})]
+
+    problem = _make_problem(volunteers=volunteers,
+                            events=[replace(OPENING_CEREMONY, first_block=0, block_after_last=8)],
+                            people_needed=2)
+
+    expected = set()
+    for block in range(0, 8):
+        expected.add(("Mock Mane", "Tickets", block))
+        expected.add(("Testy Hooves", "Tickets", block))
 
     # Act
-    # Idea: schedule = solve(problem)
+    schedule = solve(problem)
 
     # Assert
-    # Idea: for each block of range(0, 8), two people at Tickets
-    pytest.skip("not written yet")
+    assert schedule.assignments == expected
 
 
 @pytest.mark.parametrize("like_weight, expected_worker", [(20, "Testy Hooves"),
@@ -108,17 +203,35 @@ def test_weight_decides_between_the_wish_and_the_skill_score(like_weight: int,
                                                              expected_worker: str):
     """A high weight spares the wisher although their skill score is better; a low one not."""
     # Arrange
-    # Idea: both rules on (replace(RULES, soft_rules=frozenset({"event_wishes",
-    # "skill_score"}), weight_miss_like_to_attend=like_weight)). Mock Mane: skill score 3
-    # (costs 0 per block) with a LIKE_TO_ATTEND wish; Testy Hooves: skill score 1 (6 per
-    # block), no wish. Expected worker goes FIRST in the list in both cases.
+    # Mock Mane: skill score 3 (costs 0 per block) with a LIKE_TO_ATTEND wish for the event;
+    # Testy Hooves: skill score 1 (6 per block), no wish. The event is blocks 0-3, so the
+    # wish costs 4 x like_weight, and the lower skill score 4 x 6 = 24. The volunteer who
+    # should work goes FIRST in the list.
+    mock_mane = _make_volunteer(name="Mock Mane", wishes={"OPN": LIKE_TO_ATTEND}, skill=3)
+    testy_hooves = _make_volunteer(name="Testy Hooves", skill=1)
+
+    if expected_worker == "Testy Hooves":
+        volunteers = [testy_hooves, mock_mane]
+    else:
+        volunteers = [mock_mane, testy_hooves]
+
+    both_rules = replace(RULES, soft_rules=frozenset({"event_wishes", "skill_score"}),
+                         weight_miss_like_to_attend=like_weight)
+
+    problem = _make_problem(volunteers=volunteers,
+                            events=[OPENING_CEREMONY],
+                            blocks=range(0, 4),
+                            settings=both_rules)
+
+    expected = set()
+    for block in range(0, 4):
+        expected.add((expected_worker, "Tickets", block))
 
     # Act
-    # Idea: schedule = solve(problem)
+    schedule = solve(problem)
 
     # Assert
-    # Idea: expected_worker works every block of the event
-    pytest.skip("not written yet")
+    assert schedule.assignments == expected
 
 
 # Counting wishes. Like in test_solver_round_times.py: one volunteer's work is fixed by hand
@@ -182,15 +295,16 @@ def test_each_block_worked_during_a_wished_event_costs_the_weight(
     """Working during a wished event costs the weight per block; overlapping wishes cost the
     highest weight once."""
     # Arrange
-    # Idea: model, problem, works = _model_with_fixed_work(wishes, pieces); the penalties from
-    # add_event_wishes_penalty; model.minimize(cp_model.LinearExpr.sum(penalties)); a CpSolver
+    model, problem, works = _model_with_fixed_work(wishes=wishes, pieces=pieces)
+    penalties = add_event_wishes_penalty(model, problem, works)
+    model.minimize(cp_model.LinearExpr.sum(penalties))
+    solver = cp_model.CpSolver()
 
     # Act
-    # Idea: solver.solve(model)
+    solver.solve(model)
 
     # Assert
-    # Idea: solver.objective_value == expected_penalty
-    pytest.skip("not written yet")
+    assert solver.objective_value == expected_penalty
 
 
 # Switching the rule on and off, and the terms it returns. The rule is called directly (no
@@ -199,64 +313,81 @@ def test_each_block_worked_during_a_wished_event_costs_the_weight(
 def test_event_wishes_penalty_that_is_off_returns_nothing():
     """With the event wishes rule switched off, add_event_wishes_penalty returns no terms."""
     # Arrange
-    # Idea: replace(RULES, soft_rules=frozenset()); Mock Mane with a wish and the event
+    # Same wish and event as a rule that is on would count, but no soft rule switched on.
+    no_rules = replace(RULES, soft_rules=frozenset())
+    volunteers = [_make_volunteer(name="Mock Mane", wishes={"OPN": REALLY_WANT})]
+    problem = _make_problem(volunteers=volunteers,
+                            events=[OPENING_CEREMONY],
+                            settings=no_rules)
+    model, works = _model_and_works(problem)
 
     # Act
-    # Idea: penalties = add_event_wishes_penalty(model, problem, works)
+    penalties = add_event_wishes_penalty(model, problem, works)
 
     # Assert
-    # Idea: penalties == []
-    pytest.skip("not written yet")
+    assert penalties == []
 
 
 def test_event_wishes_penalty_gives_a_term_for_each_block_they_could_work():
     """Only blocks where the volunteer has a variable give a term (the rest is impossible)."""
     # Arrange
-    # Idea: event on blocks 4-7, Mock Mane available only in blocks 0-5 (set(range(0, 6))),
-    # Tickets needs 1 person in blocks 0-7, a REALLY_WANT wish for the event
+    # The event is blocks 4-7, but Mock Mane can only work blocks 0-5: so only blocks 4 and
+    # 5 have a variable (and a term).
+    volunteers = [_make_volunteer(name="Mock Mane", wishes={"OPN": REALLY_WANT},
+                                  available_blocks=set(range(0, 6)))]
+    problem = _make_problem(volunteers=volunteers,
+                            events=[replace(OPENING_CEREMONY, first_block=4,
+                                            block_after_last=8)])
+    model, works = _model_and_works(problem)
 
     # Act
-    # Idea: penalties = add_event_wishes_penalty(model, problem, works)
+    penalties = add_event_wishes_penalty(model, problem, works)
 
     # Assert
-    # Idea: len(penalties) == 2 (blocks 4 and 5)
-    pytest.skip("not written yet")
+    assert len(penalties) == 2
 
 
 def test_event_wishes_penalty_with_weight_zero_returns_nothing():
     """A wish whose weight is 0 costs nothing, so it gives no terms."""
     # Arrange
-    # Idea: replace(RULES, weight_miss_really_want=0); a REALLY_WANT wish only
+    free_settings = replace(RULES, weight_miss_really_want=0)
+    volunteers = [_make_volunteer(name="Mock Mane", wishes={"OPN": REALLY_WANT})]
+    problem = _make_problem(volunteers=volunteers,
+                            events=[OPENING_CEREMONY],
+                            settings=free_settings)
+    model, works = _model_and_works(problem)
 
     # Act
-    # Idea: penalties = add_event_wishes_penalty(model, problem, works)
+    penalties = add_event_wishes_penalty(model, problem, works)
 
     # Assert
-    # Idea: penalties == []
-    pytest.skip("not written yet")
+    assert penalties == []
 
 
 def test_volunteer_without_wishes_gives_no_terms():
     """A volunteer who has no wishes adds nothing, even when events exist."""
     # Arrange
-    # Idea: Mock Mane without wishes, one event in problem.events
+    volunteers = [_make_volunteer(name="Mock Mane")]
+    problem = _make_problem(volunteers=volunteers, events=[OPENING_CEREMONY])
+    model, works = _model_and_works(problem)
 
     # Act
-    # Idea: penalties = add_event_wishes_penalty(model, problem, works)
+    penalties = add_event_wishes_penalty(model, problem, works)
 
     # Assert
-    # Idea: penalties == []
-    pytest.skip("not written yet")
+    assert penalties == []
 
 
 def test_wish_for_an_event_that_is_not_in_the_problem_raises_value_error():
     """A wish for an event code that is not in problem.events is an error naming the code."""
     # Arrange
-    # Idea: Mock Mane with the wish {"XYZ": REALLY_WANT}, problem.events = []
+    volunteers = [_make_volunteer(name="Mock Mane", wishes={"XYZ": REALLY_WANT})]
+    problem = _make_problem(volunteers=volunteers, events=[])
+    model, works = _model_and_works(problem)
 
     # Act
-    # (Act and Assert on the same line)
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
 
     # Assert
-    # Idea: pytest.raises(ValueError, match="XYZ") around add_event_wishes_penalty(...)
-    pytest.skip("not written yet")
+    with pytest.raises(ValueError, match="XYZ"):
+        add_event_wishes_penalty(model, problem, works)
