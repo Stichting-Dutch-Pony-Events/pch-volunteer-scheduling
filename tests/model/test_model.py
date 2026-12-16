@@ -192,6 +192,18 @@ def test_schedule_made_by_hand_is_not_proven_optimal_and_has_no_penalty():
     assert schedule.lowest_possible_penalty is None
 
 
+def test_schedule_made_by_hand_has_no_search_progress():
+    """A Schedule made without the solver has no search progress (an empty list)."""
+    # Arrange
+    # (No arrange needed)
+
+    # Act
+    schedule = Schedule(assignments=set())
+
+    # Assert
+    assert schedule.progress == []
+
+
 def test_consecutive_blocks_form_one_work_stretch():
     """Blocks 0-3 at one post form a single work stretch (0, 4)."""
     # Arrange

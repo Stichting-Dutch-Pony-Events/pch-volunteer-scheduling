@@ -163,6 +163,18 @@ class Problem:
     demand: dict[tuple[str, int], int]
 
 
+@dataclass(frozen=True)
+class SearchPoint:
+    """One moment in CP-SAT's search, for the progress graph on the Summary tab.
+
+    seconds: how long CP-SAT had been searching; penalty: the best schedule found so far;
+    lowest_possible_penalty: no schedule can do better than this (CP-SAT's best bound then).
+    """
+    seconds: float
+    penalty: int
+    lowest_possible_penalty: int
+
+
 @dataclass
 class Schedule:
     """The solver's answer: who works where in which block."""
@@ -174,6 +186,9 @@ class Schedule:
     penalty: int | None = None
     # No schedule can have a lower penalty than this (CP-SAT's best bound).
     lowest_possible_penalty: int | None = None
+    # How the search went: one point for every schedule CP-SAT found, in time order, plus
+    # one when the search ended (empty = not made by the solver).
+    progress: list[SearchPoint] = field(default_factory=list)
 
     def people_at(self, post: str, block: int) -> set[str]:
         """Names of the volunteers working at this post during this block."""
