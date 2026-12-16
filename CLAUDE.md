@@ -2325,7 +2325,12 @@ After the minimal viable scheduler:
       green. **Then:** E (the two weight rows as optional Settings), F (the soft rule), G
       (wiring guard, the large example with events and wishes), then a PR into `develop`;
       Problem.__post_init__ duplicate event codes is a later safety net. **On the personal
-      computer:** the two real workbooks need their Events codes to follow the new code rule
+      computer:** the Meaning texts of the two rows "Weight: miss a REALLY-want event" and
+      "Weight: miss a like-to-attend event" (Settings tab, both real workbooks, backups
+      first): copy the new texts from the template ("Penalty per time step (15 minutes) a
+      volunteer works during an event ... Optional: empty or missing = 100 / 20"); the
+      values stay as they are. Also the two real workbooks need their Events codes to follow
+      the new code rule
       (at least 3 characters, A-Z and digits, first a letter) and their Events and Wishes
       tabs need the headers; the Events tab in the real workbooks may still have the
       "Check" column (harmless). The CSV import stays for when the volunteers are asked.
