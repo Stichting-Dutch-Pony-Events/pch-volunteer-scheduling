@@ -146,20 +146,20 @@ class Settings:
                                  + ", ".join(sorted(SOFT_RULE_NAMES)))
 
 
-@dataclass
+@dataclass(kw_only=True)
 class Problem:
     """Everything the solver needs: who can work, where, and how many people when."""
-    volunteers: list[Volunteer]
-    posts: list[Post]
-    # (post, block) -> number of volunteers needed (missing = closed)
-    demand: dict[tuple[str, int], int]
     settings: Settings = Settings()
+    volunteers: list[Volunteer]
     # team -> colour in the output as six hex digits in capitals ("" = no colour, white).
     # field(default_factory=dict): every Problem gets its own new, empty dict. A plain
     # "= {}" would be one dict shared by all Problems, so dataclasses refuse it.
     team_colours: dict[str, str] = field(default_factory=dict)
+    posts: list[Post]
     # The events of the convention, in the order of the Events tab (codes are unique).
     events: list[Event] = field(default_factory=list)
+    # (post, block) -> number of volunteers needed (missing = closed)
+    demand: dict[tuple[str, int], int]
 
 
 @dataclass
