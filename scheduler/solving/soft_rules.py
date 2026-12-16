@@ -286,3 +286,17 @@ def add_fair_spread_penalty(model: cp_model.CpModel, problem: Problem,
         penalties.append(over * weight)
 
     return penalties
+
+
+def add_event_wishes_penalty(model: cp_model.CpModel, problem: Problem,
+                             works: Works) -> list[cp_model.LinearExpr]:
+    """Soft rule: volunteers do not work during events they want to attend.
+
+    Every block of an event that a volunteer works (at any post) costs the weight of their
+    wish for it: settings.weight_miss_really_want for REALLY_WANT, or
+    settings.weight_miss_like_to_attend for LIKE_TO_ATTEND. A volunteer can only attend one
+    event at a time, so when wishes overlap, a block costs the highest of their weights, not
+    the sum. Raises ValueError for a wish for an event code that is not in problem.events
+    (read_problem checks this, so it only happens for a Problem made by hand).
+    """
+    raise NotImplementedError("add_event_wishes_penalty is not written yet")

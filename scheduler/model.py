@@ -12,8 +12,8 @@ DAY_STARTS_AT_HOUR = 6
 # The names that may be used in Settings.soft_rules to switch a soft rule on (each one is
 # a function in solving/soft_rules.py). Settings refuses any other name, so a typo can't
 # silently switch nothing on. Add the name here when adding a soft rule.
-SOFT_RULE_NAMES = {"fair_spread", "fewer_stretches", "preferred_max_stretch", "round_times",
-                   "skill_score"}
+SOFT_RULE_NAMES = {"event_wishes", "fair_spread", "fewer_stretches", "preferred_max_stretch",
+                   "round_times", "skill_score"}
 
 # How much a volunteer wants to attend an event (the levels of a wish).
 LIKE_TO_ATTEND = 1
