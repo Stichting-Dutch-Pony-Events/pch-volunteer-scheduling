@@ -33,6 +33,8 @@ GOOD_ROWS = [
     ("Weight: work stretch", 19),
     ("Weight: work stretch longer than preferred", 5),
     ("Weight: work above fair share", 3),
+    ("Weight: miss a REALLY-want event", 90),
+    ("Weight: miss a like-to-attend event", 15),
     ("Preferred maximum work stretch", 105),
     ("Saturday lunch", "12:00-14:00"),
 ]
@@ -49,6 +51,7 @@ GOOD_SETTINGS = Settings(min_stretch_minutes=45, max_stretch_minutes=150,
                          weight_skill_score_1=5, weight_skill_score_2=3, weight_skill_score_3=1,
                          weight_off_round_time=7, weight_work_stretch=19,
                          weight_over_preferred_stretch=5, weight_over_fair_share=3,
+                         weight_miss_really_want=90, weight_miss_like_to_attend=15,
                          min_break_breakfast_minutes=15, min_break_lunch_minutes=45,
                          min_break_dinner_minutes=60,
                          meal_windows=(("Saturday lunch", 120, 128),),
@@ -69,6 +72,8 @@ OPTIONAL_SETTINGS = [("Weight: skill score 1", "weight_skill_score_1", 6),
                      ("Weight: work stretch longer than preferred",
                       "weight_over_preferred_stretch", 6),
                      ("Weight: work above fair share", "weight_over_fair_share", 4),
+                     ("Weight: miss a REALLY-want event", "weight_miss_really_want", 100),
+                     ("Weight: miss a like-to-attend event", "weight_miss_like_to_attend", 20),
                      ("Preferred maximum work stretch", "preferred_max_stretch_minutes", 120),
                      ("Breakfast break length", "min_break_breakfast_minutes", 30),
                      ("Lunch break length", "min_break_lunch_minutes", 30),
@@ -179,7 +184,7 @@ def test_the_same_setting_twice_raises_workbook_error():
 def test_known_settings_the_scheduler_does_not_use_yet_are_accepted():
     """A known setting the scheduler doesn't use yet is accepted (and ignored for now)."""
     # Arrange
-    rows = GOOD_ROWS + [("Weight: miss a like-to-attend event", 30)]   # + makes a new list
+    rows = GOOD_ROWS + [("Shift start step", 30)]   # + makes a new list
     sheet = _settings_sheet(rows)
 
     # Act

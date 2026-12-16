@@ -133,6 +133,10 @@ class Settings:
     # Penalty points for every time block (15 minutes) a volunteer works above their fair
     # share of the work (see fair_share_targets in solving/soft_rules.py).
     weight_over_fair_share: int = 4
+    # Penalty points for every time block (15 minutes) a volunteer works during an event
+    # they REALLY want to attend, or would like to attend (see Volunteer.wishes).
+    weight_miss_really_want: int = 100
+    weight_miss_like_to_attend: int = 20
 
     def __post_init__(self) -> None:
         """Check the settings right after initialisation."""
