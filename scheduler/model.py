@@ -68,8 +68,8 @@ class Event:
     # Links the wishes to the event, e.g. "OPN" or "DR1": at least three characters, capital
     # letters and digits, the first a letter; unique.
     code: str
-    name: str  # the name in the form
-    room: str = ""  # where it takes place ("" = the event was not on the form)
+    name: str  # the name in the form ("" = the event was not on the form)
+    room: str = ""  # where it takes place ("" = not given)
     # The blocks the event takes up (from Day, Start and End): first_block up to, not
     # including, block_after_last.
     first_block: int
