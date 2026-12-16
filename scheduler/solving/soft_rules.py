@@ -4,10 +4,13 @@ A soft rule may be broken, but each time it costs penalty points; the solver loo
 the schedule with the fewest points in total. Each add_..._penalty function adds the
 helper variables it needs to the model and returns its penalty terms, already multiplied
 by the rule's weight from the settings; solve() adds them all up and asks CP-SAT to
-minimise the sum. Weights are whole points: per time block of 15 minutes (skill score)
-per start or end of a work stretch (round times), per work stretch (fewer stretches) or
-per time block beyond the preferred maximum stretch (preferred maximum stretch) or per
-time block above a volunteer's fair share of the work (fair spread).
+minimise the sum. Weights are whole points, counted per:
+- time block of 15 minutes at a post (skill score);
+- start or end of a work stretch off the half hour (round times);
+- work stretch (fewer stretches);
+- time block beyond the preferred maximum stretch (preferred maximum stretch);
+- time block above a volunteer's fair share of the work (fair spread);
+- time block worked during an event the volunteer wishes to attend (event wishes).
 
 They all take the same arguments as the hard rules: the model, the problem, and the works
 variables made by create_variables (see Works in variables.py). solve() only calls a rule
@@ -16,7 +19,8 @@ when its name is in settings.soft_rules; the valid names are SOFT_RULE_NAMES in 
 from ortools.sat.python import cp_model
 
 from scheduler.debug import debug_print
-from scheduler.model import BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Problem
+from scheduler.model import (BLOCKS_PER_DAY, LIKE_TO_ATTEND, MINUTES_PER_BLOCK, REALLY_WANT,
+                             Event, Problem)
 from scheduler.solving.variables import (Works, blocks_of_convention,
                                          variables_by_volunteer_and_block, variables_of)
 
@@ -284,5 +288,70 @@ def add_fair_spread_penalty(model: cp_model.CpModel, problem: Problem,
         model.add_max_equality(over, [sum(all_works) - target, 0])
 
         penalties.append(over * weight)
+
+    return penalties
+
+
+def add_event_wishes_penalty(model: cp_model.CpModel, problem: Problem,
+                             works: Works) -> list[cp_model.LinearExpr]:
+    """Soft rule: volunteers do not work during events they want to attend.
+
+    Every block of an event that a volunteer works (at any post) costs the weight of their
+    wish for it: settings.weight_miss_really_want for REALLY_WANT, or
+    settings.weight_miss_like_to_attend for LIKE_TO_ATTEND. A volunteer can only attend one
+    event at a time, so when wishes overlap, a block costs the highest of their weights, not
+    the sum. Raises ValueError for a wish for an event code that is not in problem.events
+    (read_problem checks this, so it only happens for a Problem made by hand).
+    """
+    # step 0: check if there is a wish present with an unknown event code.
+    event_dict: dict[str, Event] = {}
+    for event in problem.events:
+        event_dict[event.code] = event
+
+    for volunteer in problem.volunteers:
+        for event_code in volunteer.wishes.keys():
+            if event_code not in event_dict:
+                raise ValueError(f"Unknown event code {event_code!r}")
+
+    # The rule is off, or both weights are 0 (it would cost nothing): no terms, no variables.
+    weights = {LIKE_TO_ATTEND: problem.settings.weight_miss_like_to_attend,
+               REALLY_WANT: problem.settings.weight_miss_really_want}
+
+    switched_off = "event_wishes" not in problem.settings.soft_rules
+    costs_nothing = weights[LIKE_TO_ATTEND] == 0 and weights[REALLY_WANT] == 0
+    if switched_off or costs_nothing:
+        debug_print("add_event_wishes_penalty: skipping the rule")
+        return []
+
+    debug_print("add_event_wishes_penalty: adding the rule")
+
+    lookup = variables_by_volunteer_and_block(works=works)
+
+    penalties = []
+    for volunteer in problem.volunteers:
+        # What each block of a wished event costs this volunteer. Where wishes overlap the
+        # highest weight wins (they can only attend one event at a time), so no summing.
+        block_weights = {}
+        for event_code, level in volunteer.wishes.items():
+            if weights[level] == 0:
+                continue
+
+            event = event_dict[event_code]
+            for event_block in range(event.first_block, event.block_after_last):
+                block_weights[event_block] = max(block_weights.get(event_block, 0),
+                                                 weights[level])
+
+        # One term per block where they could work: the work variables (any post) times the
+        # weight. A block without variables (not available) costs nothing and gets no term.
+        for block, weight in block_weights.items():
+            works_now = variables_of(lookup=lookup,
+                                     volunteer_name=volunteer.name,
+                                     first_block=block,
+                                     block_after_last=block + 1)
+
+            if not works_now:
+                continue
+
+            penalties.append(cp_model.LinearExpr.sum(works_now) * weight)
 
     return penalties

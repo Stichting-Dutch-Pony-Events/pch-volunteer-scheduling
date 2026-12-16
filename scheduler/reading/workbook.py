@@ -13,26 +13,31 @@ from scheduler.errors import WorkbookError
 from scheduler.model import Problem
 from scheduler.reading.cells import find_post_columns
 from scheduler.reading.demand import read_demand
+from scheduler.reading.events import read_events
 from scheduler.reading.posts import read_posts
 from scheduler.reading.settings import read_settings
 from scheduler.reading.skills import read_skills
 from scheduler.reading.teams import read_teams
 from scheduler.reading.volunteers import read_volunteers
+from scheduler.reading.wishes import read_wishes
 
 # The tabs read_problem needs, and the ones it knows but does not read yet.
-REQUIRED_TABS = ["Settings", "Volunteers", "Teams", "Posts", "Skills", "Demand"]
-TABS_NOT_USED_YET = ["ReadMe", "Events", "Wishes", "Fixed"]
+REQUIRED_TABS = ["Settings", "Volunteers", "Teams", "Posts", "Skills", "Events",
+                 "Demand", "Wishes"]
+TABS_NOT_USED_YET = ["ReadMe", "Fixed"]
 
 
 def read_problem(path: str | Path) -> Problem:
     """Read the input workbook at path into a Problem the solver can work with.
 
-    Checks the file (.xlsx, exists) and the tabs (Settings, Volunteers, Teams, Posts, Skills
-    and Demand are required; ReadMe, Events, Wishes and Fixed are known and ignored for now;
+    Checks the file (.xlsx, exists) and the tabs (Settings, Volunteers, Teams, Posts, Skills,
+    Events, Demand and Wishes are required; ReadMe and Fixed are known and ignored for now;
     any other tab is an error), calls the tab readers, checks across tabs (every team on
     Volunteers is on Teams; every volunteer has a Skills row and every Skills row is a
-    volunteer; Posts, the Skills columns and the Demand columns name the same posts) and
-    combines it all.
+    volunteer; every wish is by a volunteer and for an event on the Events tab, matching the
+    nickname and the event code exactly; Posts, the Skills columns and the Demand columns
+    name the same posts) and combines it all: each volunteer gets their skills and wishes,
+    and the Problem gets the events.
     Raises WorkbookError for the first problem it finds.
     """
     # 1. The file: an .xlsx that exists and can be opened.
@@ -66,7 +71,9 @@ def read_problem(path: str | Path) -> Problem:
     team_colours = read_teams(workbook["Teams"])
     posts = read_posts(workbook["Posts"])
     skills = read_skills(workbook["Skills"])
+    events = read_events(workbook["Events"], settings)
     demand = read_demand(workbook["Demand"], settings)
+    wishes = read_wishes(workbook["Wishes"])
 
     # 4. Across tabs: every team on Volunteers is on Teams (an empty team is fine)...
     for nickname, volunteer in volunteers.items():
@@ -82,6 +89,19 @@ def read_problem(path: str | Path) -> Problem:
         if nickname not in volunteers:
             raise WorkbookError(f"Skills: {nickname} is not on the Volunteers tab.")
 
+    # ...every wish is by a volunteer and for an event that is on the Events tab...
+    event_codes = []
+    for event in events:
+        event_codes.append(event.code)
+
+    for nickname, volunteer_wishes in wishes.items():
+        if nickname not in volunteers:
+            raise WorkbookError(f"Wishes: {nickname} is not on the Volunteers tab.")
+        for code in volunteer_wishes:
+            if code not in event_codes:
+                raise WorkbookError(f"Wishes, {nickname}: the event code {code} is "
+                                    f"not on the Events tab.")
+
     # ...and the same posts on Posts, Skills and Demand.
     post_names = []
     for post in posts:
@@ -89,15 +109,17 @@ def read_problem(path: str | Path) -> Problem:
     _check_same_posts(workbook["Skills"], ["Nickname", "Team", "Notes"], post_names)
     _check_same_posts(workbook["Demand"], ["Day", "Time", "Notes"], post_names)
 
-    # 5. Combine: each volunteer gets their skills (the dict keeps the order of the sheet).
+    # 5. Combine: each volunteer gets their skills and wishes.
     for nickname, volunteer in volunteers.items():
         volunteer.skills = skills[nickname]
+        volunteer.wishes = wishes.get(nickname, {})
 
     return Problem(volunteers=list(volunteers.values()),
                    posts=posts,
                    demand=demand,
                    settings=settings,
-                   team_colours=team_colours)
+                   team_colours=team_colours,
+                   events=events)
 
 
 def _check_same_posts(sheet: Worksheet, not_posts: list[str], post_names: list[str]) -> None:

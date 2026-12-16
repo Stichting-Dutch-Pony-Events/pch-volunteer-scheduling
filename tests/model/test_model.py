@@ -1,6 +1,7 @@
 import pytest
 
-from scheduler.model import Post, Problem, Schedule, Settings, Volunteer, runs_of_consecutive_blocks
+from scheduler.model import (LIKE_TO_ATTEND, REALLY_WANT, Event, Post, Problem, Schedule,
+                             Settings, Volunteer, runs_of_consecutive_blocks)
 
 
 @pytest.mark.parametrize("setting, expected",
@@ -33,7 +34,9 @@ def test_default_settings_match_the_agreed_rules(setting: str, expected: int):
                           ("weight_off_round_time", 10),
                           ("weight_work_stretch", 20),
                           ("weight_over_preferred_stretch", 6),
-                          ("weight_over_fair_share", 4)])
+                          ("weight_over_fair_share", 4),
+                          ("weight_miss_really_want", 100),
+                          ("weight_miss_like_to_attend", 20)])
 def test_default_weights_match_the_workbook(weight: str, expected: int):
     """The default weights are the ones written in the workbooks."""
     # Arrange
@@ -120,6 +123,59 @@ def test_problem_has_no_team_colours_unless_given():
     # Assert
     assert first.team_colours == {}
     assert first.team_colours is not second.team_colours   # not one shared dict
+
+
+def test_wish_levels_are_1_for_like_to_attend_and_2_for_really_want():
+    """The two wish levels are the numbers 1 and 2, so REALLY_WANT is the higher one."""
+    # Arrange
+    # (Nothing to arrange: the constants are checked as they are)
+
+    # Act
+    # (Nothing to act on: the constants are read in the assert)
+
+    # Assert
+    assert LIKE_TO_ATTEND == 1
+    assert REALLY_WANT == 2
+
+
+def test_event_has_no_room_unless_given():
+    """An Event made without a room has room "" (not given)."""
+    # Arrange
+    # (Nothing to arrange: the default is checked)
+
+    # Act
+    event = Event(code="OPN", name="Opening ceremony", first_block=36, block_after_last=40)
+
+    # Assert
+    assert event.room == ""
+
+
+def test_volunteer_has_no_wishes_unless_given():
+    """A Volunteer made without wishes has an empty dict, its own for each Volunteer."""
+    # Arrange
+    # (Nothing to arrange: we make two Volunteers without the wishes field)
+
+    # Act
+    first = Volunteer(name="Mock Mane", skills={}, available_blocks=set())
+    second = Volunteer(name="Testy Hooves", skills={}, available_blocks=set())
+
+    # Assert
+    assert first.wishes == {}
+    assert first.wishes is not second.wishes   # not one shared dict
+
+
+def test_problem_has_no_events_unless_given():
+    """A Problem made without events has an empty list, its own for each Problem."""
+    # Arrange
+    # (Nothing to arrange: we make two Problems without the events field)
+
+    # Act
+    first = Problem(volunteers=[], posts=[], demand={})
+    second = Problem(volunteers=[], posts=[], demand={})
+
+    # Assert
+    assert first.events == []
+    assert first.events is not second.events   # not one shared list
 
 
 def test_schedule_made_by_hand_is_not_proven_optimal_and_has_no_penalty():

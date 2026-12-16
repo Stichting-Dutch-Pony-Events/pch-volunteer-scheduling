@@ -295,15 +295,17 @@ tests/writing/        (tests of writing the output workbook) test_write_output.p
                       _teams.py (the team tabs)
 tests/command_line/   test_main.py (tests of the command line)
 tools/                generate_large_example.py: writes tests/data/large_input.xlsx, a
-                      made-up workbook at PCH scale (45 "Volunteer 01".., 24 posts, ~390
-                      person-hours; fixed seed, so the same file every time) for timing
-                      runs. Run `python -m tools.generate_large_example [out.xlsx]`.
-                      Tuned 2026-12-09 (work laptop): hard only 8-9 s, round times only
-                      ~23 s optimal, all soft rules hit the 10 min limit (gap ~69%);
-                      PCH: ~14 s / 62 s / limit (gap 54%). Quarter-hour demand edges
-                      made round times far slower (~190 s) but PCH has none, so the
-                      demand is on the half hour. Not real data: free to run any time.
-                      Later (user): an anonymised PCH set for real comparisons.
+                      made-up workbook in the shape of the PCH 2026 draft (measured
+                      2026-12-16, numbers only): 45 "Volunteer 01".., teams of 3/6/15/10/5/5
+                      + 1 without, 28 posts (4 without demand), team-only and open posts,
+                      364 person-hours on PCH's opening hours, 34 invented events (Friday
+                      ones not on the form), 24 wishers within 3 REALLY / 5 like (128
+                      wishes). Fixed seed, so the same file every time. Run `python -m
+                      tools.generate_large_example [out.xlsx]`. Timing 2026-12-16 (personal
+                      laptop, all soft rules): model 3.4 s, first schedule 42 s, limit
+                      reached, penalty 5,832, gap 59%; PCH the same day: 3.0 s, 63 s,
+                      6,012, 70%. Not real data: free to run any time. Older version
+                      (2026-12-09, no events) had ~390 person-hours, 24 posts.
 templates/            VolunteerInput_template.xlsx: empty input workbook (all tabs and
                       headers, Settings with example values from PonyCon Holland 2026,
                       no volunteer data). In git: .gitignore allows `templates/*.xlsx`.
@@ -2278,6 +2280,93 @@ After the minimal viable scheduler:
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
+      **Started 2026-12-15, branch `feature/event-wishes` (user made it). The CSV import
+      waits until the volunteers are actually asked (every volunteer lead may do it
+      differently); the Wishes tab is the interface.** Design (agreed 2026-12-15):
+      - Model: `Event(code, name, first_block, block_after_last, room="")`,
+        `Problem.events: list[Event]` (a list, not a dict: the code is part of the event; a
+        duplicate-code check in `Problem.__post_init__` later), `Volunteer.wishes: dict[str,
+        int]` (event code -> level; the volunteer *is* the nickname), constants
+        `LIKE_TO_ATTEND = 1` and `REALLY_WANT = 2` in model.py (numbers, not strings).
+      - Events tab: columns Code, Name in form, Room, Day, Start, End are read (all six
+        required as columns); "Name in 2026 sheet" and any other column is ignored; the
+        useless "Check" column was removed from the template and test workbook. **Code =
+        at least three characters, capital letters A-Z and digits, the first a letter**
+        (OPN, DR1, OPEN), unique; the name must be filled in (need not be unique); Room may be
+        empty. Start and End are two cells, joined as "start-end" and parsed with
+        `parse_time_range` (night events stay under their day, End 06:00 = end of the day).
+      - Wishes tab: Nickname, Event code, Level; the level text is "Really" or "Like" (case
+        and spaces ignored), turned into REALLY_WANT / LIKE_TO_ATTEND in one place.
+      - Steps: A model (done), B `read_events` (done 2026-12-15; the code rule: three or more
+        characters, pattern `[A-Z][A-Z0-9]{2,}`), C `read_wishes` (done 2026-12-15, 25 cases;
+        a duplicate (nickname, code) is an error also with another level; the level is a
+        private `_parse_level`),
+        D `read_problem` (decided 2026-12-15: **Events and Wishes are required tabs, format
+        version stays 5**; tests written 2026-12-15, the user implements): Events and Wishes
+        no longer "not used yet", cross-tab checks (wish for an unknown nickname or event
+        code = error), fills `volunteer.wishes` and `Problem.events`, E the two weight
+        rows ("Weight: miss a REALLY-want event" 100 / "... like-to-attend event" 20,
+        optional, per time step; Meaning texts now say "per time step"), F the soft rule
+        `add_event_wishes_penalty` (switch "event_wishes"; per wish and per block of the
+        event where the volunteer works: the weight; plain `variable * weight` terms, no
+        helper variables, overlapping events just add up, no 0.9 cap), G wiring guard and
+        `generate_large_example` with events and wishes for a timing check. The real
+        workbooks (private computer) get the same Events changes when they are next opened.
+      **Step G done (2026-12-16, personal laptop, Claude on its own with the user's
+      permission to commit):** the large example mimics PCH incl. events and wishes (see
+      tools/ in the layout); README Status ticked; the missing test (unknown event code
+      with both weights 0 still raises) is committed **red**: the early `return []` for
+      `costs_nothing` skips the code check, so the user moves that check before it. Then
+      the PR into `develop` (text in the scratchpad). Fairness findings (DATA_NOTES.md and
+      README): wishers work ~0.7 h below their fair share, non-wishers ~0.75 h above,
+      mostly through skills; the user will limit the form to 3 REALLY / 5 like wishes.
+      Options for later: a budget of wished blocks per volunteer, or fair spread that also
+      costs below the share; tune weights once the limits are in the form.
+      **Status 2026-12-16 (work laptop; continue on the personal laptop), branch
+      `feature/event_wishes`: steps A-F are done, 1056 green.** D (`read_problem` reads Events
+      and Wishes, cross-tab checks), E (the two weight rows) and F (the soft rule) are done:
+      `add_event_wishes_penalty` in soft_rules.py (switch "event_wishes"; per volunteer per
+      block of a wished event the **highest** weight of the wishes covering it, never the sum;
+      one term `LinearExpr.sum(variables at any post) * weight`; a block without variables
+      (not available) gets no term; weight 0 skipped, both weights 0 = off; a wish for a code
+      not in `problem.events` = ValueError, checked before the weight-0 skip; the events are
+      looked up in a dict made inside the rule); one line in `solve()`; tests in
+      tests/solving/soft_rules/test_solver_event_wishes.py (21 cases, checked against a trial
+      and without the rule: the 6 preference tests go red). The dataclasses `Problem`, `Event`
+      and `Volunteer` are `kw_only=True`, their fields in the order of the workbook tabs, all
+      calls use keywords. `ALL_SOFT_RULES` in test_read_problem.py and test_read_settings.py
+      has "event_wishes". **Left to do:** (G) `tools/generate_large_example.py` with events
+      and wishes for a timing check (the template already has the tabs), then a PR into
+      `develop`; a test that an unknown event code with weight 0 still raises; maybe
+      `Problem.__post_init__` (duplicate event codes, wish for an unknown event); README
+      Status. **On the personal laptop first:** the real workbooks (see the to-do at the end
+      of this item, backups first, notes in DATA_NOTES.md), then a real-data run with
+      permission (event wishes need the Wishes filled in to have any effect).
+      Older note from the end of 2026-12-15:
+      **Where we left off (end of 2026-12-15, work laptop), branch `feature/event_wishes`,
+      everything committed (last commit `4fb6641`):** A, B and C are done and green
+      (`read_events` 41 cases, `read_wishes` 25 cases). **Step D: the 9 tests are written and
+      red, the code in `scheduler/reading/workbook.py` is the user's to write** (the tests in
+      test_read_problem.py: `_good_workbook()` and `GOOD_PROBLEM` now have events and wishes;
+      missing-tab test includes Events and Wishes; 4 cross-tab error cases; a spot check on
+      the test workbook; 2 guards that are green already). What to write: `REQUIRED_TABS` +
+      Events and Wishes, `TABS_NOT_USED_YET = ["ReadMe", "Fixed"]`, call `read_events(sheet,
+      settings)` and `read_wishes(sheet)`, the two cross-tab checks (nickname on Volunteers,
+      exact match; code on Events, exact match; messages start with "Wishes" and name the
+      nickname, then the code), `volunteer.wishes = wishes.get(nickname, {})`,
+      `Problem(events=...)`, then the docstrings. A trial in a scratch copy made all 1028
+      green. **Then:** E (the two weight rows as optional Settings), F (the soft rule), G
+      (wiring guard, the large example with events and wishes), then a PR into `develop`;
+      Problem.__post_init__ duplicate event codes is a later safety net. **On the personal
+      computer:** the Meaning texts of the two rows "Weight: miss a REALLY-want event" and
+      "Weight: miss a like-to-attend event" (Settings tab, both real workbooks, backups
+      first): copy the new texts from the template ("Penalty per time step (15 minutes) a
+      volunteer works during an event ... Optional: empty or missing = 100 / 20"); the
+      values stay as they are. Also the two real workbooks need their Events codes to follow
+      the new code rule
+      (at least 3 characters, A-Z and digits, first a letter) and their Events and Wishes
+      tabs need the headers; the Events tab in the real workbooks may still have the
+      "Check" column (harmless). The CSV import stays for when the volunteers are asked.
 - [x] Fair spread of hours (soft rule; done 2026-11-23, see step 2 of version 1.1)
 - [x] Output: with the stay-at-post rule, a gap can appear between slot columns when a
       post needs fewer people (see the stay-at-post item; cosmetic, the right people are

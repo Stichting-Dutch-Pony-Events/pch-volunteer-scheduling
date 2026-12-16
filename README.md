@@ -82,7 +82,8 @@ Version 1.1 makes the schedule nicer and easier to read.
       who would have to work longer than the maximum or through a meal window, or too few
       people to cover a post and still all take their meal break
 - [ ] Maybe: check any schedule against the rules, also one changed by hand afterwards
-- [ ] Event wishes (REALLY want / would like to attend), read from the form answers
+- [x] Event wishes: volunteers are spared during events they REALLY want or would like
+      to attend (Events and Wishes tabs; reading the form answers directly comes later)
 - [ ] More output: a "no double booking" check tab
 - [ ] More output: an "Assignments" tab, one row per shift with room for notes; later
       also read back in, to check or change an existing schedule
@@ -115,6 +116,31 @@ The input workbook has these tabs: ReadMe, Settings, Volunteers, Teams, Posts, S
 Events, Demand, Wishes and Fixed. The ReadMe tab inside the workbook explains each one.
 Time is planned in 15-minute blocks; times after midnight belong to the convention day
 before (Saturday 01:00 is the Saturday night).
+
+## Fairness and event wishes
+
+Volunteers can say which events they REALLY want or would like to attend (the Wishes
+tab). The scheduler then tries hard not to schedule them during those events: a wish
+weighs far more than spreading the hours evenly (by default 100 or 20 points per 15
+minutes worked during a wished event, against 4 points per 15 minutes someone works above
+their fair share). What we learned from a test on real data of one convention (about 45
+volunteers, 2026), so you can judge your own schedules:
+
+- **Wishes are respected.** With the wishes rule, nobody worked during an event they
+  wished for (before: about 50 volunteer-hours did).
+- **The work moves to people without wishes.** On average they did about half an hour
+  more, and in slightly more, shorter pieces; volunteers with many wishes did a bit less
+  than their fair share. Early and night work were not shifted onto anyone.
+- **Skills matter more than wishes.** Even without the wishes rule, some volunteers
+  worked a little less than their fair share. The fair share only looks at *when*
+  someone is available, but the scheduler can only use people where they are qualified:
+  someone with fewer posts on the Skills tab (or fewer posts they're good at) simply
+  has less work they can do. This is not a judgement of the volunteer; it often just
+  means they are newer, or the Skills tab is incomplete for them.
+- **Advice:** limit the number of wishes per volunteer in the form (we use at most 3
+  REALLY and 5 like-to-attend), so a long list of wishes doesn't turn into a much lighter
+  schedule than someone who is fine with anything. Keep the Skills tab complete: every
+  post someone can do widens what the scheduler can give them.
 
 ## Project structure
 
