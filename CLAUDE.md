@@ -251,7 +251,9 @@ ReferenceDocuments/   (not in git) real data: DATA_NOTES.md, RUN_TIMES.md, time_
 scheduler/            __main__.py (the command line, run with `python -m scheduler`),
                       model.py (data classes, time helpers), errors.py (WorkbookError,
                       NoScheduleFound and its children, TimeLimitReached), debug.py
-                      (the --debug-time switch and debug_print)
+                      (the --debug-time switch and debug_print), summary.py
+                      (summary_lines: the summary printed after a run and on the
+                      Summary tab)
 scheduler/reading/    workbook.py (read_problem), settings.py, volunteers.py, teams.py,
                       posts.py, skills.py, demand.py (one reader per tab), cells.py
                       (shared helpers, incl. the parse_* functions)
@@ -265,8 +267,11 @@ scheduler/writing/    output.py (write_output), sheet_post_schedule.py (the Post
                       (the Individual schedules (UKPC) tab and the team tabs, from the
                       autonomous experiment), colours.py (PALETTE, MEAL_COLOUR,
                       post_colours, team_colours, fill: shared by the tabs), layout.py
-                      (column_width, fit_column_width, add_day_lines: shared by the tabs)
-tests/                test_debug.py; data/test_input.xlsx (made-up workbook)
+                      (column_width, fit_column_width, add_day_lines: shared by the tabs),
+                      sheet_summary.py (the Summary tab: summary lines, search progress
+                      table and chart)
+tests/                test_debug.py, test_summary.py; data/test_input.xlsx (made-up
+                      workbook)
 tests/model/          test_model.py, test_time_blocks.py (tests of model.py)
 tests/reading/        test_celltext.py, test_availability.py, test_find_columns.py,
                       test_parse_values.py, test_read_settings.py,
@@ -292,7 +297,7 @@ tests/writing/        (tests of writing the output workbook) test_write_output.p
                       RULES, layout constants, make_volunteer / make_problem /
                       make_assignments, readers bold_parts / border_sides / fill_colour);
                       test_sheet_ukpc_individual_schedules.py (the tab), _helpers.py,
-                      _teams.py (the team tabs)
+                      _teams.py (the team tabs); test_sheet_summary.py
 tests/command_line/   test_main.py (tests of the command line)
 tools/                generate_large_example.py: writes tests/data/large_input.xlsx, a
                       made-up workbook in the shape of the PCH 2026 draft (measured
@@ -2280,6 +2285,15 @@ After the minimal viable scheduler:
       tab writing 25.9 s on UKPC (profile it); the warnings above; the `__post_init__` net;
       read_demand with parse_whole_number; type hints on old tests; then the big one,
       **event wishes** (Claude's recommendation for the next feature branch).
+- [x] **Run summary (user, 2026-12-16), branch `feature/run_summary`, done by Claude on its
+      own (decision log `autonomous_experiment/DECISIONS_run_summary.md`):** `summary_lines`
+      in `scheduler/summary.py` (7 lines: totals, hours per volunteer, fair share, no
+      shift, event wishes, work stretches, post switches), always printed after "Schedule
+      written to" ("Summary:" and each line indented); `Schedule.progress` (a `SearchPoint`
+      per schedule CP-SAT finds plus one at the end; `_ScheduleRecorder` in solver.py);
+      a "Summary" tab (last) with the lines, the progress table and a chart of the penalty
+      and the lowest possible penalty over time (`writing/sheet_summary.py`). Later
+      (user): more lines and maybe the progress only with `--verbose`.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
