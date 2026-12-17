@@ -1,6 +1,7 @@
 from scheduler.model import (LIKE_TO_ATTEND, REALLY_WANT, Event, Post, Problem, Schedule,
                              Settings, Volunteer, all_blocks)
-from scheduler.summary import summary_lines
+from scheduler.summary import (fair_share_differences, hours_histogram, summary_lines,
+                               team_averages)
 
 # Passed explicitly instead of relying on the defaults in model.py: the summary reports the
 # minimum and preferred maximum work stretch (1 h and 2 h here).
@@ -19,23 +20,26 @@ OPENING = Event(code="OPN", name="Opening", first_block=0, block_after_last=4)
 GUEST_QA = Event(code="GQA", name="Guest Q&A", first_block=2, block_after_last=6)
 
 
-def _volunteer(name: str, wishes: dict[str, int] | None = None) -> Volunteer:
+def _volunteer(name: str, wishes: dict[str, int] | None = None, team: str = "") -> Volunteer:
     """A volunteer for Tickets and Infobooth, available the whole convention."""
     if wishes is None:
         wishes = {}
-    return Volunteer(name=name, skills={"Tickets": 1, "Infobooth": 1},
+    return Volunteer(name=name, team=team, skills={"Tickets": 1, "Infobooth": 1},
                      available_blocks=set(ALL_DAYS), wishes=wishes)
 
 
 def _problem(volunteers: list[Volunteer], demand_blocks: range = range(0, 8),
-             events: list[Event] | None = None) -> Problem:
+             events: list[Event] | None = None,
+             team_colours: dict[str, str] | None = None) -> Problem:
     """A problem where Tickets needs 1 person in each of demand_blocks."""
     if events is None:
         events = []
+    if team_colours is None:
+        team_colours = {}
     demand = {}
     for block in demand_blocks:
         demand[("Tickets", block)] = 1
-    return Problem(settings=RULES, volunteers=volunteers,
+    return Problem(settings=RULES, volunteers=volunteers, team_colours=team_colours,
                    posts=[Post("Tickets"), Post("Infobooth")], events=events, demand=demand)
 
 
@@ -413,3 +417,149 @@ def test_a_new_stretch_at_another_post_is_not_a_switch():
 
     # Assert
     assert _line(lines, "Post switches") == "Post switches inside a work stretch: none."
+
+
+# --- hours_histogram (the chart of hours worked) ---
+
+def test_hours_histogram_counts_the_volunteers_per_whole_hour():
+    """One range per whole hour from 0 up to the longest, with how many worked that long."""
+    # Arrange
+    # Mock Mane 2 h, Testy Hooves 1 h, Dummy Dash 0 h.
+    problem = _problem([_volunteer("Mock Mane"), _volunteer("Testy Hooves"),
+                        _volunteer("Dummy Dash")])
+    assignments = set()
+    _work(assignments, "Mock Mane", "Tickets", range(0, 8))
+    _work(assignments, "Testy Hooves", "Infobooth", range(0, 4))
+
+    # Act
+    histogram = hours_histogram(problem, Schedule(assignments=assignments))
+
+    # Assert
+    assert histogram == [("0-1", 1), ("1-2", 1), ("2-3", 1)]
+
+
+def test_hours_histogram_puts_a_whole_hour_in_the_range_above_it():
+    """Exactly 2 h is in "2-3" (the upper end is not included), 1.75 h in "1-2"."""
+    # Arrange
+    # Mock Mane 8 blocks (2 h), Testy Hooves 7 blocks (1.75 h).
+    problem = _problem([_volunteer("Mock Mane"), _volunteer("Testy Hooves")])
+    assignments = set()
+    _work(assignments, "Mock Mane", "Tickets", range(0, 8))
+    _work(assignments, "Testy Hooves", "Infobooth", range(0, 7))
+
+    # Act
+    histogram = hours_histogram(problem, Schedule(assignments=assignments))
+
+    # Assert
+    assert histogram == [("0-1", 0), ("1-2", 1), ("2-3", 1)]
+
+
+def test_hours_histogram_without_any_work_has_everyone_in_the_first_range():
+    """Nobody works: one range, "0-1", with every volunteer in it."""
+    # Arrange
+    problem = _problem([_volunteer("Mock Mane"), _volunteer("Testy Hooves")])
+
+    # Act
+    histogram = hours_histogram(problem, Schedule(assignments=set()))
+
+    # Assert
+    assert histogram == [("0-1", 2)]
+
+
+# --- team_averages (the chart of hours per team) ---
+
+def _team_problem(team_colours: dict[str, str]) -> Problem:
+    """Mock Mane and Testy Hooves in Ticketing, Dummy Dash in Infobooth, Sample Sparkle in
+    no team; a fair share of 6 blocks (1.5 h) each.
+    """
+    volunteers = [_volunteer("Mock Mane", team="Ticketing"),
+                  _volunteer("Testy Hooves", team="Ticketing"),
+                  _volunteer("Dummy Dash", team="Infobooth"),
+                  _volunteer("Sample Sparkle")]
+    return _problem(volunteers, demand_blocks=range(0, 24), team_colours=team_colours)
+
+
+def test_team_averages_give_the_average_hours_and_fair_share_in_the_order_of_the_teams_tab():
+    """Per team the number of volunteers, the average hours and the average fair share."""
+    # Arrange
+    # Ticketing: Mock Mane 3 h, Testy Hooves 1 h (average 2 h); Infobooth: Dummy Dash 0 h;
+    # no team: Sample Sparkle 2 h. The Teams tab lists Infobooth first.
+    problem = _team_problem({"Infobooth": "D9EAD3", "Ticketing": "C9DAF8"})
+    assignments = set()
+    _work(assignments, "Mock Mane", "Tickets", range(0, 12))
+    _work(assignments, "Testy Hooves", "Tickets", range(12, 16))
+    _work(assignments, "Sample Sparkle", "Tickets", range(16, 24))
+
+    # Act
+    averages = team_averages(problem, Schedule(assignments=assignments))
+
+    # Assert
+    assert averages == [("Infobooth", 1, 0.0, 1.5),
+                        ("Ticketing", 2, 2.0, 1.5),
+                        ("No team", 1, 2.0, 1.5)]
+
+
+def test_team_averages_leave_out_a_team_without_volunteers():
+    """A team on the Teams tab that nobody is in gets no entry."""
+    # Arrange
+    problem = _team_problem({"Security": "F4CCCC", "Ticketing": "C9DAF8",
+                             "Infobooth": "D9EAD3"})
+
+    # Act
+    averages = team_averages(problem, Schedule(assignments=set()))
+
+    # Assert
+    teams = []
+    for team, volunteers, hours, share in averages:
+        teams.append(team)
+    assert teams == ["Ticketing", "Infobooth", "No team"]
+
+
+def test_team_averages_have_no_no_team_entry_when_everyone_has_a_team():
+    """Without volunteers outside a team there is no "No team" entry."""
+    # Arrange
+    volunteers = [_volunteer("Mock Mane", team="Ticketing")]
+    problem = _problem(volunteers, team_colours={"Ticketing": "C9DAF8"})
+
+    # Act
+    averages = team_averages(problem, Schedule(assignments=set()))
+
+    # Assert
+    assert averages == [("Ticketing", 1, 0.0, 2.0)]
+
+
+# --- fair_share_differences (the chart of hours above or below the fair share) ---
+# The fair share problem: everyone's share is 2 h.
+
+def test_fair_share_differences_go_from_furthest_above_to_furthest_below():
+    """Each volunteer's hours and fair share, sorted by how far above their share."""
+    # Arrange
+    # Mock Mane 1 h (-1 h), Testy Hooves 3.25 h (+1.25 h), Dummy Dash 1.75 h (-0.25 h).
+    assignments = set()
+    _work(assignments, "Mock Mane", "Tickets", range(0, 4))
+    _work(assignments, "Testy Hooves", "Tickets", range(4, 17))
+    _work(assignments, "Dummy Dash", "Tickets", range(17, 24))
+
+    # Act
+    differences = fair_share_differences(_fair_share_problem(), Schedule(assignments=assignments))
+
+    # Assert
+    assert differences == [("Testy Hooves", 3.25, 2.0),
+                           ("Dummy Dash", 1.75, 2.0),
+                           ("Mock Mane", 1.0, 2.0)]
+
+
+def test_fair_share_differences_keep_name_order_between_equals():
+    """Two volunteers equally far off their share are in name order."""
+    # Arrange
+    # Mock Mane 6 h (+4 h); Testy Hooves and Dummy Dash 0 h (-2 h each).
+    assignments = set()
+    _work(assignments, "Mock Mane", "Tickets", range(0, 24))
+
+    # Act
+    differences = fair_share_differences(_fair_share_problem(), Schedule(assignments=assignments))
+
+    # Assert
+    assert differences == [("Mock Mane", 6.0, 2.0),
+                           ("Dummy Dash", 0.0, 2.0),
+                           ("Testy Hooves", 0.0, 2.0)]

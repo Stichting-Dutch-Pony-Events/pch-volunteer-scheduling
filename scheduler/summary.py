@@ -1,8 +1,10 @@
 """A short summary of a schedule: hours, fairness, event wishes, stretches, post switches.
 
 summary_lines gives the lines; the command line prints them after a run and the Summary
-tab of the output shows them too. Plain text, no openpyxl, so it is easy to test.
-summary_lines first, then one helper per line in the same order, then small text helpers.
+tab of the output shows them too. hours_histogram, team_averages and fair_share_differences
+give the numbers behind the charts on the Summary tab. Plain data, no openpyxl, so it is
+easy to test. summary_lines first, then one helper per line in the same order, then the
+chart data, then small helpers.
 """
 from scheduler.model import MINUTES_PER_BLOCK, REALLY_WANT, Problem, Schedule
 from scheduler.solving.soft_rules import fair_share_targets
@@ -220,6 +222,35 @@ def _post_switches_line(problem: Problem, schedule: Schedule) -> str:
         return "Post switches inside a work stretch: none."
     return (f"Post switches inside a work stretch: {switches}, "
             f"by {_count_of(volunteers, 'volunteer')}.")
+
+
+# --- the numbers behind the charts on the Summary tab ---
+
+def hours_histogram(problem: Problem, schedule: Schedule) -> list[tuple[str, int]]:
+    """How many volunteers worked how many hours, per whole hour: [("0-1", 3), ("1-2", 0),
+    ("2-3", 5), ...], from 0 up to the range of the volunteer who worked longest.
+
+    A range includes its lower end, not its upper end: exactly 2 hours is in "2-3".
+    Volunteers without work are in "0-1".
+    """
+    raise NotImplementedError
+
+
+def team_averages(problem: Problem,
+                  schedule: Schedule) -> list[tuple[str, int, float, float]]:
+    """Per team: (team, number of volunteers, average hours worked, average fair share in
+    hours), in the order of the Teams tab (problem.team_colours); a team without volunteers
+    is left out. Volunteers without a team come last, as "No team".
+    """
+    raise NotImplementedError
+
+
+def fair_share_differences(problem: Problem,
+                           schedule: Schedule) -> list[tuple[str, float, float]]:
+    """Per volunteer: (name, hours worked, fair share in hours), from the one furthest above
+    their share to the one furthest below; between two equally far off, name order.
+    """
+    raise NotImplementedError
 
 
 def _hours_text(blocks: int) -> str:
