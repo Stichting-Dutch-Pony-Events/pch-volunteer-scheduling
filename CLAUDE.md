@@ -2342,6 +2342,21 @@ After the minimal viable scheduler:
       above their share: the user accepts that. Cost: ~3% more stretches, ~20 h more at
       skill-1 posts. Possible later (not urgent): a second tier for hours more than 1 h above
       the share, so the extra hours spread evenly within such a group.
+- [x] **`--version` and `--verbose` (user, 2026-12-17), on `develop`, done by Claude:**
+      `SCHEDULER_VERSION = "1.1"` in `__main__.py` (two numbers, major.minor: the user
+      releases per minor version; a third number only for a hotfix on main between minors;
+      the workbook format version is separate); `--version` prints "PCH volunteer scheduler
+      1.1 (workbook format version 5)" via argparse's `action="version"` (exit 0, no
+      input/output needed). `--verbose`: `solve(..., on_better_schedule)` gets the
+      SearchPoint of every schedule after the first (from `_ScheduleRecorder`); main `_say`s
+      `better_schedule_message(point)` ("Better schedule after 1 min 12 s: penalty 6,120 (the
+      best possible has a penalty of at least 2,750)."), only with the flag. CP-SAT's own
+      log stays out (possible later flag). "Staying at one post" ticked off in the README
+      (it is a hard rule). **Version 1.1 is complete: next is the release** (README Status,
+      PR develop -> main, tag `V1.1`), then 1.2 starting with fixed shifts (design proposed
+      2026-12-17: FixedShift model, reading/fixed.py, Fixed a required tab, a pinning hard
+      rule, pre-checks; open choices (a) a fixed shift outside the demand = error, (b) the
+      hard rules apply to fixed shifts, (c) marking them in the output later).
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).

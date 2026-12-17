@@ -62,11 +62,11 @@ Version 1.1 makes the schedule nicer and easier to read.
       are good at, shifts that start and end on the hour or half hour, fewer, longer
       shifts of preferably at most 2 hours, and a fair spread of work; staying at one post
       is a hard rule: people only move on when their post needs fewer people)
-- [ ] A nicer command line: progress while solving, a summary after the run (done so
-      far: it says when it has found a first schedule, Ctrl+C stops the search and keeps
-      the best schedule so far, at the end it says whether the schedule is the best
-      possible, and if not, how much better the best possible could be, and it prints a
-      short summary of the schedule)
+- [x] A nicer command line: it says when it has found a first schedule (and with
+      `--verbose` every better one), Ctrl+C stops the search and keeps the best schedule so
+      far, at the end it says whether the schedule is the best possible, and if not, how
+      much better the best possible could be, and it prints a short summary of the
+      schedule; `--version` shows the version
 - [x] A summary of every schedule: hours per volunteer, fair share, who got no shift,
       work during wished events, work stretches, post switches and the penalty of each soft
       rule; on screen after the run and on a Summary tab (the first tab), with graphs of the
@@ -231,8 +231,9 @@ volunteer, who is more than an hour above or below their fair share, who got no 
 hours worked during wished events, work stretches, post switches and how much of the
 penalty each soft rule caused and how much of it no schedule can avoid (handy when tuning
 the weights).
-`python -m scheduler --help` shows the
-options. Keep real input and output outside the repository: they contain volunteer names.
+Add `--verbose` to see every better schedule while it searches.
+`python -m scheduler --version` shows the scheduler version and the workbook format version
+it reads; `python -m scheduler --help` shows all options. Keep real input and output outside the repository: they contain volunteer names.
 
 ### Running the tests
 
