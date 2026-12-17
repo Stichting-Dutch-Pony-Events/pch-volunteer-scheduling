@@ -24,14 +24,7 @@ def summary_lines(problem: Problem, schedule: Schedule) -> list[str]:
     (how many, shortest, longest, average, how many of exactly the minimum, how many longer
     than the preferred maximum); 7. post switches inside a work stretch.
     """
-    # The blocks each volunteer works, once for all lines: {name: {block, ...}}. Everyone
-    # is in it, also without work (an empty set).
-    blocks_of = {}
-    for volunteer in problem.volunteers:
-        blocks_of[volunteer.name] = set()
-    for name, post, block in schedule.assignments:
-        blocks_of[name].add(block)
-
+    blocks_of = _blocks_of(problem, schedule)   # once for all lines
     return [_totals_line(blocks_of),
             _hours_line(blocks_of),
             _fair_share_line(problem, blocks_of),
@@ -39,6 +32,18 @@ def summary_lines(problem: Problem, schedule: Schedule) -> list[str]:
             _event_wishes_line(problem, blocks_of),
             _work_stretches_line(problem, schedule),
             _post_switches_line(problem, schedule)]
+
+
+def _blocks_of(problem: Problem, schedule: Schedule) -> dict[str, set[int]]:
+    """The blocks each volunteer works: {name: {block, ...}}. Everyone is in it, also
+    without work (an empty set).
+    """
+    blocks_of = {}
+    for volunteer in problem.volunteers:
+        blocks_of[volunteer.name] = set()
+    for name, post, block in schedule.assignments:
+        blocks_of[name].add(block)
+    return blocks_of
 
 
 def _totals_line(blocks_of: dict[str, set[int]]) -> str:
@@ -233,7 +238,18 @@ def hours_histogram(problem: Problem, schedule: Schedule) -> list[tuple[str, int
     A range includes its lower end, not its upper end: exactly 2 hours is in "2-3".
     Volunteers without work are in "0-1".
     """
-    raise NotImplementedError
+    # 1. How many volunteers worked each number of whole hours: {whole hours: count}.
+    blocks_of = _blocks_of(problem, schedule)
+    count_of = {}
+    for blocks in blocks_of.values():
+        whole_hours = len(blocks) // BLOCKS_PER_HOUR
+        count_of[whole_hours] = count_of.get(whole_hours, 0) + 1
+
+    # 2. One range per whole hour from 0 to the highest, also the ranges nobody is in.
+    histogram = []
+    for hours in range(0, max(count_of) + 1):
+        histogram.append((f"{hours}-{hours + 1}", count_of.get(hours, 0)))
+    return histogram
 
 
 def team_averages(problem: Problem,
@@ -242,7 +258,31 @@ def team_averages(problem: Problem,
     hours), in the order of the Teams tab (problem.team_colours); a team without volunteers
     is left out. Volunteers without a team come last, as "No team".
     """
-    raise NotImplementedError
+    blocks_of = _blocks_of(problem, schedule)
+    targets = fair_share_targets(problem)
+
+    # 1. The volunteers of each team: the teams of the Teams tab first, in that order.
+    names_in = {}
+    for team in problem.team_colours:
+        names_in[team] = []
+    names_in["No team"] = []
+    for volunteer in problem.volunteers:
+        team = volunteer.team if volunteer.team else "No team"
+        names_in[team].append(volunteer.name)
+
+    # 2. The averages of every team with volunteers, in hours.
+    averages = []
+    for team, names in names_in.items():
+        if not names:
+            continue
+        worked = 0
+        share = 0
+        for name in names:
+            worked = worked + len(blocks_of[name])
+            share = share + targets[name]
+        averages.append((team, len(names), worked / len(names) / BLOCKS_PER_HOUR,
+                         share / len(names) / BLOCKS_PER_HOUR))
+    return averages
 
 
 def fair_share_differences(problem: Problem,
@@ -250,7 +290,20 @@ def fair_share_differences(problem: Problem,
     """Per volunteer: (name, hours worked, fair share in hours), from the one furthest above
     their share to the one furthest below; between two equally far off, name order.
     """
-    raise NotImplementedError
+    blocks_of = _blocks_of(problem, schedule)
+    targets = fair_share_targets(problem)
+
+    # Sort on (blocks above the share, highest first; then the name).
+    rows = []
+    for name, blocks in blocks_of.items():
+        rows.append((-(len(blocks) - targets[name]), name))
+    rows.sort()
+
+    differences = []
+    for minus_difference, name in rows:
+        differences.append((name, len(blocks_of[name]) / BLOCKS_PER_HOUR,
+                            targets[name] / BLOCKS_PER_HOUR))
+    return differences
 
 
 def _hours_text(blocks: int) -> str:

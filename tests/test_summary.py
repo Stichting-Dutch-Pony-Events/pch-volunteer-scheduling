@@ -44,7 +44,7 @@ def _problem(volunteers: list[Volunteer], demand_blocks: range = range(0, 8),
 
 
 def _work(assignments: set[tuple[str, str, int]], name: str, post: str,
-          blocks: range) -> None:
+          blocks: range | list[int]) -> None:
     """Add name working at post in each of blocks to assignments."""
     for block in blocks:
         assignments.add((name, post, block))
@@ -563,3 +563,27 @@ def test_fair_share_differences_keep_name_order_between_equals():
     assert differences == [("Mock Mane", 6.0, 2.0),
                            ("Dummy Dash", 0.0, 2.0),
                            ("Testy Hooves", 0.0, 2.0)]
+
+
+def test_fair_share_differences_sort_on_the_difference_not_on_the_hours():
+    """Someone with fewer hours but further above their (smaller) share comes first."""
+    # Arrange
+    # Tickets needs 1 person on Friday blocks 0-7 and Saturday blocks 96-103: 16 blocks.
+    # Mock Mane is there both days (share 11 blocks), Testy Hooves only on Friday (5).
+    # Mock Mane works 11 blocks (exactly the share), Testy Hooves 7 blocks (2 above).
+    demand = {}
+    for block in [*range(0, 8), *range(96, 104)]:   # * unpacks each range into the list
+        demand[("Tickets", block)] = 1
+    friday_only = Volunteer(name="Testy Hooves", skills={"Tickets": 1},
+                            available_blocks=set(range(0, 96)))
+    problem = Problem(settings=RULES, volunteers=[_volunteer("Mock Mane"), friday_only],
+                      posts=[Post("Tickets"), Post("Infobooth")], demand=demand)
+    assignments = set()
+    _work(assignments, "Mock Mane", "Tickets", [*range(1, 8), *range(96, 100)])
+    _work(assignments, "Testy Hooves", "Tickets", range(0, 7))
+
+    # Act
+    differences = fair_share_differences(problem, Schedule(assignments=assignments))
+
+    # Assert
+    assert differences == [("Testy Hooves", 1.75, 1.25), ("Mock Mane", 2.75, 2.75)]
