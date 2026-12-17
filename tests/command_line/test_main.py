@@ -11,7 +11,7 @@ import pytest
 import scheduler.__main__ as command_line
 from scheduler import debug
 from scheduler.errors import NoScheduleFound, TimeLimitReached
-from scheduler.model import Problem, Schedule
+from scheduler.model import Problem, Schedule, SearchPoint
 from scheduler.reading.settings import WORKBOOK_FORMAT_VERSION
 
 
@@ -585,6 +585,92 @@ def test_main_prints_the_first_schedule_line_while_solving(
     first_schedule_at = printed.index("Found a first schedule after 12.0 s (penalty 2,345)")
     solved_at = printed.index("This is the best possible schedule (penalty 2,000)")
     assert solving_at < first_schedule_at < solved_at
+
+
+# --- --verbose: every better schedule ---
+
+def test_better_schedule_message_under_a_minute():
+    """Under a minute: the seconds with one decimal, the penalty and the lowest possible."""
+    # Arrange
+    point = SearchPoint(seconds=12.0, penalty=6120, lowest_possible_penalty=2750)
+
+    # Act
+    message = command_line.better_schedule_message(point)
+
+    # Assert
+    assert message == ("Better schedule after 12.0 s: penalty 6,120 "
+                       "(the best possible has a penalty of at least 2,750).")
+
+
+def test_better_schedule_message_over_a_minute():
+    """From a minute on, the better schedule line gives minutes and seconds."""
+    # Arrange
+    point = SearchPoint(seconds=75.0, penalty=24, lowest_possible_penalty=0)
+
+    # Act
+    message = command_line.better_schedule_message(point)
+
+    # Assert
+    assert message == ("Better schedule after 1 min 15 s: penalty 24 "
+                       "(the best possible has a penalty of at least 0).")
+
+
+def _solve_reporting_a_better_schedule(remembered: dict[str, object]
+                                       ) -> Callable[..., Schedule]:
+    """A fake solve that remembers the on_better_schedule it gets and, if there is one,
+    reports a better schedule (72 s, penalty 6,120, lowest possible 2,750) through it.
+    """
+    def fake_solve(problem: Problem, time_limit_seconds: int | None,
+                   on_first_schedule: Callable[[float, int], None] | None = None,
+                   on_stopping: Callable[[], None] | None = None,
+                   on_better_schedule: Callable[[SearchPoint], None] | None = None
+                   ) -> Schedule:
+        remembered["on_better_schedule"] = on_better_schedule
+        if on_better_schedule is not None:
+            on_better_schedule(SearchPoint(seconds=72.0, penalty=6120,
+                                           lowest_possible_penalty=2750))
+        return Schedule(assignments=set(), proven_optimal=True,
+                        penalty=6000, lowest_possible_penalty=6000)
+    return fake_solve
+
+
+def test_verbose_flag_prints_every_better_schedule_while_solving(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]):
+    """With --verbose, main prints a line for each better schedule, between "Solving" and
+    the solved message.
+    """
+    # Arrange
+    remembered = {}
+    monkeypatch.setattr(command_line, "solve", _solve_reporting_a_better_schedule(remembered))
+    monkeypatch.setattr(command_line, "write_output", lambda problem, schedule, path: None)
+    output = tmp_path / "output.xlsx"
+
+    # Act
+    command_line.main([str(TEST_WORKBOOK), str(output), "--verbose"])
+
+    # Assert
+    printed = capsys.readouterr().out
+    solving_at = printed.index("Solving")
+    better_at = printed.index("Better schedule after 1 min 12 s: penalty 6,120")
+    solved_at = printed.index("This is the best possible schedule (penalty 6,000)")
+    assert solving_at < better_at < solved_at
+
+
+def test_without_verbose_flag_better_schedules_are_not_reported(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]):
+    """Without --verbose, solve gets no on_better_schedule and nothing extra is printed."""
+    # Arrange
+    remembered = {}
+    monkeypatch.setattr(command_line, "solve", _solve_reporting_a_better_schedule(remembered))
+    monkeypatch.setattr(command_line, "write_output", lambda problem, schedule, path: None)
+    output = tmp_path / "output.xlsx"
+
+    # Act
+    command_line.main([str(TEST_WORKBOOK), str(output)])
+
+    # Assert
+    assert remembered["on_better_schedule"] is None
+    assert "Better schedule" not in capsys.readouterr().out
 
 
 # --- Ctrl+C ---

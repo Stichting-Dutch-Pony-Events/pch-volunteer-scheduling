@@ -3,7 +3,7 @@ from dataclasses import replace
 import pytest
 
 from scheduler.errors import NoScheduleFound
-from scheduler.model import Post, Problem, Settings, Volunteer, all_blocks
+from scheduler.model import Post, Problem, SearchPoint, Settings, Volunteer, all_blocks
 from scheduler.solving.solver import solve
 
 
@@ -343,6 +343,28 @@ def test_first_progress_point_is_the_first_schedule_reported():
 
     # Assert
     assert schedule.progress[0].penalty == penalties[0]
+
+
+# --- better schedules (for --verbose) ---
+
+def test_every_schedule_after_the_first_is_reported_as_better():
+    """on_better_schedule gets every schedule CP-SAT finds after the first one, as the same
+    SearchPoint the progress keeps (not the first schedule, not the point at the end).
+    """
+    # Arrange
+    problem = _problem_with_many_schedules()
+    reported = []
+
+    def remember(point: SearchPoint) -> None:
+        reported.append(point)
+
+    # Act
+    schedule = solve(problem, on_better_schedule=remember)
+
+    # Assert
+    # progress = the first schedule, every better one, then the point at the end.
+    assert len(reported) >= 1
+    assert reported == schedule.progress[1:-1]
 
 
 # --- the penalty per rule ---
