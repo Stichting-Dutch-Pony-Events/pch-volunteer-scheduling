@@ -4,9 +4,10 @@ from scheduler.summary import (RULE_LABELS, fair_share_differences, hours_histog
                                penalties_by_rule, summary_lines, team_averages)
 
 # Passed explicitly instead of relying on the defaults in model.py: the summary reports the
-# minimum and preferred maximum work stretch (1 h and 2 h here).
+# minimum and preferred maximum work stretch (1 h and 2 h here), and the unavoidable penalty
+# of the work stretches (the minimum number of stretches times the weight of 20).
 RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180, min_break_minutes=30,
-                 preferred_max_stretch_minutes=120,
+                 preferred_max_stretch_minutes=120, weight_work_stretch=20,
                  days=("Friday", "Saturday", "Sunday"))
 
 ALL_DAYS = all_blocks(RULES)
@@ -480,34 +481,67 @@ def test_penalty_line_says_none_without_soft_rules():
 
 
 def test_penalties_by_rule_go_from_largest_to_smallest_with_their_labels():
-    """(label, penalty) per rule that is on, the largest penalty first."""
+    """(label, penalty, unavoidable part) per rule that is on, the largest penalty first."""
     # Arrange
+    # Tickets needs 1 person in 8 blocks: at least 1 work stretch, so 20 is unavoidable.
+    problem = _problem([_volunteer("Mock Mane")])
     schedule = Schedule(assignments=set(),
                         penalty_per_rule={"round_times": 20, "fewer_stretches": 300,
                                           "preferred_max_stretch": 60})
 
     # Act
-    penalties = penalties_by_rule(schedule)
+    penalties = penalties_by_rule(problem, schedule)
 
     # Assert
-    assert penalties == [("number of work stretches", 300),
-                         ("work stretches longer than preferred", 60),
-                         ("start or end off the half hour", 20)]
+    assert penalties == [("number of work stretches", 300, 20),
+                         ("work stretches longer than preferred", 60, 0),
+                         ("start or end off the half hour", 20, 0)]
 
 
 def test_penalties_by_rule_keep_label_order_between_equals():
     """Two rules with the same penalty are in the order of their labels."""
     # Arrange
+    problem = _problem([_volunteer("Mock Mane")])
     schedule = Schedule(assignments=set(),
                         penalty_per_rule={"fair_spread": 0, "event_wishes": 0,
                                           "skill_score": 0})
 
     # Act
-    penalties = penalties_by_rule(schedule)
+    penalties = penalties_by_rule(problem, schedule)
 
     # Assert
-    assert penalties == [("skill score", 0), ("work above fair share", 0),
-                         ("work during wished events", 0)]
+    assert penalties == [("skill score", 0, 0), ("work above fair share", 0, 0),
+                         ("work during wished events", 0, 0)]
+
+
+def test_unavoidable_stretch_penalty_is_the_minimum_number_of_stretches_times_the_weight():
+    """30 blocks of demand with a maximum stretch of 12 blocks: at least 3 stretches x 20."""
+    # Arrange
+    problem = _problem([_volunteer("Mock Mane")], demand_blocks=range(0, 30))
+    schedule = Schedule(assignments=set(), penalty_per_rule={"fewer_stretches": 100})
+
+    # Act
+    penalties = penalties_by_rule(problem, schedule)
+
+    # Assert
+    assert penalties == [("number of work stretches", 100, 60)]
+
+
+def test_penalty_line_gives_the_unavoidable_part_of_a_rule():
+    """A rule with an unavoidable part says how much of its penalty can't be avoided."""
+    # Arrange
+    # Tickets needs 1 person in 8 blocks: at least 1 work stretch, so 20 is unavoidable.
+    problem = _problem([_volunteer("Mock Mane")])
+    schedule = Schedule(assignments=set(), penalty=400,
+                        penalty_per_rule={"fewer_stretches": 300, "skill_score": 100})
+
+    # Act
+    lines = summary_lines(problem, schedule)
+
+    # Assert
+    assert _line(lines, "Penalty per rule:") == (
+        "Penalty per rule: number of work stretches 300 (75%; at least 20 unavoidable), "
+        "skill score 100 (25%).")
 
 
 # --- hours_histogram (the chart of hours worked) ---
