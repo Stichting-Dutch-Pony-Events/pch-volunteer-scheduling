@@ -63,8 +63,9 @@ def create_summary_sheet(workbook: Workbook, problem: Problem, schedule: Schedul
     2. "Hours per team": average hours and fair share per team (team_averages);
     3. "Fair share per volunteer": hours, fair share and the difference per volunteer
        (fair_share_differences), as horizontal bars, the one furthest above on top;
-    4. "Penalty per rule": the penalty of each soft rule that was on and its share of the
-       total (penalties_by_rule), as horizontal bars, the largest on top. Without soft rules
+    4. "Penalty per rule": the penalty of each soft rule that was on, its share of the
+       total and the part no schedule can avoid (penalties_by_rule), as horizontal bars
+       (penalty and unavoidable part side by side), the largest on top. Without soft rules
        one line says so instead, and there is no table or chart;
     5. "Search progress": the penalty and the lowest possible penalty over time. Without
        any progress (a schedule not made by the solver) one line says so instead, and there
@@ -169,8 +170,8 @@ def _write_fair_share_per_volunteer(sheet: Worksheet, problem: Problem, schedule
 
 def _write_penalty_per_rule(sheet: Worksheet, problem: Problem, schedule: Schedule,
                             title_row: int) -> int:
-    """Section 4: the penalty of each soft rule that was on, as horizontal bars, the largest
-    on top; or one line when no soft rule was on.
+    """Section 4: the penalty of each soft rule that was on and its unavoidable part, as
+    horizontal bars, the largest on top; or one line when no soft rule was on.
     """
     penalties = penalties_by_rule(problem, schedule)
     if not penalties:
@@ -185,17 +186,20 @@ def _write_penalty_per_rule(sheet: Worksheet, problem: Problem, schedule: Schedu
     for label, penalty, unavoidable in penalties:
         # The share of the total; empty when the total is 0 (nothing to divide).
         share = penalty / total if total > 0 else None
-        rows.append([label, penalty, share])
-    header_row = _write_table(sheet, title_row, "Penalty per rule", ["Rule", "Penalty", "Share"],
-                              rows, number_formats={2: PENALTY_FORMAT, 3: SHARE_FORMAT})
+        rows.append([label, penalty, share, unavoidable])
+    header = ["Rule", "Penalty", "Share", "Unavoidable"]
+    header_row = _write_table(sheet, title_row, "Penalty per rule", header, rows,
+                              number_formats={2: PENALTY_FORMAT, 3: SHARE_FORMAT,
+                                              4: PENALTY_FORMAT})
 
     chart = _bar_chart("Penalty per rule", "Rule", "Penalty", CHART_HEIGHT)
     chart.type = "bar"   # horizontal bars: the rule names are easier to read
-    chart.legend = None
+    chart.legend.position = "t"
+    chart.legend.overlay = False   # above the bars, not on top of them
     # The table's first row (the largest penalty) on top, as in the fair share chart.
     chart.x_axis.scaling.orientation = "maxMin"
-    chart.series.append(_bar_series(sheet, header_row, len(rows), value_column=2,
-                                    colour=BLUE))
+    for column, colour in [(2, BLUE), (4, ORANGE)]:   # Penalty, Unavoidable
+        chart.series.append(_bar_series(sheet, header_row, len(rows), column, colour))
     sheet.add_chart(chart, f"{CHART_COLUMN}{header_row}")
     return _next_title_row(header_row, len(rows), CHART_HEIGHT)
 
