@@ -98,6 +98,10 @@ likes to write tests (and often code) themselves; Claude reviews and explains.
    are fine. **After every real-data run** (PCH or UKPC), run with `--debug-time` and add
    the times per step to `ReferenceDocuments/RUN_TIMES.md` (not in git; user, 2026-11-12).
    `ReferenceDocuments/time_runs.py` does several runs and averages each step.
+9. **Done signal (user, 2026-12-17):** when Claude finishes a longer task on its own (an
+   autonomous run, a long job the user left Claude to do), play
+   `python -m tools.play_done_tune` (Die Forelle as a music box, like a Samsung washing
+   machine) as the very last step, so the user hears that it is done.
 
 ## Autonomous experiment (user, 2026-11-29; temporary, overrides "How we work" while on)
 
@@ -311,6 +315,8 @@ tools/                generate_large_example.py: writes tests/data/large_input.x
                       reached, penalty 5,832, gap 59%; PCH the same day: 3.0 s, 63 s,
                       6,012, 70%. Not real data: free to run any time. Older version
                       (2026-12-09, no events) had ~390 person-hours, 24 posts.
+                      play_done_tune.py: plays the opening of Die Forelle as a MIDI
+                      music box (Windows MIDI player), the "done" signal (point 9).
 templates/            VolunteerInput_template.xlsx: empty input workbook (all tabs and
                       headers, Settings with example values from PonyCon Holland 2026,
                       no volunteer data). In git: .gitignore allows `templates/*.xlsx`.
