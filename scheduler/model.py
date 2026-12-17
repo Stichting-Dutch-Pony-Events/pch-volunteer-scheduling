@@ -189,6 +189,10 @@ class Schedule:
     # How the search went: one point for every schedule CP-SAT found, in time order, plus
     # one when the search ended (empty = not made by the solver).
     progress: list[SearchPoint] = field(default_factory=list)
+    # The penalty of this schedule per soft rule that is switched on, by rule name (see
+    # SOFT_RULE_NAMES), also when it is 0; together they make up penalty (empty = not made
+    # by the solver).
+    penalty_per_rule: dict[str, int] = field(default_factory=dict)
 
     def people_at(self, post: str, block: int) -> set[str]:
         """Names of the volunteers working at this post during this block."""

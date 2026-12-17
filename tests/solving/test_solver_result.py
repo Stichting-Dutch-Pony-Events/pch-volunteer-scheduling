@@ -343,3 +343,75 @@ def test_first_progress_point_is_the_first_schedule_reported():
 
     # Assert
     assert schedule.progress[0].penalty == penalties[0]
+
+
+# --- the penalty per rule ---
+# Next to the total penalty, the schedule says how much of it each soft rule that is
+# switched on caused, for tuning the weights (the Summary tab shows it).
+
+def _mock_mane_from_06_15_to_07_15(soft_rules: frozenset[str]) -> Problem:
+    """Only Mock Mane (skill score 1 for Tickets), Tickets needs 1 in blocks 1-4 (06:15 to
+    07:15), with these soft rules on. So the schedule is fixed: skill score costs 4 x 6 = 24,
+    round times 10 for the start on :15 and 10 for the end on :15 = 20.
+    """
+    settings = replace(RULES, soft_rules=soft_rules, weight_off_round_time=10)
+    volunteers = [Volunteer(name="Mock Mane", skills={"Tickets": 1},
+                            available_blocks=ALL_DAYS)]
+    demand = {}
+    for block in range(1, 5):
+        demand[("Tickets", block)] = 1
+    return Problem(volunteers=volunteers, posts=[Post("Tickets")], demand=demand,
+                   settings=settings)
+
+
+def test_penalty_per_rule_gives_each_rule_its_own_penalty():
+    """Each soft rule that is on has the penalty it causes in the schedule found."""
+    # Arrange
+    problem = _mock_mane_from_06_15_to_07_15(frozenset({"skill_score", "round_times"}))
+
+    # Act
+    schedule = solve(problem)
+
+    # Assert
+    assert schedule.penalty_per_rule == {"skill_score": 24, "round_times": 20}
+
+
+def test_penalty_per_rule_has_a_rule_that_is_on_but_costs_nothing():
+    """A rule that is switched on and costs nothing is in it with 0."""
+    # Arrange
+    # Event wishes is on, but nobody has a wish.
+    problem = _mock_mane_from_06_15_to_07_15(frozenset({"skill_score", "event_wishes"}))
+
+    # Act
+    schedule = solve(problem)
+
+    # Assert
+    assert schedule.penalty_per_rule == {"skill_score": 24, "event_wishes": 0}
+
+
+def test_penalty_per_rule_is_empty_with_only_hard_rules():
+    """Without any soft rule switched on there is nothing to split the penalty over."""
+    # Arrange
+    problem = _mock_mane_from_06_15_to_07_15(frozenset())
+
+    # Act
+    schedule = solve(problem)
+
+    # Assert
+    assert schedule.penalty_per_rule == {}
+
+
+def test_penalties_per_rule_add_up_to_the_penalty():
+    """Together the rules' penalties are the schedule's penalty, also with several rules on."""
+    # Arrange
+    many_rules = frozenset({"skill_score", "round_times", "fewer_stretches", "fair_spread"})
+    settings = replace(RULES, soft_rules=many_rules, weight_off_round_time=10,
+                       weight_work_stretch=20, weight_over_fair_share=4)
+    problem = replace(_problem_with_many_schedules(), settings=settings)
+
+    # Act
+    schedule = solve(problem)
+
+    # Assert
+    assert set(schedule.penalty_per_rule) == many_rules
+    assert sum(schedule.penalty_per_rule.values()) == schedule.penalty

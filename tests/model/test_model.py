@@ -204,6 +204,18 @@ def test_schedule_made_by_hand_has_no_search_progress():
     assert schedule.progress == []
 
 
+def test_schedule_made_by_hand_has_no_penalty_per_rule():
+    """A Schedule made without the solver has no penalty per rule (an empty dict)."""
+    # Arrange
+    # (No arrange needed)
+
+    # Act
+    schedule = Schedule(assignments=set())
+
+    # Assert
+    assert schedule.penalty_per_rule == {}
+
+
 def test_consecutive_blocks_form_one_work_stretch():
     """Blocks 0-3 at one post form a single work stretch (0, 4)."""
     # Arrange
