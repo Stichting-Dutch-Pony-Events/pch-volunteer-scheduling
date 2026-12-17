@@ -1,5 +1,5 @@
 """The command line: python -m scheduler input.xlsx output.xlsx [--overwrite] [--debug-time]
-[--time-limit MINUTES]
+[--time-limit MINUTES] [--verbose]; python -m scheduler --version
 
 Python runs this file when you type "python -m scheduler". All the work happens in main(),
 which takes the arguments as a list, so the tests can call it directly without a terminal.
@@ -10,20 +10,27 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from scheduler.checks import find_warnings
-from scheduler.errors import TimeLimitReached
-from scheduler.helpers import set_debug_time
-from scheduler.output import write_output
-from scheduler.solver import NoScheduleFound, solve
-from scheduler.workbook import WorkbookError, read_problem
+from scheduler.debug import set_debug_time
+from scheduler.errors import NoScheduleFound, TimeLimitReached, WorkbookError
+from scheduler.model import Schedule, SearchPoint
+from scheduler.reading.settings import WORKBOOK_FORMAT_VERSION
+from scheduler.reading.workbook import read_problem
+from scheduler.solving.checks import find_warnings
+from scheduler.solving.solver import solve
+from scheduler.summary import summary_lines
+from scheduler.writing.output import write_output
+
+# The version of this release of the scheduler, shown by --version (raise it with each
+# release; the workbook format version is separate, see reading/settings.py).
+SCHEDULER_VERSION = "1.1"
 
 # Without --time-limit, the solver stops after this many minutes.
 DEFAULT_TIME_LIMIT_MINUTES = 10
 
 
 def main(arguments: list[str]) -> int:
-    """Read the input workbook, show warnings, solve it and write the output. Returns the
-    exit code.
+    """Read the input workbook, show warnings, solve it, write the output and print a short
+    summary of the schedule (summary_lines). Returns the exit code.
 
     Warnings (likely mistakes in the input, find_warnings) are printed here and the run
     carries on: showing things to the user is the command line's job, so the core
@@ -53,6 +60,13 @@ def main(arguments: list[str]) -> int:
                         default=DEFAULT_TIME_LIMIT_MINUTES, metavar="MINUTES",
                         help="stop the solver after this many minutes "
                              f"(default: {DEFAULT_TIME_LIMIT_MINUTES})")
+    parser.add_argument("--verbose", action="store_true",
+                        help="also report every better schedule while solving")
+    # action="version": argparse prints the text and stops (exit code 0) as soon as it sees
+    # --version, before it checks that input and output were given.
+    parser.add_argument("--version", action="version",
+                        version=f"PCH volunteer scheduler {SCHEDULER_VERSION} "
+                                f"(workbook format version {WORKBOOK_FORMAT_VERSION})")
 
     # Then let argparse read the words. On missing or unknown arguments it prints the
     # usage and stops the program itself (SystemExit, code 2), so we never get further.
@@ -110,11 +124,15 @@ def main(arguments: list[str]) -> int:
         # Likely mistakes in the input: shown, but the run carries on.
         for line in find_warnings(problem=problem):
             _say(f"Warning: {line}")
-        _say("Solving (this can take a few minutes)")
+        _say("Solving (this can take a few minutes; press Ctrl+C to stop)")
         solving_started = time.perf_counter()   # a stopwatch: only differences matter
-        schedule = solve(problem=problem, time_limit_seconds=options.time_limit * 60)
+        # Every better schedule only with --verbose (None = solve tells nobody).
+        on_better_schedule = _say_better_schedule_message if options.verbose else None
+        schedule = solve(problem=problem, time_limit_seconds=options.time_limit * 60,
+                         on_first_schedule=_say_first_schedule_message,
+                         on_stopping=_say_stopping, on_better_schedule=on_better_schedule)
         solving_seconds = time.perf_counter() - solving_started
-        _say(f"Solved, this took {format_duration(solving_seconds)}")
+        _say(solved_message(schedule, solving_seconds, options.time_limit * 60))
         _say(f"Writing {output_path}")
         write_output(problem=problem, schedule=schedule, path=output_path)
     except WorkbookError as error:
@@ -133,9 +151,15 @@ def main(arguments: list[str]) -> int:
         print(f"Cannot write {output_path}: is it open in Excel? Close it and try again.",
               file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        print("Stopped by Ctrl+C. No schedule written.", file=sys.stderr)
+        return 1
 
-    # 5. Done.
+    # 5. Done: say where the schedule is, then a short summary of it.
     _say(f"Schedule written to {output_path}")
+    _say("Summary:")
+    for line in summary_lines(problem=problem, schedule=schedule):
+        _say(f"  {line}")
     return 0
 
 
@@ -149,6 +173,88 @@ def format_duration(seconds: float) -> str:
     minutes = whole_seconds // 60
     rest = whole_seconds % 60
     return f"{minutes} min {rest} s"
+
+
+def first_schedule_message(seconds: float, penalty: int) -> str:
+    """The line printed as soon as CP-SAT finds its first schedule, e.g. "Found a first
+    schedule after 12.0 s (penalty 2,345); now looking for better ones. Press Ctrl+C to stop
+    and keep the best schedule so far." Public because it is tested on its own.
+    """
+    return (f"Found a first schedule after {format_duration(seconds)} (penalty {penalty:,}); "
+            "now looking for better ones. "
+            "Press Ctrl+C to stop and keep the best schedule so far.")
+
+
+def _say_first_schedule_message(seconds: float, penalty: int) -> None:
+    """Print the first schedule line; solve() calls this while CP-SAT searches on"""
+    _say(first_schedule_message(seconds, penalty))
+
+
+def better_schedule_message(point: SearchPoint) -> str:
+    """The line printed with --verbose for every better schedule CP-SAT finds, e.g. "Better
+    schedule after 1 min 12 s: penalty 6,120 (the best possible has a penalty of at least
+    2,750)." Public because it is tested on its own.
+    """
+    return (f"Better schedule after {format_duration(point.seconds)}: penalty "
+            f"{point.penalty:,} (the best possible has a penalty of at least "
+            f"{point.lowest_possible_penalty:,}).")
+
+
+def _say_better_schedule_message(point: SearchPoint) -> None:
+    """Print the better schedule line; solve() calls this while CP-SAT searches on."""
+    _say(better_schedule_message(point))
+
+
+def _say_stopping() -> None:
+    """Print the stopping line; solve() calls this when Ctrl+C asks CP-SAT to stop."""
+    _say("Stopping the search; this can take a few seconds.")
+
+
+def solved_message(schedule: Schedule, solving_seconds: float, time_limit_seconds: int) -> str:
+    """The line printed after solving: how long it took and how good the schedule is.
+
+    Proven optimal: "Solved, this took .... This is the best possible schedule (penalty N)."
+    Otherwise CP-SAT stopped early: "Time limit reached after ..." when solving took at
+    least the time limit (with the advice to use a longer --time-limit), else "Stopped
+    after ..." (Ctrl+C); then the penalty, the lowest possible penalty and how much better
+    the best possible could be ("less than 1%" below 1%, left out when the lowest possible
+    penalty is 0). Penalties get a thousands separator (1,234). Public because it is tested
+    on its own.
+    """
+    # Proven optimal: a short message, nothing more to say.
+    if schedule.proven_optimal:
+        return (f"Solved, this took {format_duration(solving_seconds)}. "
+                f"This is the best possible schedule (penalty {schedule.penalty:,}).")
+
+    # solving_seconds includes building the model, so a run that reached the time limit
+    # always took at least that long; less means the user stopped it with Ctrl+C.
+    if solving_seconds >= time_limit_seconds:
+        how_it_ended = f"Time limit reached after {format_duration(solving_seconds)}. "
+        advice = " A longer --time-limit may find a better one."
+    else:
+        how_it_ended = f"Stopped after {format_duration(solving_seconds)}. "
+        advice = ""
+
+    best_found = f"This is the best schedule found (penalty {schedule.penalty:,}); "
+
+    # A lowest possible penalty of 0 means CP-SAT has proven nothing yet: no percentage.
+    if schedule.lowest_possible_penalty == 0:
+        best_possible = "the best possible has a penalty of at least 0."
+    else:
+        # How much lower the best possible penalty could be, as a percentage of this one.
+        difference = schedule.penalty - schedule.lowest_possible_penalty
+        percentage = (difference / schedule.penalty) * 100
+
+        # Rounded, this would say "at most 0% better".
+        if percentage < 1.0:
+            best_possible = (f"the best possible has a penalty of at least "
+                             f"{schedule.lowest_possible_penalty:,} (less than 1% better).")
+        else:
+            best_possible = (f"the best possible has a penalty of at least "
+                             f"{schedule.lowest_possible_penalty:,} "
+                             f"(at most {round(percentage)}% better).")
+
+    return how_it_ended + best_found + best_possible + advice
 
 
 def _say(message: str) -> None:

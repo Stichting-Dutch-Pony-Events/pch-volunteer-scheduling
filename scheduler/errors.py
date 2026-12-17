@@ -5,9 +5,10 @@ NoScheduleFound: the input is fine, but no schedule can meet all the hard rules.
 children NotEnoughQualified, NotEnoughVolunteers and NotEnoughHours say where, when a
 check before solving finds a clear cause.
 TimeLimitReached: the solver found no schedule within the time limit (one may still exist).
+NotATimeRange: a cell text that is not shaped like one time range "start-end".
 
-The other modules import them from here; workbook.py and solver.py also make them
-available under their old place, so `from scheduler.solver import NoScheduleFound` works.
+Always import them from here, in the code and in the tests:
+`from scheduler.errors import NoScheduleFound`.
 """
 
 
@@ -49,9 +50,37 @@ class NotEnoughHours(NoScheduleFound):
     """
 
 
+class MealBreakDoesNotFit(NoScheduleFound):
+    """A meal break doesn't fit: it is longer than its meal window, it leaves nobody room to
+    work in the middle of a short window, or it leaves the qualified volunteers too little
+    room to cover a post's demand inside the window.
+
+    The message names the window and the length of the break, and what doesn't fit.
+    """
+
+
+class ForcedWorkBreaksARule(NoScheduleFound):
+    """Work a volunteer can't avoid breaks a rule, e.g. the maximum work stretch.
+
+    Forced work: a post needs exactly as many people at a block as there are qualified and
+    available volunteers, so all of them must work there then. The message names the
+    volunteer, the post, when, and which rule is broken.
+    """
+
+
 class TimeLimitReached(Exception):
     """CP-SAT found no schedule within the time limit.
 
     Not a child of NoScheduleFound on purpose: after a timeout a schedule may still exist,
     the solver just didn't find one in time. The message names the limit.
+    """
+
+
+class NotATimeRange(ValueError):
+    """A text that is not shaped like one time range "start-end" (see parse_time_range).
+
+    A child of ValueError, so code that catches ValueError also catches it. Its own type lets
+    a caller catch just this case and give its own message: parse_availability says the cell
+    may also be "yes" or "no". Other mistakes in a range (an end before the start, a time
+    that isn't valid) stay plain ValueErrors.
     """
