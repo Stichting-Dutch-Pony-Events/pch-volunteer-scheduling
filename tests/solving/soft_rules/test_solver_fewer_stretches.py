@@ -4,7 +4,8 @@ import pytest
 from ortools.sat.python import cp_model
 
 from scheduler.model import Post, Problem, Settings, Volunteer, all_blocks
-from scheduler.solving.soft_rules import add_fewer_stretches_penalty
+from scheduler.solving.hard_rules import add_demand_rule
+from scheduler.solving.soft_rules import add_fewer_stretches_penalty, minimum_work_stretches
 from scheduler.solving.solver import solve
 from scheduler.solving.variables import Works, create_variables
 
@@ -161,8 +162,9 @@ def test_skill_score_wins_over_fewer_stretches_with_a_low_weight():
 # Counting stretches. Like in test_solver_round_times.py: one volunteer's work is fixed by
 # hand and only this rule is added (no hard rules), so the lowest penalty CP-SAT can reach
 # is exactly what the rule counts. Each case lists the pieces Mock Mane works as
-# (post, first block, block after the last); Tickets and Infobooth are open in blocks 0-15.
-# The weight is 20 per stretch.
+# (post, first block, block after the last); each post needs one person exactly where Mock
+# Mane works (the rule may count on the demand being met, see the minimum number of work
+# stretches below). The weight is 20 per stretch.
 STRETCH_CASES = [([], 0),                          # no work, no stretch
                  ([("Tickets", 0, 6)], 20),        # one stretch, from block 0
                  ([("Tickets", 0, 4),
@@ -173,11 +175,13 @@ STRETCH_CASES = [([], 0),                          # no work, no stretch
 
 def _model_with_fixed_work(pieces: list[tuple[str, int, int]]
                            ) -> tuple[cp_model.CpModel, Problem, Works]:
-    """A model with only Mock Mane's variables, each fixed to 1 inside the pieces, else 0."""
+    """A model with only Mock Mane's variables, each fixed to 1 inside the pieces, else 0.
+    The demand is exactly the pieces.
+    """
     demand = {}
-    for block in range(0, 16):
-        demand[("Tickets", block)] = 1
-        demand[("Infobooth", block)] = 1
+    for (post, first_block, block_after_last) in pieces:
+        for block in range(first_block, block_after_last):
+            demand[(post, block)] = 1
 
     problem = Problem(volunteers=[Volunteer(name="Mock Mane",
                                             skills={"Tickets": 1, "Infobooth": 1},
@@ -295,3 +299,67 @@ def test_fewer_stretches_penalty_that_is_on_returns_terms():
 
     # Assert
     assert len(penalties) > 0
+
+
+# --- the minimum number of work stretches ---
+# Every stretch is at most the maximum (180 minutes = 12 blocks here) and together they
+# cover all the demand, so there are at least (total demand / 12) stretches, rounded up.
+
+@pytest.mark.parametrize("demand_blocks, expected", [(0, 0), (1, 1), (12, 1), (13, 2),
+                                                     (24, 2), (25, 3)])
+def test_minimum_work_stretches_is_the_total_demand_divided_by_the_maximum_rounded_up(
+        demand_blocks: int, expected: int):
+    """The total demand in blocks divided by the maximum stretch (12 blocks), rounded up."""
+    # Arrange
+    demand = {}
+    for block in range(0, demand_blocks):
+        demand[("Tickets", block)] = 1
+    problem = Problem(volunteers=[], posts=[Post("Tickets")], demand=demand, settings=RULES)
+
+    # Act
+    minimum = minimum_work_stretches(problem)
+
+    # Assert
+    assert minimum == expected
+
+
+def test_minimum_work_stretches_counts_every_person_needed():
+    """A post that needs two people counts twice: 2 x 8 blocks = 16 blocks, so 2 stretches."""
+    # Arrange
+    demand = {}
+    for block in range(0, 8):
+        demand[("Tickets", block)] = 2
+    problem = Problem(volunteers=[], posts=[Post("Tickets")], demand=demand, settings=RULES)
+
+    # Act
+    minimum = minimum_work_stretches(problem)
+
+    # Assert
+    assert minimum == 2
+
+
+def test_penalty_is_at_least_the_minimum_number_of_stretches_even_without_the_hard_rules():
+    """The rule tells CP-SAT the minimum, so it holds even when the maximum stretch rule is
+    left out: Tickets 16 blocks, one volunteer, only the demand rule -> 2 stretches (40).
+    """
+    # Arrange
+    # Without the maximum stretch rule one stretch of 16 blocks would be allowed (20); the
+    # minimum of 2 stretches is a fact about every real schedule, which the rule passes on.
+    demand = {}
+    for block in range(0, 16):
+        demand[("Tickets", block)] = 1
+    problem = Problem(volunteers=[Volunteer(name="Mock Mane", skills={"Tickets": 1},
+                                            available_blocks=ALL_DAYS)],
+                      posts=[Post("Tickets")], demand=demand, settings=RULES)
+    model = cp_model.CpModel()
+    works = create_variables(model, problem)
+    add_demand_rule(model, problem, works)
+    penalties = add_fewer_stretches_penalty(model, problem, works)
+    model.minimize(cp_model.LinearExpr.sum(penalties))
+    solver = cp_model.CpSolver()
+
+    # Act
+    solver.solve(model)
+
+    # Assert
+    assert solver.objective_value == 40

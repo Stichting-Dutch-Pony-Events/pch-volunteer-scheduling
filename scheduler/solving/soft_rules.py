@@ -111,6 +111,15 @@ def add_round_times_penalty(model: cp_model.CpModel, problem: Problem,
     return penalties
 
 
+def minimum_work_stretches(problem: Problem) -> int:
+    """The fewest work stretches any schedule can have: the total demand (in time blocks of
+    work) divided by the maximum work stretch, rounded up. 0 without demand.
+
+    A floor, not the real minimum: it ignores day boundaries, breaks and short pieces.
+    """
+    raise NotImplementedError
+
+
 def add_fewer_stretches_penalty(model: cp_model.CpModel, problem: Problem,
                                 works: Works) -> list[cp_model.LinearExpr]:
     """Soft rule: fewer, longer work stretches.
