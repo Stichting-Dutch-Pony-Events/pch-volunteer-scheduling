@@ -1,5 +1,5 @@
 """The command line: python -m scheduler input.xlsx output.xlsx [--overwrite] [--debug-time]
-[--time-limit MINUTES]
+[--time-limit MINUTES]; python -m scheduler --version
 
 Python runs this file when you type "python -m scheduler". All the work happens in main(),
 which takes the arguments as a list, so the tests can call it directly without a terminal.
@@ -13,11 +13,16 @@ from pathlib import Path
 from scheduler.debug import set_debug_time
 from scheduler.errors import NoScheduleFound, TimeLimitReached, WorkbookError
 from scheduler.model import Schedule
+from scheduler.reading.settings import WORKBOOK_FORMAT_VERSION
 from scheduler.reading.workbook import read_problem
 from scheduler.solving.checks import find_warnings
 from scheduler.solving.solver import solve
 from scheduler.summary import summary_lines
 from scheduler.writing.output import write_output
+
+# The version of this release of the scheduler, shown by --version (raise it with each
+# release; the workbook format version is separate, see reading/settings.py).
+SCHEDULER_VERSION = "1.1"
 
 # Without --time-limit, the solver stops after this many minutes.
 DEFAULT_TIME_LIMIT_MINUTES = 10
@@ -55,6 +60,11 @@ def main(arguments: list[str]) -> int:
                         default=DEFAULT_TIME_LIMIT_MINUTES, metavar="MINUTES",
                         help="stop the solver after this many minutes "
                              f"(default: {DEFAULT_TIME_LIMIT_MINUTES})")
+    # action="version": argparse prints the text and stops (exit code 0) as soon as it sees
+    # --version, before it checks that input and output were given.
+    parser.add_argument("--version", action="version",
+                        version=f"PCH volunteer scheduler {SCHEDULER_VERSION} "
+                                f"(workbook format version {WORKBOOK_FORMAT_VERSION})")
 
     # Then let argparse read the words. On missing or unknown arguments it prints the
     # usage and stops the program itself (SystemExit, code 2), so we never get further.
