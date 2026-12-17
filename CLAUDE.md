@@ -272,8 +272,9 @@ scheduler/writing/    output.py (write_output), sheet_post_schedule.py (the Post
                       autonomous experiment), colours.py (PALETTE, MEAL_COLOUR,
                       post_colours, team_colours, fill: shared by the tabs), layout.py
                       (column_width, fit_column_width, add_day_lines: shared by the tabs),
-                      sheet_summary.py (the Summary tab: summary lines, search progress
-                      table and chart)
+                      sheet_summary.py (the Summary tab, the first tab: summary lines,
+                      then hours worked, hours per team, fair share per volunteer and the
+                      search progress, each a table with a chart)
 tests/                test_debug.py, test_summary.py; data/test_input.xlsx (made-up
                       workbook)
 tests/model/          test_model.py, test_time_blocks.py (tests of model.py)
@@ -2300,6 +2301,13 @@ After the minimal viable scheduler:
       a "Summary" tab (last) with the lines, the progress table and a chart of the penalty
       and the lowest possible penalty over time (`writing/sheet_summary.py`). Later
       (user): more lines and maybe the progress only with `--verbose`.
+      **Added (user, 2026-12-17):** percentages in the fair share line; the Summary tab
+      first (the file opens on it); three more sections with a chart each, from
+      `hours_histogram`, `team_averages` and `fair_share_differences` in summary.py (hours
+      worked per whole hour, average hours and fair share per team, hours above or below
+      the fair share per volunteer, furthest above on top). Ideas for later: the penalty
+      per soft rule (for tuning the weights; needs the solver to record it), work stretch
+      lengths, hours per skill score, people working vs available per half hour.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).

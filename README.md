@@ -68,7 +68,9 @@ Version 1.1 makes the schedule nicer and easier to read.
       short summary of the schedule)
 - [x] A summary of every schedule: hours per volunteer, fair share, who got no shift,
       work during wished events, work stretches and post switches; on screen after the run
-      and on a Summary tab, with a graph of how the penalty fell while searching
+      and on a Summary tab (the first tab), with graphs of the hours worked, the hours per
+      team, each volunteer's hours above or below their fair share, and how the penalty
+      fell while searching
 - [x] Individual schedules in the output: per volunteer their shifts, in the colours of
       their posts and teams; plus a full overview (everyone's weekend on one row) and a tab
       per team
@@ -214,11 +216,12 @@ python -m scheduler input.xlsx output.xlsx
 ```
 
 Reads the input workbook, makes a schedule and writes it to `output.xlsx` (tab
-"Post schedule": one column per post, one row per 15 minutes; "Individual schedules":
-one column per volunteer; "Individual schedules (UKPC)": one row per volunteer, plus a
-tab per team; "Summary": the summary below and a graph of the search). If the output already
-exists you are asked before it is overwritten; add `--overwrite` to skip that
-question. The solver stops after 10 minutes; give it more (or less) time with e.g.
+"Summary", the one the file opens on: the summary below, with graphs of the hours worked,
+the hours per team, the fair share per volunteer and the search; "Post schedule": one
+column per post, one row per 15 minutes; "Individual schedules": one column per
+volunteer; "Individual schedules (UKPC)": one row per volunteer, plus a tab per team). If
+the output already exists you are asked before it is overwritten; add `--overwrite` to
+skip that question. The solver stops after 10 minutes; give it more (or less) time with e.g.
 `--time-limit 30` (in minutes). As soon as it has found a first schedule it says so and
 keeps looking for better ones; press Ctrl+C to stop it then and write the best schedule
 found so far (Ctrl+C before that stops without writing anything). At the end it says

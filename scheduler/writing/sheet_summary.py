@@ -100,6 +100,10 @@ def _write_hours_worked(sheet: Worksheet, problem: Problem, schedule: Schedule,
 
     chart = _bar_chart("Hours worked", "Hours worked", "Volunteers", CHART_HEIGHT)
     chart.legend = None   # one kind of bar: the title says what it is
+    # Whole volunteers on the axis (Excel would also show 0.5, 1.5, ...), at most about ten
+    # steps.
+    highest = max(volunteers for hours, volunteers in rows)
+    chart.y_axis.majorUnit = max(1, math.ceil(highest / 10))
     chart.series.append(_bar_series(sheet, header_row, len(rows), value_column=2, colour=BLUE))
     sheet.add_chart(chart, f"{CHART_COLUMN}{header_row}")
     return _next_title_row(header_row, len(rows), CHART_HEIGHT)
@@ -119,6 +123,7 @@ def _write_hours_per_team(sheet: Worksheet, problem: Problem, schedule: Schedule
 
     chart = _bar_chart("Hours per team", "Team", "Hours", CHART_HEIGHT)
     chart.legend.position = "t"
+    chart.legend.overlay = False   # above the bars, not on top of them
     for column, colour in [(3, BLUE), (4, ORANGE)]:
         chart.series.append(_bar_series(sheet, header_row, len(rows), column, colour))
     sheet.add_chart(chart, f"{CHART_COLUMN}{header_row}")
@@ -149,6 +154,7 @@ def _write_fair_share_per_volunteer(sheet: Worksheet, problem: Problem, schedule
     # (furthest above) is on top. The names go on the far left, clear of the bars below 0.
     chart.x_axis.scaling.orientation = "maxMin"
     chart.x_axis.tickLblPos = "low"
+    chart.y_axis.number_format = "+0.0;-0.0;0"
     chart.series.append(_bar_series(sheet, header_row, len(rows), value_column=4,
                                     colour=BLUE))
     sheet.add_chart(chart, f"{CHART_COLUMN}{header_row}")
@@ -264,6 +270,8 @@ def _bar_series(sheet: Worksheet, header_row: int, row_count: int, value_column:
     series.cat = AxDataSource(strRef=StrRef(f"'{sheet.title}'!$A${first_row}:$A${last_row}"))
     series.graphicalProperties.solidFill = colour
     series.graphicalProperties.line.solidFill = colour
+    # openpyxl's default draws bars below 0 white; they keep their colour.
+    series.invertIfNegative = False
     return series
 
 
