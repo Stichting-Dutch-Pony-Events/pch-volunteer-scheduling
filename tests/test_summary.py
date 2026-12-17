@@ -1,7 +1,7 @@
-from scheduler.model import (LIKE_TO_ATTEND, REALLY_WANT, Event, Post, Problem, Schedule,
-                             Settings, Volunteer, all_blocks)
-from scheduler.summary import (fair_share_differences, hours_histogram, summary_lines,
-                               team_averages)
+from scheduler.model import (LIKE_TO_ATTEND, REALLY_WANT, SOFT_RULE_NAMES, Event, Post,
+                             Problem, Schedule, Settings, Volunteer, all_blocks)
+from scheduler.summary import (RULE_LABELS, fair_share_differences, hours_histogram,
+                               penalties_by_rule, summary_lines, team_averages)
 
 # Passed explicitly instead of relying on the defaults in model.py: the summary reports the
 # minimum and preferred maximum work stretch (1 h and 2 h here).
@@ -63,7 +63,9 @@ def _line(lines: list[str], start: str) -> str:
 # --- the lines and their order ---
 
 def test_summary_has_its_lines_in_a_fixed_order():
-    """Seven lines: totals, hours, fair share, no shift, event wishes, stretches, switches."""
+    """Eight lines: totals, hours, fair share, no shift, event wishes, stretches, switches,
+    penalty per rule.
+    """
     # Arrange
     problem = _problem([_volunteer("Mock Mane")])
     assignments = set()
@@ -73,10 +75,10 @@ def test_summary_has_its_lines_in_a_fixed_order():
     lines = summary_lines(problem, Schedule(assignments=assignments))
 
     # Assert
-    assert len(lines) == 7
+    assert len(lines) == 8
     assert lines[0].startswith("1 volunteer,")
     starts = ["Hours per volunteer:", "Fair share:", "No shift at all:", "Event wishes:",
-              "Work stretches:", "Post switches inside a work stretch:"]
+              "Work stretches:", "Post switches inside a work stretch:", "Penalty per rule:"]
     for line, start in zip(lines[1:], starts):
         assert line.startswith(start)
 
@@ -417,6 +419,95 @@ def test_a_new_stretch_at_another_post_is_not_a_switch():
 
     # Assert
     assert _line(lines, "Post switches") == "Post switches inside a work stretch: none."
+
+
+# --- penalty per rule ---
+
+def test_every_soft_rule_has_a_readable_label():
+    """Every soft rule has a label for the summary, so a new rule can't be forgotten."""
+    # Arrange
+    # (nothing to arrange: compares two tables of the code)
+
+    # Act
+    labelled = set(RULE_LABELS)
+
+    # Assert
+    assert labelled == set(SOFT_RULE_NAMES)
+
+
+def test_penalty_line_gives_each_rule_its_penalty_and_share_from_largest_to_smallest():
+    """Each rule that is on with its label, penalty and share of the total, largest first."""
+    # Arrange
+    problem = _problem([_volunteer("Mock Mane")])
+    schedule = Schedule(assignments=set(), penalty=1440,
+                        penalty_per_rule={"skill_score": 240, "fair_spread": 1200,
+                                          "round_times": 0})
+
+    # Act
+    lines = summary_lines(problem, schedule)
+
+    # Assert
+    assert _line(lines, "Penalty per rule:") == (
+        "Penalty per rule: work above fair share 1,200 (83%), skill score 240 (17%), "
+        "start or end off the half hour 0 (0%).")
+
+
+def test_penalty_line_leaves_out_the_shares_when_every_rule_costs_nothing():
+    """With a total of 0 there is nothing to divide: only the penalties."""
+    # Arrange
+    problem = _problem([_volunteer("Mock Mane")])
+    schedule = Schedule(assignments=set(), penalty=0,
+                        penalty_per_rule={"skill_score": 0, "event_wishes": 0})
+
+    # Act
+    lines = summary_lines(problem, schedule)
+
+    # Assert
+    assert _line(lines, "Penalty per rule:") == (
+        "Penalty per rule: skill score 0, work during wished events 0.")
+
+
+def test_penalty_line_says_none_without_soft_rules():
+    """A schedule without soft rules (or made by hand) has no penalty per rule."""
+    # Arrange
+    problem = _problem([_volunteer("Mock Mane")])
+
+    # Act
+    lines = summary_lines(problem, Schedule(assignments=set()))
+
+    # Assert
+    assert _line(lines, "Penalty per rule:") == "Penalty per rule: none."
+
+
+def test_penalties_by_rule_go_from_largest_to_smallest_with_their_labels():
+    """(label, penalty) per rule that is on, the largest penalty first."""
+    # Arrange
+    schedule = Schedule(assignments=set(),
+                        penalty_per_rule={"round_times": 20, "fewer_stretches": 300,
+                                          "preferred_max_stretch": 60})
+
+    # Act
+    penalties = penalties_by_rule(schedule)
+
+    # Assert
+    assert penalties == [("number of work stretches", 300),
+                         ("work stretches longer than preferred", 60),
+                         ("start or end off the half hour", 20)]
+
+
+def test_penalties_by_rule_keep_label_order_between_equals():
+    """Two rules with the same penalty are in the order of their labels."""
+    # Arrange
+    schedule = Schedule(assignments=set(),
+                        penalty_per_rule={"fair_spread": 0, "event_wishes": 0,
+                                          "skill_score": 0})
+
+    # Act
+    penalties = penalties_by_rule(schedule)
+
+    # Assert
+    assert penalties == [("skill score", 0), ("work above fair share", 0),
+                         ("work during wished events", 0)]
 
 
 # --- hours_histogram (the chart of hours worked) ---

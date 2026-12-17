@@ -12,6 +12,9 @@ from scheduler.solving.soft_rules import fair_share_targets
 # An hour in blocks: the fair share line counts who is more than this above or below.
 BLOCKS_PER_HOUR = 60 // MINUTES_PER_BLOCK
 
+# A readable name per soft rule (see SOFT_RULE_NAMES), after its weight row on Settings.
+RULE_LABELS = {}
+
 
 def summary_lines(problem: Problem, schedule: Schedule) -> list[str]:
     """The summary of this schedule, one line per subject, always in the same order.
@@ -230,6 +233,14 @@ def _post_switches_line(problem: Problem, schedule: Schedule) -> str:
 
 
 # --- the numbers behind the charts on the Summary tab ---
+
+
+def penalties_by_rule(schedule: Schedule) -> list[tuple[str, int]]:
+    """Per soft rule that was on: (label, penalty), the largest penalty first; between two
+    equal penalties, label order. Empty for a schedule without soft rules.
+    """
+    raise NotImplementedError
+
 
 def hours_histogram(problem: Problem, schedule: Schedule) -> list[tuple[str, int]]:
     """How many volunteers worked how many hours, per whole hour: [("0-1", 3), ("1-2", 0),
