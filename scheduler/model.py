@@ -133,7 +133,7 @@ class Settings:
     weight_over_preferred_stretch: int = 6
     # Penalty points for every time block (15 minutes) a volunteer works above their fair
     # share of the work (see fair_share_targets in solving/soft_rules.py).
-    weight_over_fair_share: int = 4
+    weight_over_fair_share: int = 20
     # Penalty points for every time block (15 minutes) a volunteer works during an event
     # they REALLY want to attend, or would like to attend (see Volunteer.wishes).
     weight_miss_really_want: int = 100

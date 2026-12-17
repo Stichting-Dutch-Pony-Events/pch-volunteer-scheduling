@@ -34,7 +34,7 @@ def test_default_settings_match_the_agreed_rules(setting: str, expected: int):
                           ("weight_off_round_time", 10),
                           ("weight_work_stretch", 20),
                           ("weight_over_preferred_stretch", 6),
-                          ("weight_over_fair_share", 4),
+                          ("weight_over_fair_share", 20),
                           ("weight_miss_really_want", 100),
                           ("weight_miss_like_to_attend", 20)])
 def test_default_weights_match_the_workbook(weight: str, expected: int):

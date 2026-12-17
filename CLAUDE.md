@@ -2331,6 +2331,17 @@ After the minimal viable scheduler:
       unavoidable): the summary line says "(78%; at least 2,440 unavoidable)", the Summary
       tab has an Unavoidable column and an orange bar. The penalties are not reduced (user:
       totals stay comparable with older runs).
+- [x] **Weight tuning on PCH (user, 2026-12-17), done by Claude on its own** (log in
+      `ReferenceDocuments/PCH2026/tuning/TUNING.md`, not in git): the hours were still
+      unfair (2-13 h). Cause: a block at a skill-3 instead of a skill-1 post saves 6, working
+      above the fair share cost only 4, so the "best" volunteers got the extra work.
+      **Default `weight_over_fair_share` 4 -> 20** (model.py, the template, the test
+      workbook, the large example; the PCH draft too). PCH, 10 min: 4.5-10.5 h, 35 of 45
+      within an hour of their share (was 30); the 30 who are not drivers or security all
+      within 2 h. Drivers (45.5 h for 5) and security (76.5 h for 10) must work somewhat
+      above their share: the user accepts that. Cost: ~3% more stretches, ~20 h more at
+      skill-1 posts. Possible later (not urgent): a second tier for hours more than 1 h above
+      the share, so the extra hours spread evenly within such a group.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
