@@ -153,7 +153,9 @@ def _fair_share_problem() -> Problem:
 
 
 def test_fair_share_counts_who_is_within_above_and_below_and_names_the_furthest_off():
-    """Within an hour of the share, more than an hour above, more than an hour below."""
+    """Within an hour of the share, more than an hour above, more than an hour below, each
+    with its share of all volunteers as a whole percentage.
+    """
     # Arrange
     # Mock Mane 4 h (+2 h), Testy Hooves 2 h (exactly the share), Dummy Dash 0 h (-2 h).
     assignments = set()
@@ -165,8 +167,8 @@ def test_fair_share_counts_who_is_within_above_and_below_and_names_the_furthest_
 
     # Assert
     assert _line(lines, "Fair share") == (
-        "Fair share: 1 within an hour of their share; 1 more than an hour above (most: Mock "
-        "Mane +2 h); 1 more than an hour below (most: Dummy Dash -2 h).")
+        "Fair share: 1 within an hour of their share (33%); 1 more than an hour above (33%, "
+        "most: Mock Mane +2 h); 1 more than an hour below (33%, most: Dummy Dash -2 h).")
 
 
 def test_exactly_an_hour_off_the_fair_share_counts_as_within():
@@ -183,7 +185,7 @@ def test_exactly_an_hour_off_the_fair_share_counts_as_within():
 
     # Assert
     assert _line(lines, "Fair share") == (
-        "Fair share: 3 within an hour of their share; nobody more than an hour above; "
+        "Fair share: 3 within an hour of their share (100%); nobody more than an hour above; "
         "nobody more than an hour below.")
 
 
@@ -199,7 +201,8 @@ def test_fair_share_names_the_volunteer_furthest_above():
     lines = summary_lines(_fair_share_problem(), Schedule(assignments=assignments))
 
     # Assert
-    assert "2 more than an hour above (most: Testy Hooves +2.75 h)" in _line(lines, "Fair share")
+    expected = "2 more than an hour above (67%, most: Testy Hooves +2.75 h)"
+    assert expected in _line(lines, "Fair share")
 
 
 def test_fair_share_names_the_first_in_name_order_when_two_are_equally_far_off():
@@ -213,7 +216,8 @@ def test_fair_share_names_the_first_in_name_order_when_two_are_equally_far_off()
     lines = summary_lines(_fair_share_problem(), Schedule(assignments=assignments))
 
     # Assert
-    assert "2 more than an hour below (most: Dummy Dash -2 h)" in _line(lines, "Fair share")
+    expected = "2 more than an hour below (67%, most: Dummy Dash -2 h)"
+    assert expected in _line(lines, "Fair share")
 
 
 # --- no shift at all ---
