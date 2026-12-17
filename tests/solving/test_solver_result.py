@@ -350,18 +350,26 @@ def test_first_progress_point_is_the_first_schedule_reported():
 # switched on caused, for tuning the weights (the Summary tab shows it).
 
 def _mock_mane_from_06_15_to_07_15(soft_rules: frozenset[str]) -> Problem:
-    """Only Mock Mane (skill score 1 for Tickets), Tickets needs 1 in blocks 1-4 (06:15 to
-    07:15), with these soft rules on. So the schedule is fixed: skill score costs 4 x 6 = 24,
-    round times 10 for the start on :15 and 10 for the end on :15 = 20.
+    """Mock Mane (skill score 1, only Tickets) and Star Fixture (skill score 3, only
+    Infobooth), with these soft rules on. Tickets needs 1 in blocks 1-4 (06:15 to 07:15),
+    Infobooth 1 in blocks 8-11 (08:00 to 09:00). So the schedule is fixed: skill score costs
+    4 x 6 = 24 (Mock Mane; Star Fixture costs nothing), round times 10 for Mock Mane's start
+    on :15 and 10 for the end on :15 = 20 (Star Fixture's times are round). Infobooth is
+    there so Mock Mane's end is inside the convention: round times only looks at the blocks
+    from the first to the last demand.
     """
     settings = replace(RULES, soft_rules=soft_rules, weight_off_round_time=10)
     volunteers = [Volunteer(name="Mock Mane", skills={"Tickets": 1},
+                            available_blocks=ALL_DAYS),
+                  Volunteer(name="Star Fixture", skills={"Infobooth": 3},
                             available_blocks=ALL_DAYS)]
     demand = {}
     for block in range(1, 5):
         demand[("Tickets", block)] = 1
-    return Problem(volunteers=volunteers, posts=[Post("Tickets")], demand=demand,
-                   settings=settings)
+    for block in range(8, 12):
+        demand[("Infobooth", block)] = 1
+    return Problem(volunteers=volunteers, posts=[Post("Tickets"), Post("Infobooth")],
+                   demand=demand, settings=settings)
 
 
 def test_penalty_per_rule_gives_each_rule_its_own_penalty():
