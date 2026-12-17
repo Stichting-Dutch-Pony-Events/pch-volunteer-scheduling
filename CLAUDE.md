@@ -99,9 +99,11 @@ likes to write tests (and often code) themselves; Claude reviews and explains.
    the times per step to `ReferenceDocuments/RUN_TIMES.md` (not in git; user, 2026-11-12).
    `ReferenceDocuments/time_runs.py` does several runs and averages each step.
 9. **Done signal (user, 2026-12-17):** when Claude finishes a longer task on its own (an
-   autonomous run, a long job the user left Claude to do), play
-   `python -m tools.play_done_tune` (Die Forelle as a music box, like a Samsung washing
-   machine) as the very last step, so the user hears that it is done.
+   autonomous run, a long job the user left Claude to do), play the tune (Die Forelle as a
+   music box, like a Samsung washing machine) as the very last step, so the user hears
+   that it is done: `python -m tools.play_done_tune --short` (first two lines) for a task
+   under 5 minutes, `python -m tools.play_done_tune` (the whole first verse) for a longer
+   one.
 
 ## Autonomous experiment (user, 2026-11-29; temporary, overrides "How we work" while on)
 

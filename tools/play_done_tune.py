@@ -1,9 +1,11 @@
 """Plays the opening of Schubert's "Die Forelle" (the tune a Samsung washing machine plays
 when it is done), as a "done" signal after a long job.
 
-Run it with `python -m tools.play_done_tune`. The script writes the melody as a small MIDI
-file (a music box sound) in the temp folder and plays it with Windows' own MIDI player, so
-it only makes a sound on Windows; elsewhere it prints a bell character instead.
+Run it with `python -m tools.play_done_tune` for the whole first verse (after a task of
+5 minutes or more), or with `--short` for only its first two lines (a shorter task). The
+script writes the melody as a small MIDI file (a music box sound) in the temp folder and
+plays it with Windows' own MIDI player, so it only makes a sound on Windows; elsewhere it
+prints a bell character instead.
 """
 import ctypes
 import sys
@@ -21,11 +23,10 @@ VOLUME = 100
 
 # The notes as (name, length in sixteenths), in the original key of D flat major ("b" =
 # flat); "R" is a rest. The first verse (bars 6-26 of the voice part), from the
-# public-domain Mutopia edition (Peters, Band I), one bar per line:
+# public-domain Mutopia edition (Peters, Band I), one bar per line.
 # "In einem Bächlein helle, da schoss in froher Eil / die launische Forelle vorüber wie ein
-# Pfeil. / Ich stand an dem Gestade und sah in süsser Ruh / des muntern Fischleins Bade im
-# klaren Bächlein zu."
-MELODY = [
+# Pfeil.": both versions start with these two lines.
+FIRST_LINES = [
     ("Ab4", 2),
     ("Db5", 2), ("Db5", 2), ("F5", 2), ("F5", 2),
     ("Db5", 4), ("Ab4", 2), ("Ab4", 2),
@@ -34,6 +35,14 @@ MELODY = [
     ("Db5", 2), ("Db5", 2), ("F5", 2), ("F5", 2),
     ("Db5", 4), ("Ab4", 2), ("Db5", 2),
     ("C5", 2), ("Bb4", 1), ("C5", 1), ("Db5", 2), ("G4", 2),
+]
+
+# The short version ends here, on "Pfeil", held a little longer.
+SHORT_ENDING = [("Ab4", 8)]
+
+# The whole verse goes on: "Pfeil. / Ich stand an dem Gestade und sah in süsser Ruh / des
+# muntern Fischleins Bade im klaren Bächlein zu."
+REST_OF_THE_VERSE = [
     ("Ab4", 4), ("R", 2), ("Ab4", 2),
     ("C5", 2), ("C5", 2), ("Db5", 1), ("C5", 1), ("Bb4", 1), ("C5", 1),
     ("Db5", 4), ("Ab4", 2), ("Db5", 2),
@@ -48,6 +57,9 @@ MELODY = [
     ("Ab4", 3), ("Ab4", 1), ("Eb5", 2), ("C5", 2),
     ("Db5", 8),
 ]
+
+SHORT_MELODY = FIRST_LINES + SHORT_ENDING
+FULL_MELODY = FIRST_LINES + REST_OF_THE_VERSE
 
 # Semitones above C in the same octave, per note letter.
 SEMITONES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
@@ -79,8 +91,8 @@ def _variable_length(number: int) -> bytes:
     return bytes(parts)
 
 
-def midi_file_bytes() -> bytes:
-    """MELODY as a complete MIDI file (format 0: one track)."""
+def midi_file_bytes(melody: list[tuple[str, int]]) -> bytes:
+    """melody as a complete MIDI file (format 0: one track)."""
     # The tempo is microseconds per quarter note.
     microseconds_per_quarter = SIXTEENTH * 4 * 1000
     track = bytearray()
@@ -89,7 +101,7 @@ def midi_file_bytes() -> bytes:
 
     # Each event starts with the time since the previous event; a rest only adds time.
     waiting = 0
-    for note, sixteenths in MELODY:
+    for note, sixteenths in melody:
         ticks = sixteenths * TICKS_PER_SIXTEENTH
         if note == "R":
             waiting = waiting + ticks
@@ -105,16 +117,19 @@ def midi_file_bytes() -> bytes:
     return header + b"MTrk" + len(track).to_bytes(4, "big") + bytes(track)
 
 
-def play_done_tune() -> None:
-    """Write MELODY to a MIDI file in the temp folder and play it (Windows only); elsewhere
-    print a bell character.
+def play_done_tune(short: bool = False) -> None:
+    """Write the melody (SHORT_MELODY when short, else FULL_MELODY) to a MIDI file in the
+    temp folder and play it (Windows only); elsewhere print a bell character.
     """
     if sys.platform != "win32":
         print("\a", end="", flush=True)
         return
 
     path = Path(tempfile.gettempdir()) / "pch_done_tune.mid"
-    path.write_bytes(midi_file_bytes())
+    if short:
+        path.write_bytes(midi_file_bytes(SHORT_MELODY))
+    else:
+        path.write_bytes(midi_file_bytes(FULL_MELODY))
 
     # Windows' media control interface (winmm) plays MIDI files with its built-in synthesizer.
     # "wait" makes play return only when the tune is over.
@@ -125,4 +140,4 @@ def play_done_tune() -> None:
 
 
 if __name__ == "__main__":
-    play_done_tune()
+    play_done_tune(short="--short" in sys.argv)
