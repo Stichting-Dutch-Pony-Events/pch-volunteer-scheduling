@@ -12,6 +12,7 @@ import scheduler.__main__ as command_line
 from scheduler import debug
 from scheduler.errors import NoScheduleFound, TimeLimitReached
 from scheduler.model import Problem, Schedule
+from scheduler.reading.settings import WORKBOOK_FORMAT_VERSION
 
 
 TEST_WORKBOOK = Path(__file__).parent.parent / "data" / "test_input.xlsx"
@@ -719,6 +720,49 @@ def test_no_summary_when_no_schedule_was_found(tmp_path: Path, monkeypatch: pyte
 
     # Assert
     assert "Summary:" not in capsys.readouterr().out
+
+
+# --- --version ---
+
+def test_scheduler_version_is_1_1():
+    """The version this release of the scheduler calls itself."""
+    # Arrange
+    # (nothing to arrange: reads a constant)
+
+    # Act
+    version = command_line.SCHEDULER_VERSION
+
+    # Assert
+    assert version == "1.1"
+
+
+def test_version_flag_prints_the_scheduler_and_workbook_format_version(
+        capsys: pytest.CaptureFixture[str]):
+    """--version prints the scheduler version and the workbook format version it reads."""
+    # Arrange
+    expected = (f"PCH volunteer scheduler {command_line.SCHEDULER_VERSION} "
+                f"(workbook format version {WORKBOOK_FORMAT_VERSION})")
+
+    # Act
+    # argparse prints the version and stops the program (SystemExit), so catch that.
+    with pytest.raises(SystemExit):
+        command_line.main(["--version"])
+
+    # Assert
+    assert capsys.readouterr().out.strip() == expected
+
+
+def test_version_flag_needs_no_input_or_output_and_exits_with_0():
+    """--version alone is enough (no input or output needed); the exit code is 0."""
+    # Arrange
+    # (nothing to arrange: only the flag)
+
+    # Act
+    with pytest.raises(SystemExit) as stopped:
+        command_line.main(["--version"])
+
+    # Assert
+    assert stopped.value.code == 0
 
 
 # --- debug output ---
