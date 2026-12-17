@@ -67,10 +67,10 @@ Version 1.1 makes the schedule nicer and easier to read.
       possible, and if not, how much better the best possible could be, and it prints a
       short summary of the schedule)
 - [x] A summary of every schedule: hours per volunteer, fair share, who got no shift,
-      work during wished events, work stretches and post switches; on screen after the run
-      and on a Summary tab (the first tab), with graphs of the hours worked, the hours per
-      team, each volunteer's hours above or below their fair share, and how the penalty
-      fell while searching
+      work during wished events, work stretches, post switches and the penalty of each soft
+      rule; on screen after the run and on a Summary tab (the first tab), with graphs of the
+      hours worked, the hours per team, each volunteer's hours above or below their fair
+      share, the penalty per soft rule, and how the penalty fell while searching
 - [x] Individual schedules in the output: per volunteer their shifts, in the colours of
       their posts and teams; plus a full overview (everyone's weekend on one row) and a tab
       per team
@@ -217,7 +217,7 @@ python -m scheduler input.xlsx output.xlsx
 
 Reads the input workbook, makes a schedule and writes it to `output.xlsx` (tab
 "Summary", the one the file opens on: the summary below, with graphs of the hours worked,
-the hours per team, the fair share per volunteer and the search; "Post schedule": one
+the hours per team, the fair share per volunteer, the penalty per soft rule and the search; "Post schedule": one
 column per post, one row per 15 minutes; "Individual schedules": one column per
 volunteer; "Individual schedules (UKPC)": one row per volunteer, plus a tab per team). If
 the output already exists you are asked before it is overwritten; add `--overwrite` to
@@ -227,7 +227,8 @@ keeps looking for better ones; press Ctrl+C to stop it then and write the best s
 found so far (Ctrl+C before that stops without writing anything). At the end it says
 whether the schedule is the best possible, and prints a short summary: hours per
 volunteer, who is more than an hour above or below their fair share, who got no shift,
-hours worked during wished events, work stretches and post switches.
+hours worked during wished events, work stretches, post switches and how much of the
+penalty each soft rule caused (handy when tuning the weights).
 `python -m scheduler --help` shows the
 options. Keep real input and output outside the repository: they contain volunteer names.
 
