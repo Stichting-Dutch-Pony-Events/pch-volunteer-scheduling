@@ -88,7 +88,7 @@ def create_summary_sheet(workbook: Workbook, problem: Problem, schedule: Schedul
     row = _write_hours_worked(sheet, problem, schedule, title_row=row + 1)
     row = _write_hours_per_team(sheet, problem, schedule, title_row=row)
     row = _write_fair_share_per_volunteer(sheet, problem, schedule, title_row=row)
-    row = _write_penalty_per_rule(sheet, schedule, title_row=row)
+    row = _write_penalty_per_rule(sheet, problem, schedule, title_row=row)
     _write_search_progress(sheet, schedule, title_row=row)
 
     for letter, width in COLUMN_WIDTHS.items():
@@ -167,21 +167,22 @@ def _write_fair_share_per_volunteer(sheet: Worksheet, problem: Problem, schedule
     return _next_title_row(header_row, len(rows), height)
 
 
-def _write_penalty_per_rule(sheet: Worksheet, schedule: Schedule, title_row: int) -> int:
+def _write_penalty_per_rule(sheet: Worksheet, problem: Problem, schedule: Schedule,
+                            title_row: int) -> int:
     """Section 4: the penalty of each soft rule that was on, as horizontal bars, the largest
     on top; or one line when no soft rule was on.
     """
-    penalties = penalties_by_rule(schedule)
+    penalties = penalties_by_rule(problem, schedule)
     if not penalties:
         sheet.cell(row=title_row, column=1, value="Penalty per rule").font = BOLD
         sheet.cell(row=title_row + 1, column=1, value="No soft rules were switched on.")
         return title_row + 3
 
     total = 0
-    for label, penalty in penalties:
+    for label, penalty, unavoidable in penalties:
         total = total + penalty
     rows = []
-    for label, penalty in penalties:
+    for label, penalty, unavoidable in penalties:
         # The share of the total; empty when the total is 0 (nothing to divide).
         share = penalty / total if total > 0 else None
         rows.append([label, penalty, share])

@@ -8,7 +8,7 @@ openpyxl, so it is easy to test. summary_lines first, then one helper per line i
 order, then the chart data, then small helpers.
 """
 from scheduler.model import MINUTES_PER_BLOCK, REALLY_WANT, Problem, Schedule
-from scheduler.solving.soft_rules import fair_share_targets
+from scheduler.solving.soft_rules import fair_share_targets, minimum_work_stretches
 
 # An hour in blocks: the fair share line counts who is more than this above or below.
 BLOCKS_PER_HOUR = 60 // MINUTES_PER_BLOCK
@@ -32,7 +32,8 @@ def summary_lines(problem: Problem, schedule: Schedule) -> list[str]:
     (a block in two wished events counts once, at the highest level); 6. work stretches
     (how many, shortest, longest, average, how many of exactly the minimum, how many longer
     than the preferred maximum); 7. post switches inside a work stretch; 8. the penalty of
-    each soft rule that was on (penalties_by_rule), with its share of the total.
+    each soft rule that was on (penalties_by_rule), with its share of the total and the
+    part no schedule can avoid.
     """
     blocks_of = _blocks_of(problem, schedule)   # once for all lines
     return [_totals_line(blocks_of),
@@ -42,7 +43,7 @@ def summary_lines(problem: Problem, schedule: Schedule) -> list[str]:
             _event_wishes_line(problem, blocks_of),
             _work_stretches_line(problem, schedule),
             _post_switches_line(problem, schedule),
-            _penalty_line(schedule)]
+            _penalty_line(problem, schedule)]
 
 
 def _blocks_of(problem: Problem, schedule: Schedule) -> dict[str, set[int]]:
@@ -240,42 +241,57 @@ def _post_switches_line(problem: Problem, schedule: Schedule) -> str:
             f"by {_count_of(volunteers, 'volunteer')}.")
 
 
-def _penalty_line(schedule: Schedule) -> str:
-    """"Penalty per rule: work above fair share 1,200 (83%), skill score 240 (17%)."
-    Without shares when the rules together cost nothing (nothing to divide).
+def _penalty_line(problem: Problem, schedule: Schedule) -> str:
+    """"Penalty per rule: number of work stretches 4,680 (78%; at least 2,440 unavoidable),
+    skill score 696 (12%), ..." Without shares when the rules together cost nothing
+    (nothing to divide); the unavoidable part only when there is one.
     """
-    penalties = penalties_by_rule(schedule)
+    penalties = penalties_by_rule(problem, schedule)
     if not penalties:
         return "Penalty per rule: none."
 
     total = 0
-    for label, penalty in penalties:
+    for label, penalty, unavoidable in penalties:
         total = total + penalty
     parts = []
-    for label, penalty in penalties:
-        if total == 0:
-            parts.append(f"{label} {penalty:,}")
+    for label, penalty, unavoidable in penalties:
+        # What goes between the brackets: the share and/or the unavoidable part.
+        notes = []
+        if total > 0:
+            notes.append(_percentage(penalty, total))
+        if unavoidable > 0:
+            notes.append(f"at least {unavoidable:,} unavoidable")
+        if notes:
+            parts.append(f"{label} {penalty:,} ({'; '.join(notes)})")
         else:
-            parts.append(f"{label} {penalty:,} ({_percentage(penalty, total)})")
+            parts.append(f"{label} {penalty:,}")
     return f"Penalty per rule: {', '.join(parts)}."
 
 
 # --- the numbers behind the charts on the Summary tab ---
 
 
-def penalties_by_rule(schedule: Schedule) -> list[tuple[str, int]]:
-    """Per soft rule that was on: (label, penalty), the largest penalty first; between two
-    equal penalties, label order. Empty for a schedule without soft rules.
+def penalties_by_rule(problem: Problem, schedule: Schedule) -> list[tuple[str, int, int]]:
+    """Per soft rule that was on: (label, penalty, unavoidable part), the largest penalty
+    first; between two equal penalties, label order. Empty for a schedule without soft
+    rules.
+
+    The unavoidable part is what every schedule costs anyway: for the number of work
+    stretches the minimum number of stretches (minimum_work_stretches) times the weight;
+    0 for the other rules (no such minimum known).
     """
     # Sort on (penalty, highest first; then the label).
     rows = []
     for rule, penalty in schedule.penalty_per_rule.items():
-        rows.append((-penalty, RULE_LABELS[rule]))
+        unavoidable = 0
+        if rule == "fewer_stretches":
+            unavoidable = minimum_work_stretches(problem) * problem.settings.weight_work_stretch
+        rows.append((-penalty, RULE_LABELS[rule], unavoidable))
     rows.sort()
 
     penalties = []
-    for minus_penalty, label in rows:
-        penalties.append((label, -minus_penalty))
+    for minus_penalty, label, unavoidable in rows:
+        penalties.append((label, -minus_penalty, unavoidable))
     return penalties
 
 
