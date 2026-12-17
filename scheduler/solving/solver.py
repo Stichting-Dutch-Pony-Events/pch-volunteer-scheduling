@@ -41,15 +41,21 @@ def solve(problem: Problem, time_limit_seconds: int | None = None,
     hard_rules.add_maximum_hours_total_rule(model, problem, works)
     hard_rules.add_meal_break_rule(model, problem, works)
 
-    # Soft rules (see soft_rules.py)
-    penalties = []
-    penalties += soft_rules.add_skill_score_penalty(model, problem, works)
-    penalties += soft_rules.add_round_times_penalty(model, problem, works)
-    penalties += soft_rules.add_fewer_stretches_penalty(model, problem, works)
-    penalties += soft_rules.add_preferred_max_stretch_penalty(model, problem, works)
-    penalties += soft_rules.add_fair_spread_penalty(model, problem, works)
-    penalties += soft_rules.add_event_wishes_penalty(model, problem, works)
-    model.minimize(cp_model.LinearExpr.sum(penalties))
+    # Soft rules (see soft_rules.py), their penalty terms kept per rule so the schedule can
+    # tell how much each one costs; CP-SAT minimises the sum of all of them.
+    penalties_of = {}
+    penalties_of["skill_score"] = soft_rules.add_skill_score_penalty(model, problem, works)
+    penalties_of["round_times"] = soft_rules.add_round_times_penalty(model, problem, works)
+    penalties_of["fewer_stretches"] = soft_rules.add_fewer_stretches_penalty(
+        model, problem, works)
+    penalties_of["preferred_max_stretch"] = soft_rules.add_preferred_max_stretch_penalty(
+        model, problem, works)
+    penalties_of["fair_spread"] = soft_rules.add_fair_spread_penalty(model, problem, works)
+    penalties_of["event_wishes"] = soft_rules.add_event_wishes_penalty(model, problem, works)
+    all_penalties = []
+    for penalties in penalties_of.values():
+        all_penalties += penalties
+    model.minimize(cp_model.LinearExpr.sum(all_penalties))
 
     # Run CP-SAT (Ctrl+C stops it and keeps the best schedule so far)
     solver = make_cp_sat_solver(time_limit_seconds=time_limit_seconds)
@@ -59,7 +65,8 @@ def solve(problem: Problem, time_limit_seconds: int | None = None,
     # Stop here if CP-SAT found no schedule
     raise_if_no_schedule(status=status, time_limit_seconds=time_limit_seconds)
 
-    return _read_schedule(solver, works, status, recorder.progress)
+    return _read_schedule(solver, works, status, recorder.progress,
+                          penalties_of, problem.settings.soft_rules)
 
 
 def make_cp_sat_solver(time_limit_seconds: int | None) -> cp_model.CpSolver:
@@ -180,12 +187,15 @@ def raise_if_no_schedule(status: int, time_limit_seconds: int | None) -> None:
 
 
 def _read_schedule(solver: cp_model.CpSolver, works: variables.Works, status: int,
-                   progress: list[SearchPoint]) -> Schedule:
+                   progress: list[SearchPoint],
+                   penalties_of: dict[str, list[cp_model.LinearExpr]],
+                   soft_rules_on: frozenset[str]) -> Schedule:
     """The schedule CP-SAT found: every variable set to 1 is an assignment. The Schedule
     also says whether CP-SAT proved it optimal, its penalty and the lowest penalty possible,
-    and how the search went: the progress recorded while searching, plus a last point for
-    the end of the search (CP-SAT may have raised the lowest possible penalty since the
-    last schedule it found).
+    how the search went (the progress recorded while searching, plus a last point for the
+    end of the search: CP-SAT may have raised the lowest possible penalty since the last
+    schedule it found), and the penalty of each soft rule in soft_rules_on (penalties_of
+    holds every rule's penalty terms; a rule that is off has none).
     """
     assignments = set()
     for key, variable in works.items():
@@ -197,8 +207,19 @@ def _read_schedule(solver: cp_model.CpSolver, works: variables.Works, status: in
     end_of_search = SearchPoint(seconds=solver.wall_time, penalty=penalty,
                                 lowest_possible_penalty=lowest_possible_penalty)
 
+    # Each rule's terms added up in this schedule; a rule that is on but costs nothing gets 0.
+    penalty_per_rule = {}
+    for rule, penalties in penalties_of.items():
+        if rule not in soft_rules_on:
+            continue
+        rule_penalty = 0
+        for term in penalties:
+            rule_penalty = rule_penalty + solver.value(term)
+        penalty_per_rule[rule] = round(rule_penalty)
+
     return Schedule(assignments=assignments,
                     proven_optimal=(status == cp_model.OPTIMAL),
                     penalty=penalty,
                     lowest_possible_penalty=lowest_possible_penalty,
-                    progress=progress + [end_of_search])
+                    progress=progress + [end_of_search],
+                    penalty_per_rule=penalty_per_rule)

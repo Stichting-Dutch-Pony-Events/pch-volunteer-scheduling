@@ -1,6 +1,6 @@
-"""The tab "Summary" of the output workbook: the summary lines, then four sections, each a
+"""The tab "Summary" of the output workbook: the summary lines, then five sections, each a
 small table with a chart to the right of it: hours worked, hours per team, fair share per
-volunteer and the search progress.
+volunteer, penalty per rule and the search progress.
 
 create_summary_sheet first, then one function per section in the same order, then the
 helpers they share.
@@ -17,8 +17,8 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.debug import debug_print
 from scheduler.model import Problem, Schedule
-from scheduler.summary import (fair_share_differences, hours_histogram, summary_lines,
-                               team_averages)
+from scheduler.summary import (fair_share_differences, hours_histogram, penalties_by_rule,
+                               summary_lines, team_averages)
 
 BOLD = Font(bold=True)
 
@@ -51,17 +51,23 @@ LINE_WIDTH = 22225
 HOURS_FORMAT = "0.00"
 AVERAGE_FORMAT = "0.0"
 DIFFERENCE_FORMAT = "+0.00;-0.00;0.00"
+PENALTY_FORMAT = "#,##0"
+SHARE_FORMAT = "0%"
 
 
 def create_summary_sheet(workbook: Workbook, problem: Problem, schedule: Schedule) -> None:
     """Add the tab "Summary": a bold title and the summary lines (summary_lines) one per
-    row, then four sections, each with a bold title, a bold header row, a table and a chart
+    row, then five sections, each with a bold title, a bold header row, a table and a chart
     to the right of the table:
     1. "Hours worked": how many volunteers worked how many hours (hours_histogram);
     2. "Hours per team": average hours and fair share per team (team_averages);
     3. "Fair share per volunteer": hours, fair share and the difference per volunteer
        (fair_share_differences), as horizontal bars, the one furthest above on top;
-    4. "Search progress": the penalty and the lowest possible penalty over time. Without
+    4. "Penalty per rule": the penalty of each soft rule that was on, its share of the
+       total and the part no schedule can avoid (penalties_by_rule), as horizontal bars
+       (penalty and unavoidable part side by side), the largest on top. Without soft rules
+       one line says so instead, and there is no table or chart;
+    5. "Search progress": the penalty and the lowest possible penalty over time. Without
        any progress (a schedule not made by the solver) one line says so instead, and there
        is no table or chart.
     A section starts below the chart of the one before. A workbook that already has a
@@ -83,6 +89,7 @@ def create_summary_sheet(workbook: Workbook, problem: Problem, schedule: Schedul
     row = _write_hours_worked(sheet, problem, schedule, title_row=row + 1)
     row = _write_hours_per_team(sheet, problem, schedule, title_row=row)
     row = _write_fair_share_per_volunteer(sheet, problem, schedule, title_row=row)
+    row = _write_penalty_per_rule(sheet, problem, schedule, title_row=row)
     _write_search_progress(sheet, schedule, title_row=row)
 
     for letter, width in COLUMN_WIDTHS.items():
@@ -161,8 +168,44 @@ def _write_fair_share_per_volunteer(sheet: Worksheet, problem: Problem, schedule
     return _next_title_row(header_row, len(rows), height)
 
 
+def _write_penalty_per_rule(sheet: Worksheet, problem: Problem, schedule: Schedule,
+                            title_row: int) -> int:
+    """Section 4: the penalty of each soft rule that was on and its unavoidable part, as
+    horizontal bars, the largest on top; or one line when no soft rule was on.
+    """
+    penalties = penalties_by_rule(problem, schedule)
+    if not penalties:
+        sheet.cell(row=title_row, column=1, value="Penalty per rule").font = BOLD
+        sheet.cell(row=title_row + 1, column=1, value="No soft rules were switched on.")
+        return title_row + 3
+
+    total = 0
+    for label, penalty, unavoidable in penalties:
+        total = total + penalty
+    rows = []
+    for label, penalty, unavoidable in penalties:
+        # The share of the total; empty when the total is 0 (nothing to divide).
+        share = penalty / total if total > 0 else None
+        rows.append([label, penalty, share, unavoidable])
+    header = ["Rule", "Penalty", "Share", "Unavoidable"]
+    header_row = _write_table(sheet, title_row, "Penalty per rule", header, rows,
+                              number_formats={2: PENALTY_FORMAT, 3: SHARE_FORMAT,
+                                              4: PENALTY_FORMAT})
+
+    chart = _bar_chart("Penalty per rule", "Rule", "Penalty", CHART_HEIGHT)
+    chart.type = "bar"   # horizontal bars: the rule names are easier to read
+    chart.legend.position = "t"
+    chart.legend.overlay = False   # above the bars, not on top of them
+    # The table's first row (the largest penalty) on top, as in the fair share chart.
+    chart.x_axis.scaling.orientation = "maxMin"
+    for column, colour in [(2, BLUE), (4, ORANGE)]:   # Penalty, Unavoidable
+        chart.series.append(_bar_series(sheet, header_row, len(rows), column, colour))
+    sheet.add_chart(chart, f"{CHART_COLUMN}{header_row}")
+    return _next_title_row(header_row, len(rows), CHART_HEIGHT)
+
+
 def _write_search_progress(sheet: Worksheet, schedule: Schedule, title_row: int) -> None:
-    """Section 4: the penalty and the lowest possible penalty (y) against the seconds (x),
+    """Section 5: the penalty and the lowest possible penalty (y) against the seconds (x),
     one row per SearchPoint, or one line when there is no progress.
     """
     if not schedule.progress:
@@ -176,7 +219,7 @@ def _write_search_progress(sheet: Worksheet, schedule: Schedule, title_row: int)
     header = ["Seconds", "Penalty", "Lowest possible penalty"]
     # Seconds with one decimal; penalties with a thousands separator.
     header_row = _write_table(sheet, title_row, "Search progress", header, rows,
-                              number_formats={1: "0.0", 2: "#,##0", 3: "#,##0"})
+                              number_formats={1: "0.0", 2: PENALTY_FORMAT, 3: PENALTY_FORMAT})
 
     first_row = header_row + 1
     last_row = header_row + len(rows)

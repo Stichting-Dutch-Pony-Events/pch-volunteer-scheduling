@@ -2307,9 +2307,30 @@ After the minimal viable scheduler:
       first (the file opens on it); three more sections with a chart each, from
       `hours_histogram`, `team_averages` and `fair_share_differences` in summary.py (hours
       worked per whole hour, average hours and fair share per team, hours above or below
-      the fair share per volunteer, furthest above on top). Ideas for later: the penalty
-      per soft rule (for tuning the weights; needs the solver to record it), work stretch
+      the fair share per volunteer, furthest above on top). Ideas for later: work stretch
       lengths, hours per skill score, people working vs available per half hour.
+- [x] **Penalty per soft rule (user, 2026-12-17), branch `feature/penalty-recording`, done
+      by Claude on its own (decision log `autonomous_experiment/DECISIONS_penalty_per_rule.md`),
+      for tuning the weights:** `Schedule.penalty_per_rule` (rule name -> penalty, every
+      rule that is on, also at 0; empty = hand-made or hard rules only); `solve()` keeps the
+      terms per rule in `penalties_of` and `_read_schedule` adds them up with `solver.value`
+      (the objective is unchanged). summary.py: `RULE_LABELS` (readable names after the
+      weight rows; a test checks every rule has one) and `penalties_by_rule(schedule)`
+      (largest first, then label order); an 8th summary line "Penalty per rule: number of
+      work stretches 5,480 (54%), ..." ("none." without soft rules, no shares when the
+      total is 0); a Summary tab section "Penalty per rule" (Rule, Penalty, Share as a
+      percentage; horizontal bars, largest on top) before the search progress. Large
+      example (2 min): work stretches 54%, skill score 16%, wished events 12%, fair share
+      8%, round times 7%, preferred maximum 2%. Possible tweak: the horizontal charts have
+      their value axis at the top (`y_axis.crosses = "max"` would move it down).
+      **Added (user's idea, 2026-12-17): the minimum number of work stretches.**
+      `minimum_work_stretches(problem)` in soft_rules.py (total demand / maximum stretch,
+      rounded up; a floor, ignores day boundaries and breaks). `add_fewer_stretches_penalty`
+      adds `sum(starts) >= minimum` (rules out no valid schedule; raises CP-SAT's lowest
+      possible penalty). `penalties_by_rule(problem, schedule)` gives (label, penalty,
+      unavoidable): the summary line says "(78%; at least 2,440 unavoidable)", the Summary
+      tab has an Unavoidable column and an orange bar. The penalties are not reduced (user:
+      totals stay comparable with older runs).
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
