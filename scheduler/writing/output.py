@@ -19,9 +19,9 @@ def write_output(problem: Problem, schedule: Schedule, path: str | Path) -> None
     """Write the schedule to a new .xlsx workbook at path, overwriting an existing file.
 
     The table of contents of the output: a new workbook, one create_<name>_sheet call per
-    tab ("Post schedule", "Individual schedules", "Individual schedules (UKPC)", then one
-    "Team ..." tab per team, "Summary"), then save. A path that does not end in .xlsx is a
-    ValueError.
+    tab ("Summary", "Post schedule", "Individual schedules", "Individual schedules (UKPC)",
+    then one "Team ..." tab per team), then save. The file opens on the Summary. A path
+    that does not end in .xlsx is a ValueError.
     """
     # 1. Only .xlsx for now (like read_problem); other file types maybe later.
     if Path(path).suffix.lower() != ".xlsx":
@@ -31,12 +31,13 @@ def write_output(problem: Problem, schedule: Schedule, path: str | Path) -> None
     workbook = Workbook()
     workbook.remove(workbook.active)
 
-    # 3. One line per tab. Later tabs (e.g. "No double check") are added here.
+    # 3. One line per tab, in the order of the tabs; Excel opens on the first one, the
+    # Summary. Later tabs (e.g. "No double check") are added here.
+    create_summary_sheet(workbook, problem, schedule)
     create_post_schedule_sheet(workbook, problem, schedule)
     create_individual_schedules_sheet(workbook, problem, schedule)
     create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
     create_team_schedules_sheets(workbook, problem, schedule)
-    create_summary_sheet(workbook, problem, schedule)
 
     # 4. Save. An existing file at path is overwritten without asking.
     workbook.save(path)
