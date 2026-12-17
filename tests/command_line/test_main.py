@@ -314,7 +314,9 @@ def _remember_time_limit(monkeypatch: pytest.MonkeyPatch) -> dict[str, int | Non
 
     def fake_solve(problem: Problem, time_limit_seconds: int | None,
                    on_first_schedule: Callable[[float, int], None] | None = None,
-                   on_stopping: Callable[[], None] | None = None) -> Schedule:
+                   on_stopping: Callable[[], None] | None = None,
+                   on_better_schedule: Callable[[SearchPoint], None] | None = None
+                   ) -> Schedule:
         received["time_limit_seconds"] = time_limit_seconds
         raise NoScheduleFound("stop here")   # no need to really solve and write
     monkeypatch.setattr(command_line, "solve", fake_solve)
@@ -372,7 +374,9 @@ def test_time_limit_reached_prints_a_clear_message(tmp_path, monkeypatch, capsys
     # A real timeout is hard to make in a test, so solve pretends.
     def fake_solve(problem: Problem, time_limit_seconds: int | None,
                    on_first_schedule: Callable[[float, int], None] | None = None,
-                   on_stopping: Callable[[], None] | None = None) -> Schedule:
+                   on_stopping: Callable[[], None] | None = None,
+                   on_better_schedule: Callable[[SearchPoint], None] | None = None
+                   ) -> Schedule:
         raise TimeLimitReached("No schedule found within the time limit of 10 minutes.")
     monkeypatch.setattr(command_line, "solve", fake_solve)
     output = tmp_path / "output.xlsx"
@@ -506,7 +510,9 @@ def test_main_prints_the_message_after_solving(tmp_path: Path, monkeypatch: pyte
     # "Stopped after"; check only the part every variant has.
     def fake_solve(problem: Problem, time_limit_seconds: int | None,
                    on_first_schedule: Callable[[float, int], None] | None = None,
-                   on_stopping: Callable[[], None] | None = None) -> Schedule:
+                   on_stopping: Callable[[], None] | None = None,
+                   on_better_schedule: Callable[[SearchPoint], None] | None = None
+                   ) -> Schedule:
         return Schedule(assignments=set(), proven_optimal=False,
                         penalty=24, lowest_possible_penalty=20)
 
@@ -564,7 +570,9 @@ def test_main_prints_the_first_schedule_line_while_solving(
     # nothing.
     def fake_solve(problem: Problem, time_limit_seconds: int | None,
                    on_first_schedule: Callable[[float, int], None],
-                   on_stopping: Callable[[], None] | None = None) -> Schedule:
+                   on_stopping: Callable[[], None] | None = None,
+                   on_better_schedule: Callable[[SearchPoint], None] | None = None
+                   ) -> Schedule:
         on_first_schedule(12.0, 2345)
         return Schedule(assignments=set(), proven_optimal=True,
                         penalty=2000, lowest_possible_penalty=2000)
@@ -699,7 +707,9 @@ def test_main_prints_the_stopping_line(tmp_path: Path, monkeypatch: pytest.Monke
     # best schedule so far (not proven optimal). Fake write_output does nothing.
     def fake_solve(problem: Problem, time_limit_seconds: int | None,
                    on_first_schedule: Callable[[float, int], None] | None = None,
-                   on_stopping: Callable[[], None] | None = None) -> Schedule:
+                   on_stopping: Callable[[], None] | None = None,
+                   on_better_schedule: Callable[[SearchPoint], None] | None = None
+                   ) -> Schedule:
         on_stopping()
         return Schedule(assignments=set(), proven_optimal=False,
                         penalty=24, lowest_possible_penalty=20)
@@ -797,7 +807,9 @@ def test_no_summary_when_no_schedule_was_found(tmp_path: Path, monkeypatch: pyte
     # Arrange
     def fake_solve(problem: Problem, time_limit_seconds: int | None,
                    on_first_schedule: Callable[[float, int], None] | None = None,
-                   on_stopping: Callable[[], None] | None = None) -> Schedule:
+                   on_stopping: Callable[[], None] | None = None,
+                   on_better_schedule: Callable[[SearchPoint], None] | None = None
+                   ) -> Schedule:
         raise NoScheduleFound("no schedule follows all the rules")
     monkeypatch.setattr(command_line, "solve", fake_solve)
 
@@ -946,7 +958,9 @@ def test_no_schedule_possible_prints_a_message(tmp_path, monkeypatch, capsys):
     # Arrange
     def fake_solve(problem: Problem, time_limit_seconds: int | None,
                    on_first_schedule: Callable[[float, int], None] | None = None,
-                   on_stopping: Callable[[], None] | None = None) -> Schedule:
+                   on_stopping: Callable[[], None] | None = None,
+                   on_better_schedule: Callable[[SearchPoint], None] | None = None
+                   ) -> Schedule:
         raise NoScheduleFound("no schedule follows all the rules")
     monkeypatch.setattr(command_line, "solve", fake_solve)
 

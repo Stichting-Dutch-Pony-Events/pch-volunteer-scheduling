@@ -1,5 +1,5 @@
 """The command line: python -m scheduler input.xlsx output.xlsx [--overwrite] [--debug-time]
-[--time-limit MINUTES]; python -m scheduler --version
+[--time-limit MINUTES] [--verbose]; python -m scheduler --version
 
 Python runs this file when you type "python -m scheduler". All the work happens in main(),
 which takes the arguments as a list, so the tests can call it directly without a terminal.
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from scheduler.debug import set_debug_time
 from scheduler.errors import NoScheduleFound, TimeLimitReached, WorkbookError
-from scheduler.model import Schedule
+from scheduler.model import Schedule, SearchPoint
 from scheduler.reading.settings import WORKBOOK_FORMAT_VERSION
 from scheduler.reading.workbook import read_problem
 from scheduler.solving.checks import find_warnings
@@ -60,6 +60,8 @@ def main(arguments: list[str]) -> int:
                         default=DEFAULT_TIME_LIMIT_MINUTES, metavar="MINUTES",
                         help="stop the solver after this many minutes "
                              f"(default: {DEFAULT_TIME_LIMIT_MINUTES})")
+    parser.add_argument("--verbose", action="store_true",
+                        help="also report every better schedule while solving")
     # action="version": argparse prints the text and stops (exit code 0) as soon as it sees
     # --version, before it checks that input and output were given.
     parser.add_argument("--version", action="version",
@@ -124,9 +126,11 @@ def main(arguments: list[str]) -> int:
             _say(f"Warning: {line}")
         _say("Solving (this can take a few minutes; press Ctrl+C to stop)")
         solving_started = time.perf_counter()   # a stopwatch: only differences matter
+        # Every better schedule only with --verbose (None = solve tells nobody).
+        on_better_schedule = _say_better_schedule_message if options.verbose else None
         schedule = solve(problem=problem, time_limit_seconds=options.time_limit * 60,
                          on_first_schedule=_say_first_schedule_message,
-                         on_stopping=_say_stopping)
+                         on_stopping=_say_stopping, on_better_schedule=on_better_schedule)
         solving_seconds = time.perf_counter() - solving_started
         _say(solved_message(schedule, solving_seconds, options.time_limit * 60))
         _say(f"Writing {output_path}")
@@ -184,6 +188,21 @@ def first_schedule_message(seconds: float, penalty: int) -> str:
 def _say_first_schedule_message(seconds: float, penalty: int) -> None:
     """Print the first schedule line; solve() calls this while CP-SAT searches on"""
     _say(first_schedule_message(seconds, penalty))
+
+
+def better_schedule_message(point: SearchPoint) -> str:
+    """The line printed with --verbose for every better schedule CP-SAT finds, e.g. "Better
+    schedule after 1 min 12 s: penalty 6,120 (the best possible has a penalty of at least
+    2,750)." Public because it is tested on its own.
+    """
+    return (f"Better schedule after {format_duration(point.seconds)}: penalty "
+            f"{point.penalty:,} (the best possible has a penalty of at least "
+            f"{point.lowest_possible_penalty:,}).")
+
+
+def _say_better_schedule_message(point: SearchPoint) -> None:
+    """Print the better schedule line; solve() calls this while CP-SAT searches on."""
+    _say(better_schedule_message(point))
 
 
 def _say_stopping() -> None:

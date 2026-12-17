@@ -12,7 +12,8 @@ from scheduler.solving import checks, hard_rules, soft_rules, variables
 
 def solve(problem: Problem, time_limit_seconds: int | None = None,
           on_first_schedule: Callable[[float, int], None] | None = None,
-          on_stopping: Callable[[], None] | None = None) -> Schedule:
+          on_stopping: Callable[[], None] | None = None,
+          on_better_schedule: Callable[[SearchPoint], None] | None = None) -> Schedule:
     """Find a schedule that meets all hard rules, using the OR-Tools CP-SAT solver.
 
     time_limit_seconds: stop CP-SAT after this many seconds (None = no limit); if it found
@@ -21,6 +22,8 @@ def solve(problem: Problem, time_limit_seconds: int | None = None,
     seconds CP-SAT has been searching and that schedule's penalty (None = nobody to tell).
     on_stopping: called once, right when Ctrl+C asks CP-SAT to stop (it may need a few
     seconds to finish). A Ctrl+C before any schedule was found raises KeyboardInterrupt.
+    on_better_schedule: called for every schedule CP-SAT finds after the first one, with
+    its SearchPoint (seconds, penalty, lowest possible penalty); None = nobody to tell.
     solve() itself prints nothing; the caller decides what to do with it.
     """
     # Check problem for obvious unsolvable situations
@@ -59,7 +62,7 @@ def solve(problem: Problem, time_limit_seconds: int | None = None,
 
     # Run CP-SAT (Ctrl+C stops it and keeps the best schedule so far)
     solver = make_cp_sat_solver(time_limit_seconds=time_limit_seconds)
-    recorder = _ScheduleRecorder(on_first_schedule)
+    recorder = _ScheduleRecorder(on_first_schedule, on_better_schedule)
     status = run_cp_sat(solver, model, recorder, on_stopping)
 
     # Stop here if CP-SAT found no schedule
@@ -86,16 +89,18 @@ def make_cp_sat_solver(time_limit_seconds: int | None) -> cp_model.CpSolver:
 
 
 class _ScheduleRecorder(cp_model.CpSolverSolutionCallback):
-    """Records every schedule CP-SAT finds (a SearchPoint in progress) and passes the first
-    one on to on_first_schedule; later (better) ones are only recorded.
+    """Records every schedule CP-SAT finds (a SearchPoint in progress), passes the first
+    one on to on_first_schedule and every later (better) one to on_better_schedule.
 
     CP-SAT calls on_solution_callback for every schedule it finds while searching. It wants
     an object of this kind, not a plain function, so this class sits in between.
     """
 
-    def __init__(self, on_first_schedule: Callable[[float, int], None] | None) -> None:
+    def __init__(self, on_first_schedule: Callable[[float, int], None] | None,
+                 on_better_schedule: Callable[[SearchPoint], None] | None = None) -> None:
         super().__init__()   # CP-SAT's own part of the object must be set up as well
         self.on_first_schedule = on_first_schedule
+        self.on_better_schedule = on_better_schedule
         self.progress: list[SearchPoint] = []
 
     def on_solution_callback(self) -> None:
@@ -107,9 +112,13 @@ class _ScheduleRecorder(cp_model.CpSolverSolutionCallback):
                                          lowest_possible_penalty=round(
                                              self.best_objective_bound)))
 
-        # Only the first schedule is reported.
-        if self.on_first_schedule is not None and len(self.progress) == 1:
-            self.on_first_schedule(self.wall_time, round(self.objective_value))
+        # The first schedule goes to on_first_schedule, every later one to
+        # on_better_schedule (CP-SAT only reports a schedule when it is better).
+        if len(self.progress) == 1:
+            if self.on_first_schedule is not None:
+                self.on_first_schedule(self.wall_time, round(self.objective_value))
+        elif self.on_better_schedule is not None:
+            self.on_better_schedule(self.progress[-1])
 
 
 def run_cp_sat(solver: cp_model.CpSolver, model: cp_model.CpModel,
