@@ -1,6 +1,7 @@
 import pytest
 from openpyxl import Workbook
 from openpyxl.chart._chart import ChartBase
+from openpyxl.utils.cell import coordinate_from_string
 from openpyxl.worksheet.worksheet import Worksheet
 
 from scheduler.model import Post, Problem, Schedule, SearchPoint, Settings, Volunteer, all_blocks
@@ -299,7 +300,8 @@ def test_a_section_starts_below_the_chart_of_the_section_before(title: str, next
 
     # Assert
     chart = _chart_titled(sheet, title)
-    chart_top_row = chart.anchor._from.row + 1   # openpyxl counts rows from 0 here
+    # Until the file is saved, the chart's anchor is its top left cell, e.g. "F12".
+    letter, chart_top_row = coordinate_from_string(chart.anchor)
     rows_covered = chart.height / 0.5
     assert _row_with(sheet, next_title) > chart_top_row + rows_covered
 
