@@ -20,9 +20,11 @@ INSTRUMENT = 10
 VOLUME = 100
 
 # The notes as (name, length in sixteenths), in the original key of D flat major ("b" =
-# flat); "R" is a rest. Bars 6-14 of the voice part, from the public-domain Mutopia edition
-# (Peters, Band I): "In einem Bächlein helle, da schoss in froher Eil / die launische
-# Forelle vorüber wie ein Pfeil."
+# flat); "R" is a rest. The first verse (bars 6-26 of the voice part), from the
+# public-domain Mutopia edition (Peters, Band I), one bar per line:
+# "In einem Bächlein helle, da schoss in froher Eil / die launische Forelle vorüber wie ein
+# Pfeil. / Ich stand an dem Gestade und sah in süsser Ruh / des muntern Fischleins Bade im
+# klaren Bächlein zu."
 MELODY = [
     ("Ab4", 2),
     ("Db5", 2), ("Db5", 2), ("F5", 2), ("F5", 2),
@@ -32,7 +34,19 @@ MELODY = [
     ("Db5", 2), ("Db5", 2), ("F5", 2), ("F5", 2),
     ("Db5", 4), ("Ab4", 2), ("Db5", 2),
     ("C5", 2), ("Bb4", 1), ("C5", 1), ("Db5", 2), ("G4", 2),
-    ("Ab4", 8),
+    ("Ab4", 4), ("R", 2), ("Ab4", 2),
+    ("C5", 2), ("C5", 2), ("Db5", 1), ("C5", 1), ("Bb4", 1), ("C5", 1),
+    ("Db5", 4), ("Ab4", 2), ("Db5", 2),
+    ("C5", 2), ("C5", 2), ("C5", 1), ("Gb5", 1), ("Eb5", 1), ("C5", 1),
+    ("Db5", 6), ("Db5", 2),
+    ("Bb4", 2), ("Bb4", 2), ("Bb4", 2), ("Db5", 2),
+    ("Db5", 4), ("Ab4", 2), ("Ab4", 2),
+    ("Ab4", 3), ("Ab4", 1), ("Eb5", 2), ("C5", 2),
+    ("Db5", 6), ("Db5", 2),
+    ("C5", 1), ("Bb4", 1), ("Bb4", 2), ("Bb4", 1), ("Db5", 1), ("C5", 1), ("Eb5", 1),
+    ("Db5", 4), ("Ab4", 2), ("Ab4", 2),
+    ("Ab4", 3), ("Ab4", 1), ("Eb5", 2), ("C5", 2),
+    ("Db5", 8),
 ]
 
 # Semitones above C in the same octave, per note letter.
