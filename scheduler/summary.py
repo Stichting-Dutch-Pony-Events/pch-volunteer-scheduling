@@ -65,11 +65,12 @@ def _hours_line(blocks_of: dict[str, set[int]]) -> str:
 
 
 def _fair_share_line(problem: Problem, blocks_of: dict[str, set[int]]) -> str:
-    """"Fair share: 30 within an hour of their share; 8 more than an hour above (most: Mock
-    Mane +2.5 h); 7 more than an hour below (most: Testy Hooves -2 h)."
+    """"Fair share: 30 within an hour of their share (67%); 8 more than an hour above (18%,
+    most: Mock Mane +2.5 h); 7 more than an hour below (16%, most: Testy Hooves -2 h)."
 
-    Exactly an hour off still counts as within. The furthest off is named; between two
-    equally far off, the first in name order.
+    Exactly an hour off still counts as within. Each percentage is that group's share of all
+    volunteers, rounded to a whole number (so together they can make 99% or 101%). The
+    furthest off is named; between two equally far off, the first in name order.
     """
     targets = fair_share_targets(problem)
 
@@ -85,14 +86,17 @@ def _fair_share_line(problem: Problem, blocks_of: dict[str, set[int]]) -> str:
         else:
             within = within + 1
 
-    return (f"Fair share: {within} within an hour of their share; "
-            f"{_furthest_off(above, 'above', '+')}; "
-            f"{_furthest_off(below, 'below', '-')}.")
+    total = len(blocks_of)
+    return (f"Fair share: {within} within an hour of their share "
+            f"({_percentage(within, total)}); "
+            f"{_furthest_off(above, total, 'above', '+')}; "
+            f"{_furthest_off(below, total, 'below', '-')}.")
 
 
-def _furthest_off(off: list[tuple[int, str]], direction: str, sign: str) -> str:
-    """"8 more than an hour above (most: Mock Mane +2.5 h)", or "nobody more than an hour
-    above" when off is empty. off holds (blocks off the share, name).
+def _furthest_off(off: list[tuple[int, str]], total: int, direction: str, sign: str) -> str:
+    """"8 more than an hour above (18%, most: Mock Mane +2.5 h)", or "nobody more than an
+    hour above" when off is empty. off holds (blocks off the share, name); total is the
+    number of volunteers (for the percentage).
     """
     if not off:
         return f"nobody more than an hour {direction}"
@@ -101,7 +105,12 @@ def _furthest_off(off: list[tuple[int, str]], direction: str, sign: str) -> str:
     off.sort(key=lambda entry: (-entry[0], entry[1]))
     blocks, name = off[0]
     return (f"{len(off)} more than an hour {direction} "
-            f"(most: {name} {sign}{_hours_text(blocks)} h)")
+            f"({_percentage(len(off), total)}, most: {name} {sign}{_hours_text(blocks)} h)")
+
+
+def _percentage(count: int, total: int) -> str:
+    """count as a whole percentage of total, e.g. "62%"."""
+    return f"{round(100 * count / total)}%"
 
 
 def _no_shift_line(blocks_of: dict[str, set[int]]) -> str:
