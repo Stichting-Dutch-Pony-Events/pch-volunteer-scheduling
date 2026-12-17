@@ -213,7 +213,7 @@ def test_existing_output_is_overwritten_when_the_user_says_yes(tmp_path, monkeyp
     assert result == 0
     # The old file had only the tab "Old"; which tabs a new output has is tested in
     # test_write_output.py, so only check that the new output replaced it.
-    assert openpyxl.load_workbook(output).sheetnames[0] == "Post schedule"
+    assert openpyxl.load_workbook(output).sheetnames[0] == "Summary"
 
 
 @pytest.mark.parametrize("answer", ["n", "", "maybe"])
@@ -249,7 +249,7 @@ def test_overwrite_flag_skips_the_question(tmp_path, monkeypatch):
     assert result == 0
     # The old file had only the tab "Old"; which tabs a new output has is tested in
     # test_write_output.py, so only check that the new output replaced it.
-    assert openpyxl.load_workbook(output).sheetnames[0] == "Post schedule"
+    assert openpyxl.load_workbook(output).sheetnames[0] == "Summary"
 
 
 def test_no_question_when_the_output_does_not_exist_yet(tmp_path, monkeypatch):
@@ -661,6 +661,64 @@ def test_ctrl_c_prints_a_message_and_writes_nothing(
     assert result == 1
     assert capsys.readouterr().err == "Stopped by Ctrl+C. No schedule written.\n"
     assert not output.exists()
+
+
+# --- the summary after the run ---
+# main prints "Summary:" and then every line of summary_lines indented, after the schedule
+# was written. The tests that need known lines replace summary_lines with a fake.
+
+def _two_summary_lines(problem: Problem, schedule: Schedule) -> list[str]:
+    """Stands in for summary_lines: two fixed lines."""
+    return ["First summary line.", "Second summary line."]
+
+
+def test_summary_comes_after_the_schedule_is_written(tmp_path: Path,
+                                                     capsys: pytest.CaptureFixture[str]):
+    """The summary is printed once the schedule is written, not before."""
+    # Arrange
+    output = tmp_path / "output.xlsx"
+
+    # Act
+    command_line.main([str(TEST_WORKBOOK), str(output)])
+
+    # Assert
+    printed = capsys.readouterr().out
+    written = printed.index("Schedule written to")
+    summary = printed.index("Summary:")
+    assert written < summary
+
+
+def test_every_summary_line_is_printed_indented_with_the_time(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]):
+    """Each summary line gets a line of its own: the time, then the line indented."""
+    # Arrange
+    monkeypatch.setattr(command_line, "summary_lines", _two_summary_lines)
+
+    # Act
+    command_line.main([str(TEST_WORKBOOK), str(tmp_path / "output.xlsx")])
+
+    # Assert
+    printed = capsys.readouterr().out
+    assert re.search(r"^\[\d\d:\d\d:\d\d\]   First summary line\.$", printed, re.MULTILINE)
+    assert re.search(r"^\[\d\d:\d\d:\d\d\]   Second summary line\.$", printed, re.MULTILINE)
+    assert printed.index("First summary line.") < printed.index("Second summary line.")
+
+
+def test_no_summary_when_no_schedule_was_found(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                               capsys: pytest.CaptureFixture[str]):
+    """Without a schedule there is nothing to sum up: no summary is printed."""
+    # Arrange
+    def fake_solve(problem: Problem, time_limit_seconds: int | None,
+                   on_first_schedule: Callable[[float, int], None] | None = None,
+                   on_stopping: Callable[[], None] | None = None) -> Schedule:
+        raise NoScheduleFound("no schedule follows all the rules")
+    monkeypatch.setattr(command_line, "solve", fake_solve)
+
+    # Act
+    command_line.main([str(TEST_WORKBOOK), str(tmp_path / "output.xlsx")])
+
+    # Assert
+    assert "Summary:" not in capsys.readouterr().out
 
 
 # --- debug output ---

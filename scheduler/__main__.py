@@ -16,6 +16,7 @@ from scheduler.model import Schedule
 from scheduler.reading.workbook import read_problem
 from scheduler.solving.checks import find_warnings
 from scheduler.solving.solver import solve
+from scheduler.summary import summary_lines
 from scheduler.writing.output import write_output
 
 # Without --time-limit, the solver stops after this many minutes.
@@ -23,8 +24,8 @@ DEFAULT_TIME_LIMIT_MINUTES = 10
 
 
 def main(arguments: list[str]) -> int:
-    """Read the input workbook, show warnings, solve it and write the output. Returns the
-    exit code.
+    """Read the input workbook, show warnings, solve it, write the output and print a short
+    summary of the schedule (summary_lines). Returns the exit code.
 
     Warnings (likely mistakes in the input, find_warnings) are printed here and the run
     carries on: showing things to the user is the command line's job, so the core
@@ -140,8 +141,11 @@ def main(arguments: list[str]) -> int:
         print("Stopped by Ctrl+C. No schedule written.", file=sys.stderr)
         return 1
 
-    # 5. Done.
+    # 5. Done: say where the schedule is, then a short summary of it.
     _say(f"Schedule written to {output_path}")
+    _say("Summary:")
+    for line in summary_lines(problem=problem, schedule=schedule):
+        _say(f"  {line}")
     return 0
 
 

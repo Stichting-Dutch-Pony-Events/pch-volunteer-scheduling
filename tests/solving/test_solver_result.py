@@ -241,3 +241,105 @@ def test_nothing_is_reported_when_no_schedule_is_possible():
 
     # Assert
     assert calls == []
+
+
+# --- the search progress ---
+# The schedule keeps a point for every schedule CP-SAT found on its way (seconds searched,
+# penalty, lowest possible penalty then), plus one when the search ended: the data for the
+# graph on the Summary tab.
+
+def _problem_with_many_schedules() -> Problem:
+    """Six volunteers with mixed skill scores, Tickets needs 2 and Infobooth 1 in blocks 0-15.
+
+    Enough choice that CP-SAT finds several schedules on its way to the best one (tried for
+    test_solve_reports_the_first_schedule_once: at least 5 in each of 20 runs).
+    """
+    volunteers = [Volunteer(name="Mock Mane", skills={"Tickets": 1, "Infobooth": 2},
+                            available_blocks=ALL_DAYS),
+                  Volunteer(name="Testy Hooves", skills={"Tickets": 2, "Infobooth": 3},
+                            available_blocks=ALL_DAYS),
+                  Volunteer(name="Dummy Dash", skills={"Tickets": 3, "Infobooth": 1},
+                            available_blocks=ALL_DAYS),
+                  Volunteer(name="Sample Sparkle", skills={"Tickets": 1, "Infobooth": 2},
+                            available_blocks=ALL_DAYS),
+                  Volunteer(name="Placeholder Pip", skills={"Tickets": 2, "Infobooth": 3},
+                            available_blocks=ALL_DAYS),
+                  Volunteer(name="Star Fixture", skills={"Tickets": 3, "Infobooth": 1},
+                            available_blocks=ALL_DAYS)]
+
+    demand = {}
+    for block in range(0, 16):
+        demand[("Tickets", block)] = 2
+        demand[("Infobooth", block)] = 1
+
+    return Problem(volunteers=volunteers, posts=[Post("Tickets"), Post("Infobooth")],
+                   demand=demand, settings=RULES)
+
+
+def test_progress_has_a_point_for_every_schedule_found_and_one_at_the_end():
+    """More than two points: not only the first schedule and the end, but every one between."""
+    # Arrange
+    problem = _problem_with_many_schedules()
+
+    # Act
+    schedule = solve(problem)
+
+    # Assert
+    assert len(schedule.progress) >= 3
+
+
+def test_last_progress_point_is_the_schedule_that_came_out():
+    """The last point has the final schedule's penalty and lowest possible penalty."""
+    # Arrange
+    problem = _problem_with_many_schedules()
+
+    # Act
+    schedule = solve(problem)
+
+    # Assert
+    last = schedule.progress[-1]
+    assert last.penalty == schedule.penalty
+    assert last.lowest_possible_penalty == schedule.lowest_possible_penalty
+
+
+def test_progress_goes_forward_in_time_with_ever_better_schedules():
+    """The seconds never go down, and neither does a later point have a higher penalty."""
+    # Arrange
+    problem = _problem_with_many_schedules()
+
+    # Act
+    schedule = solve(problem)
+
+    # Assert
+    for before, after in zip(schedule.progress, schedule.progress[1:]):
+        assert after.seconds >= before.seconds
+        assert after.penalty <= before.penalty
+
+
+def test_lowest_possible_penalty_is_never_above_the_penalty():
+    """At every point, no schedule can be better than the lowest possible penalty says."""
+    # Arrange
+    problem = _problem_with_many_schedules()
+
+    # Act
+    schedule = solve(problem)
+
+    # Assert
+    for point in schedule.progress:
+        assert point.lowest_possible_penalty <= point.penalty
+
+
+def test_first_progress_point_is_the_first_schedule_reported():
+    """The first point is the schedule on_first_schedule was told about (same penalty)."""
+    # Arrange
+    problem = _problem_with_many_schedules()
+    penalties = []
+
+    def remember(seconds: float, penalty: int) -> None:
+        penalties.append(penalty)
+
+    # Act
+    schedule = solve(problem, on_first_schedule=remember)
+
+    # Assert
+    assert schedule.progress[0].penalty == penalties[0]

@@ -63,8 +63,14 @@ Version 1.1 makes the schedule nicer and easier to read.
       shifts of preferably at most 2 hours, and a fair spread of work)
 - [ ] A nicer command line: progress while solving, a summary after the run (done so
       far: it says when it has found a first schedule, Ctrl+C stops the search and keeps
-      the best schedule so far, and at the end it says whether the schedule is the best
-      possible, and if not, how much better the best possible could be)
+      the best schedule so far, at the end it says whether the schedule is the best
+      possible, and if not, how much better the best possible could be, and it prints a
+      short summary of the schedule)
+- [x] A summary of every schedule: hours per volunteer, fair share, who got no shift,
+      work during wished events, work stretches and post switches; on screen after the run
+      and on a Summary tab (the first tab), with graphs of the hours worked, the hours per
+      team, each volunteer's hours above or below their fair share, and how the penalty
+      fell while searching
 - [x] Individual schedules in the output: per volunteer their shifts, in the colours of
       their posts and teams; plus a full overview (everyone's weekend on one row) and a tab
       per team
@@ -152,6 +158,7 @@ pch-volunteer-scheduling/
 │   ├── errors.py            the error types
 │   ├── debug.py             debug output (--debug-time)
 │   ├── model.py             data classes and time helpers
+│   ├── summary.py           the summary of a schedule (on screen and on the Summary tab)
 │   ├── reading/             reads the input workbook, one module per tab
 │   ├── solving/             checks the input, the rules, builds and solves the schedule
 │   └── writing/             writes the output workbook, one module per tab
@@ -163,7 +170,8 @@ pch-volunteer-scheduling/
 │   ├── reading/             tests of reading the input workbook
 │   ├── solving/             tests of the solver and its rules
 │   ├── writing/             tests of writing the output workbook
-│   └── test_debug.py
+│   ├── test_debug.py
+│   └── test_summary.py
 ├── requirements.txt
 └── README.md
 ```
@@ -208,15 +216,19 @@ python -m scheduler input.xlsx output.xlsx
 ```
 
 Reads the input workbook, makes a schedule and writes it to `output.xlsx` (tab
-"Post schedule": one column per post, one row per 15 minutes; "Individual schedules":
-one column per volunteer; "Individual schedules (UKPC)": one row per volunteer, plus a
-tab per team). If the output already
-exists you are asked before it is overwritten; add `--overwrite` to skip that
-question. The solver stops after 10 minutes; give it more (or less) time with e.g.
+"Summary", the one the file opens on: the summary below, with graphs of the hours worked,
+the hours per team, the fair share per volunteer and the search; "Post schedule": one
+column per post, one row per 15 minutes; "Individual schedules": one column per
+volunteer; "Individual schedules (UKPC)": one row per volunteer, plus a tab per team). If
+the output already exists you are asked before it is overwritten; add `--overwrite` to
+skip that question. The solver stops after 10 minutes; give it more (or less) time with e.g.
 `--time-limit 30` (in minutes). As soon as it has found a first schedule it says so and
 keeps looking for better ones; press Ctrl+C to stop it then and write the best schedule
 found so far (Ctrl+C before that stops without writing anything). At the end it says
-whether the schedule is the best possible. `python -m scheduler --help` shows the
+whether the schedule is the best possible, and prints a short summary: hours per
+volunteer, who is more than an hour above or below their fair share, who got no shift,
+hours worked during wished events, work stretches and post switches.
+`python -m scheduler --help` shows the
 options. Keep real input and output outside the repository: they contain volunteer names.
 
 ### Running the tests

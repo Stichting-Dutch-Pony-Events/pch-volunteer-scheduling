@@ -22,7 +22,10 @@ def _small_problem_and_schedule() -> tuple[Problem, Schedule]:
     for block in range(32, 36):
         demand[("Tickets", block)] = 1
         assignments.add(("Mock Mane", "Tickets", block))
-    problem = Problem(volunteers=[], posts=[Post("Tickets")], demand=demand, settings=RULES)
+    volunteer = Volunteer(name="Mock Mane", skills={"Tickets": 1},
+                          available_blocks=set(range(32, 36)))
+    problem = Problem(volunteers=[volunteer], posts=[Post("Tickets")], demand=demand,
+                      settings=RULES)
     return problem, Schedule(assignments=assignments)
 
 
@@ -39,8 +42,8 @@ def test_writes_a_file_at_the_given_path(tmp_path):
     assert path.exists()
 
 
-def test_file_has_the_three_tabs_in_order(tmp_path: Path):
-    """The tabs are the three schedule tabs (post, individual, UKPC), without openpyxl's Sheet."""
+def test_file_has_the_summary_and_the_schedule_tabs_in_order(tmp_path: Path):
+    """The Summary first, then the three schedule tabs (post, individual, UKPC); no "Sheet"."""
     # Arrange
     problem, schedule = _small_problem_and_schedule()
     path = tmp_path / "output.xlsx"
@@ -50,8 +53,22 @@ def test_file_has_the_three_tabs_in_order(tmp_path: Path):
 
     # Assert
     workbook = openpyxl.load_workbook(path)
-    assert workbook.sheetnames == ["Post schedule", "Individual schedules",
+    assert workbook.sheetnames == ["Summary", "Post schedule", "Individual schedules",
                                    "Individual schedules (UKPC)"]
+
+
+def test_file_opens_on_the_summary(tmp_path: Path):
+    """The tab Excel shows when the file is opened is the Summary."""
+    # Arrange
+    problem, schedule = _small_problem_and_schedule()
+    path = tmp_path / "output.xlsx"
+
+    # Act
+    write_output(problem, schedule, path)
+
+    # Assert
+    workbook = openpyxl.load_workbook(path)
+    assert workbook.active.title == "Summary"
 
 
 def test_written_file_contains_the_schedule(tmp_path: Path):
@@ -84,7 +101,7 @@ def test_written_file_contains_the_schedule(tmp_path: Path):
 
 
 def test_team_tabs_come_after_the_ukpc_individual_schedules(tmp_path: Path):
-    """With teams, the team tabs follow the Individual schedules (UKPC)."""
+    """With teams, the team tabs follow the Individual schedules (UKPC), after the Summary."""
     # Arrange
     # As _small_problem_and_schedule, but Mock Mane is a volunteer in team Ticketing.
     _, schedule = _small_problem_and_schedule()
@@ -97,8 +114,8 @@ def test_team_tabs_come_after_the_ukpc_individual_schedules(tmp_path: Path):
                       settings=RULES, team_colours={"Ticketing": ""})
     path = tmp_path / "output.xlsx"
 
-    expected = ["Post schedule", "Individual schedules", "Individual schedules (UKPC)",
-                "Team Ticketing"]
+    expected = ["Summary", "Post schedule", "Individual schedules",
+                "Individual schedules (UKPC)", "Team Ticketing"]
 
     # Act
     write_output(problem, schedule, path)
@@ -122,7 +139,7 @@ def test_existing_file_is_overwritten(tmp_path: Path):
 
     # Assert
     workbook = openpyxl.load_workbook(path)
-    assert workbook.sheetnames == ["Post schedule", "Individual schedules",
+    assert workbook.sheetnames == ["Summary", "Post schedule", "Individual schedules",
                                    "Individual schedules (UKPC)"]
 
 

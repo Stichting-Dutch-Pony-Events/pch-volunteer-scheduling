@@ -10,6 +10,8 @@
                         the tab "Individual schedules (UKPC)" (in the style of UK PonyCon):
                         create_ukpc_individual_schedules_sheet() and its helpers, and the
                         team tabs: create_team_schedules_sheets()
+    sheet_summary.py    the tab "Summary": create_summary_sheet(), the summary lines and a
+                        table and chart of the search progress
     colours.py          post_colours(), team_colours(): the colours of posts and teams on
                         every output tab (their own colour, else one from PALETTE);
                         fill(): a colour as the fill of a cell

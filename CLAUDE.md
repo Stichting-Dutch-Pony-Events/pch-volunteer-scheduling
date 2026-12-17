@@ -98,6 +98,12 @@ likes to write tests (and often code) themselves; Claude reviews and explains.
    are fine. **After every real-data run** (PCH or UKPC), run with `--debug-time` and add
    the times per step to `ReferenceDocuments/RUN_TIMES.md` (not in git; user, 2026-11-12).
    `ReferenceDocuments/time_runs.py` does several runs and averages each step.
+9. **Done signal (user, 2026-12-17):** when Claude finishes a longer task on its own (an
+   autonomous run, a long job the user left Claude to do), play the tune (Die Forelle as a
+   music box, like a Samsung washing machine) as the very last step, so the user hears
+   that it is done: `python -m tools.play_done_tune --short` (first two lines) for a task
+   under 5 minutes, `python -m tools.play_done_tune` (the whole first verse) for a longer
+   one.
 
 ## Autonomous experiment (user, 2026-11-29; temporary, overrides "How we work" while on)
 
@@ -251,7 +257,9 @@ ReferenceDocuments/   (not in git) real data: DATA_NOTES.md, RUN_TIMES.md, time_
 scheduler/            __main__.py (the command line, run with `python -m scheduler`),
                       model.py (data classes, time helpers), errors.py (WorkbookError,
                       NoScheduleFound and its children, TimeLimitReached), debug.py
-                      (the --debug-time switch and debug_print)
+                      (the --debug-time switch and debug_print), summary.py
+                      (summary_lines: the summary printed after a run and on the
+                      Summary tab)
 scheduler/reading/    workbook.py (read_problem), settings.py, volunteers.py, teams.py,
                       posts.py, skills.py, demand.py (one reader per tab), cells.py
                       (shared helpers, incl. the parse_* functions)
@@ -265,8 +273,12 @@ scheduler/writing/    output.py (write_output), sheet_post_schedule.py (the Post
                       (the Individual schedules (UKPC) tab and the team tabs, from the
                       autonomous experiment), colours.py (PALETTE, MEAL_COLOUR,
                       post_colours, team_colours, fill: shared by the tabs), layout.py
-                      (column_width, fit_column_width, add_day_lines: shared by the tabs)
-tests/                test_debug.py; data/test_input.xlsx (made-up workbook)
+                      (column_width, fit_column_width, add_day_lines: shared by the tabs),
+                      sheet_summary.py (the Summary tab, the first tab: summary lines,
+                      then hours worked, hours per team, fair share per volunteer and the
+                      search progress, each a table with a chart)
+tests/                test_debug.py, test_summary.py; data/test_input.xlsx (made-up
+                      workbook)
 tests/model/          test_model.py, test_time_blocks.py (tests of model.py)
 tests/reading/        test_celltext.py, test_availability.py, test_find_columns.py,
                       test_parse_values.py, test_read_settings.py,
@@ -292,7 +304,7 @@ tests/writing/        (tests of writing the output workbook) test_write_output.p
                       RULES, layout constants, make_volunteer / make_problem /
                       make_assignments, readers bold_parts / border_sides / fill_colour);
                       test_sheet_ukpc_individual_schedules.py (the tab), _helpers.py,
-                      _teams.py (the team tabs)
+                      _teams.py (the team tabs); test_sheet_summary.py
 tests/command_line/   test_main.py (tests of the command line)
 tools/                generate_large_example.py: writes tests/data/large_input.xlsx, a
                       made-up workbook in the shape of the PCH 2026 draft (measured
@@ -306,6 +318,8 @@ tools/                generate_large_example.py: writes tests/data/large_input.x
                       reached, penalty 5,832, gap 59%; PCH the same day: 3.0 s, 63 s,
                       6,012, 70%. Not real data: free to run any time. Older version
                       (2026-12-09, no events) had ~390 person-hours, 24 posts.
+                      play_done_tune.py: plays the opening of Die Forelle as a MIDI
+                      music box (Windows MIDI player), the "done" signal (point 9).
 templates/            VolunteerInput_template.xlsx: empty input workbook (all tabs and
                       headers, Settings with example values from PonyCon Holland 2026,
                       no volunteer data). In git: .gitignore allows `templates/*.xlsx`.
@@ -2280,6 +2294,22 @@ After the minimal viable scheduler:
       tab writing 25.9 s on UKPC (profile it); the warnings above; the `__post_init__` net;
       read_demand with parse_whole_number; type hints on old tests; then the big one,
       **event wishes** (Claude's recommendation for the next feature branch).
+- [x] **Run summary (user, 2026-12-16), branch `feature/run_summary`, done by Claude on its
+      own (decision log `autonomous_experiment/DECISIONS_run_summary.md`):** `summary_lines`
+      in `scheduler/summary.py` (7 lines: totals, hours per volunteer, fair share, no
+      shift, event wishes, work stretches, post switches), always printed after "Schedule
+      written to" ("Summary:" and each line indented); `Schedule.progress` (a `SearchPoint`
+      per schedule CP-SAT finds plus one at the end; `_ScheduleRecorder` in solver.py);
+      a "Summary" tab (last) with the lines, the progress table and a chart of the penalty
+      and the lowest possible penalty over time (`writing/sheet_summary.py`). Later
+      (user): more lines and maybe the progress only with `--verbose`.
+      **Added (user, 2026-12-17):** percentages in the fair share line; the Summary tab
+      first (the file opens on it); three more sections with a chart each, from
+      `hours_histogram`, `team_averages` and `fair_share_differences` in summary.py (hours
+      worked per whole hour, average hours and fair share per team, hours above or below
+      the fair share per volunteer, furthest above on top). Ideas for later: the penalty
+      per soft rule (for tuning the weights; needs the solver to record it), work stretch
+      lengths, hours per skill score, people working vs available per half hour.
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
