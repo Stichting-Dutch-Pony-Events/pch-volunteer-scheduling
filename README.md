@@ -228,7 +228,8 @@ found so far (Ctrl+C before that stops without writing anything). At the end it 
 whether the schedule is the best possible, and prints a short summary: hours per
 volunteer, who is more than an hour above or below their fair share, who got no shift,
 hours worked during wished events, work stretches, post switches and how much of the
-penalty each soft rule caused (handy when tuning the weights).
+penalty each soft rule caused and how much of it no schedule can avoid (handy when tuning
+the weights).
 `python -m scheduler --help` shows the
 options. Keep real input and output outside the repository: they contain volunteer names.
 

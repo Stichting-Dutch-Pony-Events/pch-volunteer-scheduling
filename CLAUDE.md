@@ -2323,6 +2323,14 @@ After the minimal viable scheduler:
       example (2 min): work stretches 54%, skill score 16%, wished events 12%, fair share
       8%, round times 7%, preferred maximum 2%. Possible tweak: the horizontal charts have
       their value axis at the top (`y_axis.crosses = "max"` would move it down).
+      **Added (user's idea, 2026-12-17): the minimum number of work stretches.**
+      `minimum_work_stretches(problem)` in soft_rules.py (total demand / maximum stretch,
+      rounded up; a floor, ignores day boundaries and breaks). `add_fewer_stretches_penalty`
+      adds `sum(starts) >= minimum` (rules out no valid schedule; raises CP-SAT's lowest
+      possible penalty). `penalties_by_rule(problem, schedule)` gives (label, penalty,
+      unavoidable): the summary line says "(78%; at least 2,440 unavoidable)", the Summary
+      tab has an Unavoidable column and an orange bar. The penalties are not reduced (user:
+      totals stay comparable with older runs).
 - [ ] Event wishes (includes reading the form CSV). Then also revisit the Events tab
       columns: the template still has the header "Name in 2026 sheet" (user, 2026-11-08:
       change it when this functionality is added).
