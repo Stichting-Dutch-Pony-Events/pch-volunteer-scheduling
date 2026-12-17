@@ -1,10 +1,11 @@
-"""A short summary of a schedule: hours, fairness, event wishes, stretches, post switches.
+"""A short summary of a schedule: hours, fairness, event wishes, stretches, post switches,
+the penalty per soft rule.
 
 summary_lines gives the lines; the command line prints them after a run and the Summary
-tab of the output shows them too. hours_histogram, team_averages and fair_share_differences
-give the numbers behind the charts on the Summary tab. Plain data, no openpyxl, so it is
-easy to test. summary_lines first, then one helper per line in the same order, then the
-chart data, then small helpers.
+tab of the output shows them too. hours_histogram, team_averages, fair_share_differences and
+penalties_by_rule give the numbers behind the charts on the Summary tab. Plain data, no
+openpyxl, so it is easy to test. summary_lines first, then one helper per line in the same
+order, then the chart data, then small helpers.
 """
 from scheduler.model import MINUTES_PER_BLOCK, REALLY_WANT, Problem, Schedule
 from scheduler.solving.soft_rules import fair_share_targets
@@ -13,7 +14,12 @@ from scheduler.solving.soft_rules import fair_share_targets
 BLOCKS_PER_HOUR = 60 // MINUTES_PER_BLOCK
 
 # A readable name per soft rule (see SOFT_RULE_NAMES), after its weight row on Settings.
-RULE_LABELS = {}
+RULE_LABELS = {"skill_score": "skill score",
+               "round_times": "start or end off the half hour",
+               "fewer_stretches": "number of work stretches",
+               "preferred_max_stretch": "work stretches longer than preferred",
+               "fair_spread": "work above fair share",
+               "event_wishes": "work during wished events"}
 
 
 def summary_lines(problem: Problem, schedule: Schedule) -> list[str]:
@@ -25,7 +31,8 @@ def summary_lines(problem: Problem, schedule: Schedule) -> list[str]:
     who is furthest off; 4. who got no shift at all; 5. hours worked during wished events
     (a block in two wished events counts once, at the highest level); 6. work stretches
     (how many, shortest, longest, average, how many of exactly the minimum, how many longer
-    than the preferred maximum); 7. post switches inside a work stretch.
+    than the preferred maximum); 7. post switches inside a work stretch; 8. the penalty of
+    each soft rule that was on (penalties_by_rule), with its share of the total.
     """
     blocks_of = _blocks_of(problem, schedule)   # once for all lines
     return [_totals_line(blocks_of),
@@ -34,7 +41,8 @@ def summary_lines(problem: Problem, schedule: Schedule) -> list[str]:
             _no_shift_line(blocks_of),
             _event_wishes_line(problem, blocks_of),
             _work_stretches_line(problem, schedule),
-            _post_switches_line(problem, schedule)]
+            _post_switches_line(problem, schedule),
+            _penalty_line(schedule)]
 
 
 def _blocks_of(problem: Problem, schedule: Schedule) -> dict[str, set[int]]:
@@ -232,6 +240,26 @@ def _post_switches_line(problem: Problem, schedule: Schedule) -> str:
             f"by {_count_of(volunteers, 'volunteer')}.")
 
 
+def _penalty_line(schedule: Schedule) -> str:
+    """"Penalty per rule: work above fair share 1,200 (83%), skill score 240 (17%)."
+    Without shares when the rules together cost nothing (nothing to divide).
+    """
+    penalties = penalties_by_rule(schedule)
+    if not penalties:
+        return "Penalty per rule: none."
+
+    total = 0
+    for label, penalty in penalties:
+        total = total + penalty
+    parts = []
+    for label, penalty in penalties:
+        if total == 0:
+            parts.append(f"{label} {penalty:,}")
+        else:
+            parts.append(f"{label} {penalty:,} ({_percentage(penalty, total)})")
+    return f"Penalty per rule: {', '.join(parts)}."
+
+
 # --- the numbers behind the charts on the Summary tab ---
 
 
@@ -239,7 +267,16 @@ def penalties_by_rule(schedule: Schedule) -> list[tuple[str, int]]:
     """Per soft rule that was on: (label, penalty), the largest penalty first; between two
     equal penalties, label order. Empty for a schedule without soft rules.
     """
-    raise NotImplementedError
+    # Sort on (penalty, highest first; then the label).
+    rows = []
+    for rule, penalty in schedule.penalty_per_rule.items():
+        rows.append((-penalty, RULE_LABELS[rule]))
+    rows.sort()
+
+    penalties = []
+    for minus_penalty, label in rows:
+        penalties.append((label, -minus_penalty))
+    return penalties
 
 
 def hours_histogram(problem: Problem, schedule: Schedule) -> list[tuple[str, int]]:
