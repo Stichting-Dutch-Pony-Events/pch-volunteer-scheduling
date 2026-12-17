@@ -117,7 +117,12 @@ def minimum_work_stretches(problem: Problem) -> int:
 
     A floor, not the real minimum: it ignores day boundaries, breaks and short pieces.
     """
-    raise NotImplementedError
+    total_demand = 0
+    for needed in problem.demand.values():
+        total_demand = total_demand + needed
+    max_blocks = problem.settings.max_stretch_minutes // MINUTES_PER_BLOCK
+    # Rounded up: 13 blocks with a maximum of 12 still needs 2 stretches.
+    return (total_demand + max_blocks - 1) // max_blocks
 
 
 def add_fewer_stretches_penalty(model: cp_model.CpModel, problem: Problem,
@@ -127,6 +132,10 @@ def add_fewer_stretches_penalty(model: cp_model.CpModel, problem: Problem,
     Every work stretch (continuous work, also across posts) costs
     settings.weight_work_stretch, once, however long it is. A switch to another post
     inside a stretch is not a new stretch.
+
+    The rule also tells CP-SAT that there are at least minimum_work_stretches(problem)
+    stretches. True for every schedule (so it rules none out), but CP-SAT does not work it
+    out by itself: knowing it raises the lowest possible penalty CP-SAT reports.
     """
     # if the rule is not added (or costs nothing), then return nothing
     weight = problem.settings.weight_work_stretch
@@ -139,6 +148,7 @@ def add_fewer_stretches_penalty(model: cp_model.CpModel, problem: Problem,
     lookup = variables_by_volunteer_and_block(works)
 
     penalties = []
+    all_starts = []
     for block in blocks_of_convention(problem):
         for volunteer in problem.volunteers:
             works_before = variables_of(lookup, volunteer.name, block - 1, block)
@@ -153,7 +163,10 @@ def add_fewer_stretches_penalty(model: cp_model.CpModel, problem: Problem,
             model.add(starts <= 1 - sum(works_before))  # forced 0 if working before
 
             penalties.append(starts * weight)
+            all_starts.append(starts)
 
+    # Every stretch has a start, so the starts are at least the minimum number of stretches.
+    model.add(sum(all_starts) >= minimum_work_stretches(problem))
     return penalties
 
 

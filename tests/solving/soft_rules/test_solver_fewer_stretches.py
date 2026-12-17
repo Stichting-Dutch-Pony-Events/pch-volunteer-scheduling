@@ -338,13 +338,14 @@ def test_minimum_work_stretches_counts_every_person_needed():
     assert minimum == 2
 
 
-def test_penalty_is_at_least_the_minimum_number_of_stretches_even_without_the_hard_rules():
-    """The rule tells CP-SAT the minimum, so it holds even when the maximum stretch rule is
-    left out: Tickets 16 blocks, one volunteer, only the demand rule -> 2 stretches (40).
+def test_rule_tells_cp_sat_the_minimum_number_of_stretches():
+    """The rule itself says there are at least minimum_work_stretches stretches: with only
+    the demand rule (no maximum stretch rule), Tickets 16 blocks and one volunteer, the one
+    stretch of 16 blocks clashes with the minimum of 2, so there is no solution.
     """
     # Arrange
-    # Without the maximum stretch rule one stretch of 16 blocks would be allowed (20); the
-    # minimum of 2 stretches is a fact about every real schedule, which the rule passes on.
+    # In a real model the maximum stretch rule forbids that one stretch anyway; leaving the
+    # hard rules out shows that the minimum comes from this rule.
     demand = {}
     for block in range(0, 16):
         demand[("Tickets", block)] = 1
@@ -354,12 +355,11 @@ def test_penalty_is_at_least_the_minimum_number_of_stretches_even_without_the_ha
     model = cp_model.CpModel()
     works = create_variables(model, problem)
     add_demand_rule(model, problem, works)
-    penalties = add_fewer_stretches_penalty(model, problem, works)
-    model.minimize(cp_model.LinearExpr.sum(penalties))
+    add_fewer_stretches_penalty(model, problem, works)
     solver = cp_model.CpSolver()
 
     # Act
-    solver.solve(model)
+    status = solver.solve(model)
 
     # Assert
-    assert solver.objective_value == 40
+    assert status == cp_model.INFEASIBLE
