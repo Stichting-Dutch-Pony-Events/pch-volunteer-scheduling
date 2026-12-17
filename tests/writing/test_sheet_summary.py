@@ -43,7 +43,8 @@ def _summary_sheet(progress: list[SearchPoint]) -> Worksheet:
 def _three_volunteers() -> tuple[Problem, Schedule]:
     """Mock Mane and Testy Hooves in Ticketing, Dummy Dash in no team. Tickets needs 1
     person on Friday blocks 32-43 (a fair share of 4 blocks each); Mock Mane works blocks
-    32-35, Dummy Dash 36-43, Testy Hooves nothing. No search progress.
+    32-35, Dummy Dash 36-43, Testy Hooves nothing. No search progress. Penalty per rule
+    (made up, the summary does not check it): fair spread 90, skill score 30, round times 0.
     """
     demand = {}
     assignments = set()
@@ -60,7 +61,9 @@ def _three_volunteers() -> tuple[Problem, Schedule]:
                                     available_blocks=all_blocks(RULES)))
     problem = Problem(settings=RULES, volunteers=volunteers, posts=[Post("Tickets")],
                       team_colours={"Ticketing": "C9DAF8"}, demand=demand)
-    return problem, Schedule(assignments=assignments)
+    penalty_per_rule = {"skill_score": 30, "fair_spread": 90, "round_times": 0}
+    return problem, Schedule(assignments=assignments, penalty=120,
+                             penalty_per_rule=penalty_per_rule)
 
 
 def _sheet_of(problem: Problem, schedule: Schedule) -> Worksheet:
@@ -268,7 +271,9 @@ def test_schedule_without_progress_says_so_and_has_no_table_or_chart():
 # --- the order of the sections ---
 
 def test_sections_follow_the_summary_lines_in_a_fixed_order():
-    """Hours worked, Hours per team, Fair share per volunteer, then Search progress."""
+    """Hours worked, Hours per team, Fair share per volunteer, Penalty per rule, then Search
+    progress.
+    """
     # Arrange
     problem, schedule = _problem_and_schedule(PROGRESS)
     lines = summary_lines(problem, schedule)
@@ -279,7 +284,7 @@ def test_sections_follow_the_summary_lines_in_a_fixed_order():
     # Assert
     rows = []
     for title in ["Hours worked", "Hours per team", "Fair share per volunteer",
-                  "Search progress"]:
+                  "Penalty per rule", "Search progress"]:
         rows.append(_row_with(sheet, title))
     assert rows == sorted(rows)
     assert rows[0] > 1 + len(lines)
@@ -287,7 +292,8 @@ def test_sections_follow_the_summary_lines_in_a_fixed_order():
 
 @pytest.mark.parametrize("title, next_title", [("Hours worked", "Hours per team"),
                                                ("Hours per team", "Fair share per volunteer"),
-                                               ("Fair share per volunteer", "Search progress")])
+                                               ("Fair share per volunteer", "Penalty per rule"),
+                                               ("Penalty per rule", "Search progress")])
 def test_a_section_starts_below_the_chart_of_the_section_before(title: str, next_title: str):
     """The next section's title is below the bottom of this section's chart (a row is at
     least 0.5 cm high), so a chart never covers a table.
@@ -452,3 +458,94 @@ def test_fair_share_chart_grows_with_the_number_of_volunteers():
     few_height = _chart_titled(few_sheet, "Fair share per volunteer").height
     many_height = _chart_titled(many_sheet, "Fair share per volunteer").height
     assert many_height > few_height
+
+
+# --- the penalty per rule ---
+
+def test_penalty_per_rule_has_a_header_and_a_row_per_rule_largest_first():
+    """A bold header (Rule, Penalty, Share), then each rule that was on with its readable
+    name, its penalty and its share of the total, the largest penalty first.
+    """
+    # Arrange
+    problem, schedule = _three_volunteers()
+
+    # Act
+    sheet = _sheet_of(problem, schedule)
+
+    # Assert
+    header_row = _row_with(sheet, "Penalty per rule") + 1
+    header = []
+    for column in range(1, 4):
+        header.append(sheet.cell(row=header_row, column=column).value)
+        assert sheet.cell(row=header_row, column=column).font.bold is True
+    assert header == ["Rule", "Penalty", "Share"]
+    assert _table(sheet, "Penalty per rule", 3) == [["work above fair share", 90, 0.75],
+                                                    ["skill score", 30, 0.25],
+                                                    ["start or end off the half hour", 0, 0.0]]
+
+
+def test_penalty_per_rule_share_is_shown_as_a_percentage():
+    """The Share column has a percentage format, so 0.75 reads as 75%."""
+    # Arrange
+    problem, schedule = _three_volunteers()
+
+    # Act
+    sheet = _sheet_of(problem, schedule)
+
+    # Assert
+    first_row = _row_with(sheet, "Penalty per rule") + 2
+    assert sheet.cell(row=first_row, column=3).number_format == "0%"
+
+
+def test_penalty_per_rule_share_is_empty_when_every_rule_costs_nothing():
+    """With a total of 0 there is nothing to divide: the Share cells stay empty."""
+    # Arrange
+    problem, schedule = _problem_and_schedule([])
+    schedule = Schedule(assignments=schedule.assignments, penalty=0,
+                        penalty_per_rule={"skill_score": 0, "event_wishes": 0})
+
+    # Act
+    sheet = _sheet_of(problem, schedule)
+
+    # Assert
+    assert _table(sheet, "Penalty per rule", 3) == [["skill score", 0, None],
+                                                    ["work during wished events", 0, None]]
+
+
+def test_penalty_per_rule_chart_shows_the_penalty_per_rule_largest_on_top():
+    """A horizontal bar chart of the penalties, the first rule of the table on top."""
+    # Arrange
+    problem, schedule = _three_volunteers()
+
+    # Act
+    sheet = _sheet_of(problem, schedule)
+
+    # Assert
+    first_row = _row_with(sheet, "Penalty per rule") + 2
+    last_row = first_row + 2   # three rules
+    chart = _chart_titled(sheet, "Penalty per rule")
+    (series,) = chart.series
+    assert chart.type == "bar"
+    assert series.cat.strRef.f == f"'Summary'!$A${first_row}:$A${last_row}"
+    assert series.val.numRef.f == f"'Summary'!$B${first_row}:$B${last_row}"
+    assert chart.x_axis.scaling.orientation == "maxMin"
+
+
+def test_schedule_without_soft_rules_says_so_and_has_no_penalty_chart():
+    """Only hard rules (or a schedule made by hand): one line instead of the table, and no
+    penalty chart.
+    """
+    # Arrange
+    # (Nothing to arrange beyond the helper: its schedule has no penalty per rule.)
+
+    # Act
+    sheet = _summary_sheet(PROGRESS)
+
+    # Assert
+    title_row = _row_with(sheet, "Penalty per rule")
+    assert sheet.cell(row=title_row + 1, column=1).value == "No soft rules were switched on."
+    assert sheet.cell(row=title_row + 2, column=1).value is None
+    titles = []
+    for chart in sheet._charts:
+        titles.append(_title_of(chart))
+    assert "Penalty per rule" not in titles
