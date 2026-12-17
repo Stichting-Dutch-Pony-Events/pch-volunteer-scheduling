@@ -9,8 +9,10 @@ from scheduler.summary import (fair_share_differences, hours_histogram, summary_
                                team_averages)
 from scheduler.writing.sheet_summary import create_summary_sheet
 
+# weight_work_stretch: the unavoidable part of the work stretch penalty (minimum number of
+# stretches times this weight).
 RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180, min_break_minutes=30,
-                 days=("Friday", "Saturday", "Sunday"))
+                 weight_work_stretch=20, days=("Friday", "Saturday", "Sunday"))
 
 # Three moments of a search: a first schedule at 1.5 s, a better one at 4 s, the end at 10 s.
 PROGRESS = [SearchPoint(seconds=1.5, penalty=300, lowest_possible_penalty=100),
@@ -463,8 +465,9 @@ def test_fair_share_chart_grows_with_the_number_of_volunteers():
 # --- the penalty per rule ---
 
 def test_penalty_per_rule_has_a_header_and_a_row_per_rule_largest_first():
-    """A bold header (Rule, Penalty, Share), then each rule that was on with its readable
-    name, its penalty and its share of the total, the largest penalty first.
+    """A bold header (Rule, Penalty, Share, Unavoidable), then each rule that was on with
+    its readable name, its penalty, its share of the total and the part no schedule can
+    avoid, the largest penalty first.
     """
     # Arrange
     problem, schedule = _three_volunteers()
@@ -475,13 +478,31 @@ def test_penalty_per_rule_has_a_header_and_a_row_per_rule_largest_first():
     # Assert
     header_row = _row_with(sheet, "Penalty per rule") + 1
     header = []
-    for column in range(1, 4):
+    for column in range(1, 5):
         header.append(sheet.cell(row=header_row, column=column).value)
         assert sheet.cell(row=header_row, column=column).font.bold is True
-    assert header == ["Rule", "Penalty", "Share"]
-    assert _table(sheet, "Penalty per rule", 3) == [["work above fair share", 90, 0.75],
-                                                    ["skill score", 30, 0.25],
-                                                    ["start or end off the half hour", 0, 0.0]]
+    assert header == ["Rule", "Penalty", "Share", "Unavoidable"]
+    assert _table(sheet, "Penalty per rule", 4) == [
+        ["work above fair share", 90, 0.75, 0],
+        ["skill score", 30, 0.25, 0],
+        ["start or end off the half hour", 0, 0.0, 0]]
+
+
+def test_penalty_per_rule_gives_the_unavoidable_part_of_the_work_stretches():
+    """The work stretches have an unavoidable part: Tickets needs 12 blocks of work, so at
+    least 1 stretch (of at most 12 blocks) x 20.
+    """
+    # Arrange
+    problem, schedule = _three_volunteers()
+    schedule = Schedule(assignments=schedule.assignments, penalty=80,
+                        penalty_per_rule={"fewer_stretches": 60, "skill_score": 20})
+
+    # Act
+    sheet = _sheet_of(problem, schedule)
+
+    # Assert
+    assert _table(sheet, "Penalty per rule", 4) == [["number of work stretches", 60, 0.75, 20],
+                                                    ["skill score", 20, 0.25, 0]]
 
 
 def test_penalty_per_rule_share_is_shown_as_a_percentage():
@@ -513,7 +534,9 @@ def test_penalty_per_rule_share_is_empty_when_every_rule_costs_nothing():
 
 
 def test_penalty_per_rule_chart_shows_the_penalty_per_rule_largest_on_top():
-    """A horizontal bar chart of the penalties, the first rule of the table on top."""
+    """A horizontal bar chart with two bars per rule, the penalty and the unavoidable part,
+    the first rule of the table on top.
+    """
     # Arrange
     problem, schedule = _three_volunteers()
 
@@ -521,13 +544,16 @@ def test_penalty_per_rule_chart_shows_the_penalty_per_rule_largest_on_top():
     sheet = _sheet_of(problem, schedule)
 
     # Assert
-    first_row = _row_with(sheet, "Penalty per rule") + 2
+    header_row = _row_with(sheet, "Penalty per rule") + 1
+    first_row = header_row + 1
     last_row = first_row + 2   # three rules
     chart = _chart_titled(sheet, "Penalty per rule")
-    (series,) = chart.series
+    penalty, unavoidable = chart.series
     assert chart.type == "bar"
-    assert series.cat.strRef.f == f"'Summary'!$A${first_row}:$A${last_row}"
-    assert series.val.numRef.f == f"'Summary'!$B${first_row}:$B${last_row}"
+    for series, letter in [(penalty, "B"), (unavoidable, "D")]:
+        assert series.cat.strRef.f == f"'Summary'!$A${first_row}:$A${last_row}"
+        assert series.val.numRef.f == f"'Summary'!${letter}${first_row}:${letter}${last_row}"
+        assert series.tx.strRef.f == f"'Summary'!${letter}${header_row}"
     assert chart.x_axis.scaling.orientation == "maxMin"
 
 
