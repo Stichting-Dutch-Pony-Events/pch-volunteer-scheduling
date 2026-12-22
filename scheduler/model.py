@@ -42,50 +42,6 @@ def runs_of_consecutive_blocks(blocks) -> list[tuple[int, int]]:
     return runs
 
 
-@dataclass(kw_only=True)
-class Volunteer:
-    """A volunteer and the posts they may work."""
-    name: str  # the nickname used in the schedule
-    # The team this volunteer belongs to, e.g. "Ticketing" (only for the output; "" = none).
-    team: str = ""
-    # The blocks this volunteer can work (empty = never). For the whole weekend use
-    # all_blocks(settings).
-    available_blocks: set[int]
-    # The most this volunteer may work per convention day and over the whole convention,
-    # in minutes (None = no limit). The workbook gives whole hours.
-    max_minutes_per_day: int | None = None
-    max_minutes_total: int | None = None
-    # post -> skill level: 1 can, 2 good at it / likes it, 3 main role (missing = never)
-    skills: dict[str, int]
-    # event code -> how much they want to attend it: LIKE_TO_ATTEND or REALLY_WANT
-    # (an event that is not here = no wish).
-    wishes: dict[str, int] = field(default_factory=dict)
-
-
-@dataclass(kw_only=True)
-class Event:
-    """An event of the convention (a panel, a workshop, the music night), from the Events tab."""
-    # Links the wishes to the event, e.g. "OPN" or "DR1": at least three characters, capital
-    # letters and digits, the first a letter; unique.
-    code: str
-    name: str  # the name in the form ("" = the event was not on the form)
-    room: str = ""  # where it takes place ("" = not given)
-    # The blocks the event takes up (from Day, Start and End): first_block up to, not
-    # including, block_after_last.
-    first_block: int
-    block_after_last: int
-
-
-@dataclass
-class Post:
-    """A place or task that needs volunteers, e.g. Tickets or Infobooth."""
-    name: str
-    # The group this post belongs to, e.g. "Ticketing" ("" = none), and its colour in the
-    # output as six hex digits in capitals, e.g. "C9DAF8" ("" = no colour, white).
-    group: str = ""
-    colour: str = ""
-
-
 # frozen=True: settings cannot be changed after creation. That also lets Python
 # accept Settings() as the default value in Problem below.
 @dataclass(frozen=True)
@@ -148,6 +104,50 @@ class Settings:
 
 
 @dataclass(kw_only=True)
+class Volunteer:
+    """A volunteer and the posts they may work."""
+    name: str  # the nickname used in the schedule
+    # The team this volunteer belongs to, e.g. "Ticketing" (only for the output; "" = none).
+    team: str = ""
+    # The blocks this volunteer can work (empty = never). For the whole weekend use
+    # all_blocks(settings).
+    available_blocks: set[int]
+    # The most this volunteer may work per convention day and over the whole convention,
+    # in minutes (None = no limit). The workbook gives whole hours.
+    max_minutes_per_day: int | None = None
+    max_minutes_total: int | None = None
+    # post -> skill level: 1 can, 2 good at it / likes it, 3 main role (missing = never)
+    skills: dict[str, int]
+    # event code -> how much they want to attend it: LIKE_TO_ATTEND or REALLY_WANT
+    # (an event that is not here = no wish).
+    wishes: dict[str, int] = field(default_factory=dict)
+
+
+@dataclass
+class Post:
+    """A place or task that needs volunteers, e.g. Tickets or Infobooth."""
+    name: str
+    # The group this post belongs to, e.g. "Ticketing" ("" = none), and its colour in the
+    # output as six hex digits in capitals, e.g. "C9DAF8" ("" = no colour, white).
+    group: str = ""
+    colour: str = ""
+
+
+@dataclass(kw_only=True)
+class Event:
+    """An event of the convention (a panel, a workshop, the music night), from the Events tab."""
+    # Links the wishes to the event, e.g. "OPN" or "DR1": at least three characters, capital
+    # letters and digits, the first a letter; unique.
+    code: str
+    name: str  # the name in the form ("" = the event was not on the form)
+    room: str = ""  # where it takes place ("" = not given)
+    # The blocks the event takes up (from Day, Start and End): first_block up to, not
+    # including, block_after_last.
+    first_block: int
+    block_after_last: int
+
+
+@dataclass(kw_only=True)
 class FixedShift:
     """A shift placed by hand on the Fixed tab: the solver must keep it."""
     volunteer_name: str
@@ -172,6 +172,8 @@ class Problem:
     events: list[Event] = field(default_factory=list)
     # (post, block) -> number of volunteers needed (missing = closed)
     demand: dict[tuple[str, int], int]
+    # The shifts placed by hand on the Fixed tab, in the order of the tab.
+    fixed_shifts: list[FixedShift] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
