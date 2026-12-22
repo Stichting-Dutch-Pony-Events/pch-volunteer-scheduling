@@ -148,6 +148,17 @@ class Settings:
 
 
 @dataclass(kw_only=True)
+class FixedShift:
+    """A shift placed by hand on the Fixed tab: the solver must keep it."""
+    volunteer_name: str
+    post: str
+    # The blocks of the shift (from Day, Start and End): first_block up to, not
+    # including, block_after_last.
+    first_block: int
+    block_after_last: int
+
+
+@dataclass(kw_only=True)
 class Problem:
     """Everything the solver needs: who can work, where, and how many people when."""
     settings: Settings = Settings()
