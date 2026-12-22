@@ -1085,8 +1085,43 @@ come after, the user can fix details by hand meanwhile):
 `9abd584` tagged `V1.0` (capital V; on GitHub too).
 
 **Version 1.1 released (2026-12-17):** PR #18 (develop -> main) merged, merge commit
-`4e47df3` tagged `V1.1` (lightweight, like `V1.0`; on GitHub too). Next: version 1.2,
-starting with fixed shifts (see the `--version`/`--verbose` item for the proposed design).
+`4e47df3` tagged `V1.1` (lightweight, like `V1.0`; on GitHub too).
+
+**Version 1.2 (agreed with the user, 2026-12-22).** Theme: changing an existing schedule
+without redoing everything. Everything else on the list below waits for a later version.
+Proposed order (each its own branch from `develop`; to confirm per step):
+1. **Fixed shifts** (Fixed tab), including the forced work checks 1 and 4 (fixed shifts
+   create forced work). Design proposed 2026-12-17 (see the `--version`/`--verbose` item);
+   Claude's recommendations for the open choices, not yet confirmed: (a) a fixed shift
+   outside the demand = error, (b) the hard rules apply to fixed shifts, (c) marking them
+   in the output later.
+2. **`--ukpc` (user, 2026-12-22):** the UKPC-style tabs ("Individual schedules (UKPC)" and
+   the "Team <team>" tabs) only with `--ukpc`, and then *instead of* the default
+   "Individual schedules" tab; without it, no UKPC tabs. Small, can go first.
+3. **Assignments tab** (see its item below): one row per shift, Notes column.
+4. **Read a schedule back in** from an earlier output workbook (proposal: from the
+   Assignments tab; which tab a volunteer lead edits by hand is still to decide), giving
+   a `Schedule`.
+5. **`check_schedule(problem, schedule)`** (see its item below): every hard rule re-checked
+   in plain Python, a list of violations. Moved into 1.2 by the user, because step 6
+   needs to know when the earlier schedule no longer fits the changed input.
+6. **Re-run from an earlier schedule (user, 2026-12-22).** Use case: the schedule is made,
+   the day before the convention a volunteer falls ill; the lead changes the input (e.g.
+   availability) and passes the last schedule as an argument (e.g.
+   `--previous-schedule FILE`). The scheduler uses it as the starting point (CP-SAT hints,
+   `model.add_hint`), although it is no longer valid, and a **soft rule penalises every
+   change** against it (own weight in Settings), so it finds the best schedule with the
+   fewest changes while still weighing the other rules. To decide: what counts as one
+   change (per volunteer per block, or per shift moved/added/removed), the weight's
+   default, what check_schedule's result is used for (a message before solving?).
+7. **"Changes" tab (user, 2026-12-22):** every change from the earlier schedule, so
+   volunteers quickly see whether their schedule changed (layout to decide, e.g. one row
+   per volunteer with a change: before / after).
+Plus, as small steps in between: the warnings (a post never open, a volunteer available
+for less than the minimum stretch, a meal break shorter than the minimum break) and the
+tidy-ups (`Settings.__post_init__` / `Problem.__post_init__` nets, read_demand with
+parse_whole_number, type hints on old tests, round-times tests with make_cp_sat_solver,
+the template ReadMe line about the Fixed tab).
 
 **Version 1.1 (agreed with the user, 2026-11-13), in this order** (first bring `develop`
 up to date with `main`):

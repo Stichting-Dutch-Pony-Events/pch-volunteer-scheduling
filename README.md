@@ -22,82 +22,43 @@ maximum hours), makes the schedule nicer with weighted preferences (skills, roun
 longer stretches, a fair spread of hours, event wishes), and writes an Excel workbook with
 a summary, a post schedule and individual schedules. It runs from the command line.
 
-### Done
+Version 1.0 was released in November 2026, version 1.1 in December 2026. What each
+version added is in the release notes on GitHub (Releases).
 
-- [x] Project structure
-- [x] Draft input workbook (made from the 2026 schedule, kept local)
-- [x] Basic hard rules: every post gets exactly the people it needs, only qualified
-      volunteers, nobody in two places at once
-- [x] Work stretches (continuous work) between 1 and 3 hours, breaks of at least
-      30 minutes; the limits are settings
-- [x] Time across the whole weekend, including night shifts after midnight
-- [x] Availability: volunteers are only scheduled when they are there (whole days or
-      a time range)
-- [x] Reading the input workbook, with clear errors for typos
-- [x] Volunteers stay at their post during a work stretch (they only move on when
-      their post needs fewer people)
-- [x] Writing the schedule to Excel: a schedule per post with nicknames
-- [x] Running it from the command line
+### Next: version 1.2
 
-### Version 1.0
+Theme: changing a schedule that already exists, without redoing everything.
 
-Version 1.0 makes a schedule from the real input workbook that follows the main hard
-rules (meal breaks come later), including a maximum number of hours per volunteer, run
-from the command line. Details can then be fixed by hand.
+- [ ] Shifts placed by hand are kept (the Fixed tab), e.g. shifts agreed in advance, with
+      clear messages when a fixed shift is impossible
+- [ ] UK PonyCon style output on request: with `--ukpc` the output has the UKPC-style
+      individual schedules and the team tabs instead of the default individual schedules
+- [ ] An "Assignments" tab in the output: one row per shift, with room for notes
+- [ ] Read a schedule back in from an earlier output, and check it against all the rules,
+      also after it was changed by hand
+- [ ] Re-run from an earlier schedule: give the last schedule along with the (changed)
+      input, e.g. after someone falls ill the day before; the scheduler then looks for the
+      best schedule with as few changes as possible (each change costs a penalty, weighed
+      against the other preferences)
+- [ ] A "Changes" tab: every change since the earlier schedule, so volunteers can quickly
+      see whether their schedule changed
+- [ ] Small improvements: more warnings before solving (a post that is never open, a
+      volunteer available for less than the minimum work stretch, a meal break shorter
+      than the minimum break) and tidying up the code
 
-- [x] Faster: a run on the real data takes seconds instead of minutes
-- [x] A clear message when no schedule is possible, saying where it gets stuck
-- [x] A maximum number of hours per volunteer, per day and in total
-- [x] Warnings for likely mistakes in the input, e.g. a volunteer who can never be scheduled
-- [x] A time limit for the solver, so a big run can't hang
-- [x] First run on real data, compared with the hand-made 2026 schedule
-- [x] Small tidy-ups: a clear error for a damaged workbook, a few extra tests
+### Later
 
-### Version 1.1
-
-Version 1.1 makes the schedule nicer and easier to read.
-
-- [x] Tidy the code into smaller parts (reading, solving, writing)
-- [x] Nicer schedules: preferring what people are good at, shifts that start and end on
-      the hour or half hour, fewer, longer shifts of preferably at most 2 hours, and a fair
-      spread of work over the volunteers (staying at one post is a hard rule: people only
-      move on when their post needs fewer people)
-- [x] A nicer command line: it says when it has found a first schedule (and with
-      `--verbose` every better one), Ctrl+C stops the search and keeps the best schedule so
-      far, at the end it says whether the schedule is the best possible, and if not, how
-      much better the best possible could be, and it prints a short summary of the
-      schedule; `--version` shows the version
-- [x] A summary of every schedule: hours per volunteer, fair share, who got no shift,
-      work during wished events, work stretches, post switches and the penalty of each soft
-      rule; on screen after the run and on a Summary tab (the first tab), with graphs of the
-      hours worked, the hours per team, each volunteer's hours above or below their fair
-      share, the penalty per soft rule, and how the penalty fell while searching
-- [x] Individual schedules in the output: per volunteer their shifts, in the colours of
-      their posts and teams; plus a full overview (everyone's weekend on one row) and a tab
-      per team
-- [x] A nicer post schedule: post colours in the header, fitting column widths, grey where
-      a post is closed or needs fewer people, a line between days, meal times highlighted
-      (meal times per day in the Settings)
-- [x] Meal breaks: everyone gets a break in each meal window (meal windows and break
-      lengths per meal in the Settings), with a clear message when a break can't fit
-- [x] More clear messages before solving, for posts only one or two people can do: someone
-      who would have to work longer than the maximum or through a meal window, or too few
-      people to cover a post and still all take their meal break
-- [x] Event wishes: volunteers are spared during events they REALLY want or would like
-      to attend (Events and Wishes tabs; reading the form answers directly comes later)
-
-### Next: version 1.2 and later
-
-- [ ] Shifts placed by hand are kept (the Fixed tab), e.g. to re-run after a change
-      without reshuffling everyone, or for shifts agreed in advance (next up)
-- [ ] Maybe: check any schedule against the rules, also one changed by hand afterwards
 - [ ] More output: a "no double booking" check tab
-- [ ] More output: an "Assignments" tab, one row per shift with room for notes; later
-      also read back in, to check or change an existing schedule
+- [ ] Event wishes: read the form answers directly, and fairer hours for volunteers with
+      many wishes
 - [ ] Choose the times the schedule shows (e.g. 08:00-02:00), instead of only the open hours
 - [ ] More command line options
 - [ ] All input errors shown at once, instead of stopping at the first one
 - [ ] Maybe: also read `.ods` files (LibreOffice / Nextcloud); for now save as `.xlsx`
+- [ ] Switch rules on or off from the workbook
+- [ ] One-off event shifts (posts that are really a single event) without making the tabs
+      very wide
+- [ ] Another time step or day boundary (e.g. 30-minute blocks)
 - [ ] A small program with a window: pick the input workbook, start a run, see errors
 
 ## How it works
