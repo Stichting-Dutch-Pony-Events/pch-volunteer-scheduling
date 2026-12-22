@@ -1084,6 +1084,10 @@ come after, the user can fix details by hand meanwhile):
 **Version 1.0 released (2026-11-12):** PR #4 (develop -> main) merged, merge commit
 `9abd584` tagged `V1.0` (capital V; on GitHub too).
 
+**Version 1.1 released (2026-12-17):** PR #18 (develop -> main) merged, merge commit
+`4e47df3` tagged `V1.1` (lightweight, like `V1.0`; on GitHub too). Next: version 1.2,
+starting with fixed shifts (see the `--version`/`--verbose` item for the proposed design).
+
 **Version 1.1 (agreed with the user, 2026-11-13), in this order** (first bring `develop`
 up to date with `main`):
 1. Split the code into subpackages (option B: `reading/`, `solving/`, `writing/`
