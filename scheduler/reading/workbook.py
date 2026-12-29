@@ -22,7 +22,7 @@ from scheduler.reading.teams import read_teams
 from scheduler.reading.volunteers import read_volunteers
 from scheduler.reading.wishes import read_wishes
 
-# The tabs read_problem needs, and the ones it knows but does not read yet.
+# The tabs read_problem needs, and the ones it knows but does not read.
 REQUIRED_TABS = ["Settings", "Volunteers", "Teams", "Posts", "Skills", "Events",
                  "Demand", "Wishes", "Fixed"]
 TABS_NOT_USED_YET = ["ReadMe"]
@@ -32,13 +32,14 @@ def read_problem(path: str | Path) -> Problem:
     """Read the input workbook at path into a Problem the solver can work with.
 
     Checks the file (.xlsx, exists) and the tabs (Settings, Volunteers, Teams, Posts, Skills,
-    Events, Demand and Wishes are required; ReadMe and Fixed are known and ignored for now;
-    any other tab is an error), calls the tab readers, checks across tabs (every team on
-    Volunteers is on Teams; every volunteer has a Skills row and every Skills row is a
-    volunteer; every wish is by a volunteer and for an event on the Events tab, matching the
-    nickname and the event code exactly; Posts, the Skills columns and the Demand columns
-    name the same posts) and combines it all: each volunteer gets their skills and wishes,
-    and the Problem gets the events.
+    Events, Demand, Wishes and Fixed are required; ReadMe is known and ignored; any other
+    tab is an error), calls the tab readers, checks across tabs (every team on Volunteers is
+    on Teams; every volunteer has a Skills row and every Skills row is a volunteer; every
+    wish is by a volunteer and for an event on the Events tab, matching the nickname and the
+    event code exactly; Posts, the Skills columns and the Demand columns name the same
+    posts; every fixed shift is by a volunteer and at a post on the Posts tab, matching the
+    nickname and the post exactly) and combines it all: each volunteer gets their skills
+    and wishes, and the Problem gets the events and the fixed shifts.
     Raises WorkbookError for the first problem it finds.
     """
     # 1. The file: an .xlsx that exists and can be opened.
@@ -104,14 +105,14 @@ def read_problem(path: str | Path) -> Problem:
                 raise WorkbookError(f"Wishes, {nickname}: the event code {code} is "
                                     f"not on the Events tab.")
 
-    # ...and the same posts on Posts, Skills and Demand.
+    # ...the same posts on Posts, Skills and Demand...
     post_names = []
     for post in posts:
         post_names.append(post.name)
     _check_same_posts(workbook["Skills"], ["Nickname", "Team", "Notes"], post_names)
     _check_same_posts(workbook["Demand"], ["Day", "Time", "Notes"], post_names)
 
-    # ...every fixed shift is done by a known volunteer, on a known post
+    # ...and every fixed shift is by a known volunteer, at a known post.
     for fixed_shift in fixed:
         nickname = fixed_shift.volunteer_name
         if nickname not in volunteers:
