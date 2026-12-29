@@ -45,71 +45,112 @@ def _fixed_row(nickname: str | None = "Mock Mane", post: str | None = "Tickets",
 def test_each_row_gives_a_fixed_shift_in_the_order_of_the_sheet():
     """Every row becomes a FixedShift with its nickname, post and blocks, in sheet order."""
     # Arrange
+    rows = [_fixed_row(),
+            _fixed_row(nickname="Testy Hooves", post="Infobooth", day="Saturday",
+                       start="10:00", end="12:00")]
+    sheet = _fixed_sheet(rows)
 
     # Act
+    fixed_shifts = read_fixed(sheet, RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    assert fixed_shifts == [FixedShift(volunteer_name="Mock Mane", post="Tickets",
+                                       first_block=32, block_after_last=36),
+                            FixedShift(volunteer_name="Testy Hooves", post="Infobooth",
+                                       first_block=112, block_after_last=120)]
 
 
 def test_shift_past_midnight_stays_under_its_day():
     """Saturday 23:00-02:00 is block 164 up to block 176, all under Saturday."""
     # Arrange
+    rows = [_fixed_row(day="Saturday", start="23:00", end="02:00")]
+    sheet = _fixed_sheet(rows)
 
     # Act
+    fixed_shifts = read_fixed(sheet, RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    assert fixed_shifts[0].first_block == 164
+    assert fixed_shifts[0].block_after_last == 176
 
 
 def test_end_at_six_means_the_end_of_the_convention_day():
     """An End of 06:00 means up to the end of the convention day (block 192 for Saturday)."""
     # Arrange
+    rows = [_fixed_row(day="Saturday", start="23:00", end="06:00")]
+    sheet = _fixed_sheet(rows)
 
     # Act
+    fixed_shifts = read_fixed(sheet, RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    assert fixed_shifts[0].first_block == 164
+    assert fixed_shifts[0].block_after_last == 192   # Sunday 06:00, not Saturday 06:00 (96)
 
 
 def test_start_and_end_may_be_text_or_excel_times():
     """Start and End typed as Excel times (datetime.time) give the same blocks as text."""
     # Arrange
+    rows = [_fixed_row(nickname="Mock Mane", start="14:00", end="15:00"),
+            _fixed_row(nickname="Testy Hooves", start=time(14, 0), end=time(15, 0))]
+    sheet = _fixed_sheet(rows)
 
     # Act
+    fixed_shifts = read_fixed(sheet, RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    for fixed_shift in fixed_shifts:
+        assert fixed_shift.first_block == 32
+        assert fixed_shift.block_after_last == 36
 
 
 def test_tab_with_only_a_header_gives_an_empty_list():
     """A Fixed tab without shifts gives []."""
     # Arrange
+    sheet = _fixed_sheet([])
 
     # Act
+    fixed_shifts = read_fixed(sheet, RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    assert fixed_shifts == []
 
 
 def test_empty_rows_are_skipped():
     """Completely empty rows between and after the shifts are skipped."""
     # Arrange
+    rows = [_fixed_row(nickname="Mock Mane"),
+            (None, None, None, None, None, None),
+            _fixed_row(nickname="Testy Hooves"),
+            (None, None, None, None, None, None)]
+    sheet = _fixed_sheet(rows)
 
     # Act
+    fixed_shifts = read_fixed(sheet, RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    names = []
+    for fixed_shift in fixed_shifts:
+        names.append(fixed_shift.volunteer_name)
+
+    assert names == ["Mock Mane", "Testy Hooves"]
 
 
 def test_notes_and_extra_columns_are_ignored():
     """The Notes column and any other extra column are not read."""
     # Arrange
+    header = HEADER + ("Agreed by",)
+    rows = [_fixed_row(notes="Asked for this shift") + ("the volunteer manager",)]
+    sheet = _fixed_sheet(rows, header=header)
 
     # Act
+    fixed_shifts = read_fixed(sheet, RULES)
 
     # Assert
-    pytest.skip("not written yet")
+    # FixedShift is a dataclass, so == compares every field: nothing of the ignored cells
+    # is in it.
+    assert fixed_shifts == [FixedShift(volunteer_name="Mock Mane", post="Tickets",
+                                       first_block=32, block_after_last=36)]
 
 
 # --- Errors -------------------------------------------------------------------------------
@@ -118,52 +159,86 @@ def test_notes_and_extra_columns_are_ignored():
 def test_missing_column_raises_workbook_error(column: str):
     """A Fixed tab without one of the columns it reads raises WorkbookError naming it."""
     # Arrange
+    new_header = []
+    for header_column in HEADER:
+        if header_column == column:
+            new_header.append(None)
+        else:
+            new_header.append(header_column)
+
+    sheet = _fixed_sheet([_fixed_row()], header=tuple(new_header))
 
     # Act
+    # (Act and Assert on the same line)
 
     # Assert
-    pytest.skip("not written yet")
+    with pytest.raises(WorkbookError, match=f"Fixed.*{column}"):
+        read_fixed(sheet, RULES)
 
 
 def test_row_with_values_but_no_nickname_raises_workbook_error():
     """A row with a post or times but no nickname raises WorkbookError naming the row."""
     # Arrange
+    rows = [_fixed_row(),
+            _fixed_row(nickname=None)]
+    sheet = _fixed_sheet(rows)
 
     # Act
+    # (Act and Assert on the same line)
 
     # Assert
-    pytest.skip("not written yet")
+    with pytest.raises(WorkbookError, match="Fixed, row 3.*nickname"):
+        read_fixed(sheet, RULES)
 
 
 def test_row_without_a_post_raises_workbook_error():
     """A row with a nickname but no post raises WorkbookError naming the row and nickname."""
     # Arrange
+    rows = [_fixed_row(),
+            _fixed_row(nickname="Testy Hooves", post=None)]
+    sheet = _fixed_sheet(rows)
 
     # Act
+    # (Act and Assert on the same line)
 
     # Assert
-    pytest.skip("not written yet")
+    with pytest.raises(WorkbookError, match=r"Fixed, row 3 \(Testy Hooves\).*post"):
+        read_fixed(sheet, RULES)
 
 
 @pytest.mark.parametrize("column", ["Day", "Start", "End"])
 def test_empty_day_start_or_end_raises_workbook_error(column: str):
     """A row with an empty Day, Start or End raises WorkbookError naming row and nickname."""
     # Arrange
+    if column == "Day":
+        bad_row = _fixed_row(nickname="Testy Hooves", day=None)
+    elif column == "Start":
+        bad_row = _fixed_row(nickname="Testy Hooves", start=None)
+    else:
+        bad_row = _fixed_row(nickname="Testy Hooves", end=None)
+
+    sheet = _fixed_sheet([_fixed_row(), bad_row])
 
     # Act
+    # (Act and Assert on the same line)
 
     # Assert
-    pytest.skip("not written yet")
+    with pytest.raises(WorkbookError, match=r"Fixed, row 3 \(Testy Hooves\)"):
+        read_fixed(sheet, RULES)
 
 
 def test_unknown_day_raises_workbook_error():
     """A Day that is not in the Days setting (e.g. "Fryday") raises WorkbookError."""
     # Arrange
+    rows = [_fixed_row(day="Fryday")]
+    sheet = _fixed_sheet(rows)
 
     # Act
+    # (Act and Assert on the same line)
 
     # Assert
-    pytest.skip("not written yet")
+    with pytest.raises(WorkbookError, match=r"Fixed, row 2 \(Mock Mane\).*Fryday"):
+        read_fixed(sheet, RULES)
 
 
 @pytest.mark.parametrize("start, end", [("25:00", "15:00"),
@@ -173,11 +248,15 @@ def test_unknown_day_raises_workbook_error():
 def test_invalid_time_raises_workbook_error(start: str, end: str):
     """A Start or End that is not a time on the 15-minute grid raises WorkbookError."""
     # Arrange
+    rows = [_fixed_row(start=start, end=end)]
+    sheet = _fixed_sheet(rows)
 
     # Act
+    # (Act and Assert on the same line)
 
     # Assert
-    pytest.skip("not written yet")
+    with pytest.raises(WorkbookError, match=r"Fixed, row 2 \(Mock Mane\)"):
+        read_fixed(sheet, RULES)
 
 
 @pytest.mark.parametrize("start, end", [("14:00", "14:00"),
@@ -185,8 +264,12 @@ def test_invalid_time_raises_workbook_error(start: str, end: str):
 def test_end_not_after_start_raises_workbook_error(start: str, end: str):
     """An End equal to or before the Start (an empty or reversed shift) raises WorkbookError."""
     # Arrange
+    rows = [_fixed_row(start=start, end=end)]
+    sheet = _fixed_sheet(rows)
 
     # Act
+    # (Act and Assert on the same line)
 
     # Assert
-    pytest.skip("not written yet")
+    with pytest.raises(WorkbookError, match=r"Fixed, row 2 \(Mock Mane\)"):
+        read_fixed(sheet, RULES)
