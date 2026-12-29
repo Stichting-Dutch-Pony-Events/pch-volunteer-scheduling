@@ -2,8 +2,9 @@ from dataclasses import replace
 
 import pytest
 
-from scheduler.errors import (ForcedWorkBreaksARule, MealBreakDoesNotFit, NoScheduleFound,
-                              NotEnoughHours, NotEnoughQualified, NotEnoughVolunteers)
+from scheduler.errors import (FixedShiftImpossible, ForcedWorkBreaksARule, MealBreakDoesNotFit,
+                              NoScheduleFound, NotEnoughHours, NotEnoughQualified,
+                              NotEnoughVolunteers)
 from scheduler.model import Post, Problem, Settings, Volunteer, all_blocks
 from scheduler.solving import checks
 from scheduler.solving.checks import check_problem
@@ -45,7 +46,8 @@ def test_message_stops_after_the_maximum_number_of_lines_and_counts_the_rest(mon
 
 
 @pytest.mark.parametrize("error", [NotEnoughQualified, NotEnoughVolunteers, NotEnoughHours,
-                                   MealBreakDoesNotFit, ForcedWorkBreaksARule])
+                                   MealBreakDoesNotFit, ForcedWorkBreaksARule,
+                                   FixedShiftImpossible])
 def test_every_check_error_is_a_kind_of_no_schedule_found(error):
     """Code that catches NoScheduleFound also catches the errors from the checks."""
     # Arrange

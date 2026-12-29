@@ -2,8 +2,9 @@
 
 WorkbookError: a mistake in the input workbook (a typo, a missing column, ...).
 NoScheduleFound: the input is fine, but no schedule can meet all the hard rules. Its
-children NotEnoughQualified, NotEnoughVolunteers and NotEnoughHours say where, when a
-check before solving finds a clear cause.
+children (FixedShiftImpossible, NotEnoughQualified, NotEnoughVolunteers, NotEnoughHours,
+MealBreakDoesNotFit, ForcedWorkBreaksARule) say where, when a check before solving finds a
+clear cause.
 TimeLimitReached: the solver found no schedule within the time limit (one may still exist).
 NotATimeRange: a cell text that is not shaped like one time range "start-end".
 
@@ -25,6 +26,16 @@ class NoScheduleFound(Exception):
 
 # The children below are raised by the checks before solving (checks.py), when they find a
 # clear cause. Code that catches NoScheduleFound also catches them.
+
+class FixedShiftImpossible(NoScheduleFound):
+    """A shift placed by hand on the Fixed tab can't be worked: the volunteer is not qualified
+    for the post or not available then, the post is closed during (part of) it, or more
+    people are fixed at a post than it needs.
+
+    The message lists every such problem, with the fixed shift and the time range where it
+    goes wrong.
+    """
+
 
 class NotEnoughQualified(NoScheduleFound):
     """A post needs more people at some time than there are qualified volunteers available.
