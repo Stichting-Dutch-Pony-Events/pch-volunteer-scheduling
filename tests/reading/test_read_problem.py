@@ -5,8 +5,8 @@ import pytest
 from openpyxl.workbook.workbook import Workbook
 
 from scheduler.errors import WorkbookError
-from scheduler.model import (LIKE_TO_ATTEND, REALLY_WANT, Event, Post, Problem, Settings,
-                             Volunteer)
+from scheduler.model import (LIKE_TO_ATTEND, REALLY_WANT, Event, FixedShift, Post, Problem,
+                             Settings, Volunteer)
 from scheduler.reading.workbook import read_problem
 from scheduler.solving.solver import solve
 
@@ -45,7 +45,9 @@ GOOD_PROBLEM = Problem(
     events=[Event(code="OPN", name="Opening ceremony", first_block=36,       # Friday 15:00
                   block_after_last=40, room="Mane Hall"),
             Event(code="DRW", name="Drawing workshop", first_block=114,      # Saturday 10:30
-                  block_after_last=118, room="Workshop")])
+                  block_after_last=118, room="Workshop")],
+    fixed_shifts=[FixedShift(volunteer_name="Mock Mane", post="Tickets",      # Friday 14:00
+                             first_block=32, block_after_last=36)])
 
 
 def _add_sheet(workbook: Workbook, title: str, rows: list[tuple]) -> None:
@@ -105,6 +107,9 @@ def _good_workbook() -> Workbook:
         ("Saturday", "10:15", None, 1),
         ("Saturday", "10:30", None, 1),
         ("Saturday", "10:45", None, 1)])
+    _add_sheet(workbook, "Fixed", [
+        ("Nickname", "Post", "Day", "Start", "End", "Notes"),
+        ("Mock Mane", "Tickets", "Friday", "14:00", "15:00", "Agreed in advance")])
     return workbook
 
 
@@ -128,10 +133,10 @@ def test_good_workbook_gives_the_matching_problem(tmp_path):
 
 
 def test_known_tabs_the_scheduler_does_not_use_yet_are_accepted(tmp_path):
-    """The real workbook also has ReadMe and Fixed: they are no problem."""
+    """The real workbook also has a ReadMe tab: it is no problem."""
     # Arrange
     workbook = _good_workbook()
-    for title in ["ReadMe", "Fixed"]:
+    for title in ["ReadMe"]:
         workbook.create_sheet(title)
     path = _save(workbook, tmp_path)
 
@@ -198,7 +203,7 @@ def test_file_that_is_not_a_real_workbook_raises_workbook_error(tmp_path):
 
 
 @pytest.mark.parametrize("tab", ["Settings", "Volunteers", "Teams", "Posts", "Skills",
-                                 "Events", "Demand", "Wishes"])
+                                 "Events", "Demand", "Wishes", "Fixed"])
 def test_missing_tab_raises_workbook_error(tmp_path, tab):
     """Each required tab must be there; a missing one is an error naming it."""
     # Arrange
@@ -537,3 +542,78 @@ def test_events_and_wishes_are_read_from_the_test_workbook():
     assert wishes == {"Mock Mane": {"OPN": REALLY_WANT},
                       "Testy Hooves": {"DRW": LIKE_TO_ATTEND},
                       "Sample Sparkle": {"MUS": REALLY_WANT}}
+
+
+def test_fixed_shift_for_a_nickname_that_is_not_on_volunteers_raises_workbook_error(
+        tmp_path: Path):
+    """A fixed shift for a nickname that is not on Volunteers is an error naming the Fixed tab
+    and the nickname."""
+    # Arrange
+    workbook = _good_workbook()
+    workbook["Fixed"].cell(row=2, column=1).value = "Mock Maen"       # a typo for Mock Mane
+    path = _save(workbook, tmp_path)
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(WorkbookError, match="Fixed.*Mock Maen"):
+        read_problem(path)
+
+
+def test_nickname_on_fixed_must_match_volunteers_exactly(tmp_path: Path):
+    """Case counts: "mock mane" on the Fixed tab is not the volunteer "Mock Mane"."""
+    # Arrange
+    workbook = _good_workbook()
+    workbook["Fixed"].cell(row=2, column=1).value = "mock mane"
+    path = _save(workbook, tmp_path)
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(WorkbookError, match="Fixed.*mock mane"):
+        read_problem(path)
+
+
+def test_fixed_shift_at_a_post_that_is_not_on_posts_raises_workbook_error(tmp_path: Path):
+    """A fixed shift at a post that is not on Posts is an error naming the Fixed tab, the
+    volunteer and the post."""
+    # Arrange
+    workbook = _good_workbook()
+    workbook["Fixed"].cell(row=2, column=2).value = "Tickts"          # a typo for Tickets
+    path = _save(workbook, tmp_path)
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(WorkbookError, match="Fixed.*Mock Mane.*Tickts"):
+        read_problem(path)
+
+
+def test_fixed_tab_with_only_a_header_is_fine(tmp_path: Path):
+    """A convention without fixed shifts: the Fixed tab holds only its header row."""
+    # Arrange
+    workbook = _good_workbook()
+    workbook["Fixed"].delete_rows(2, 1)                               # remove the one shift
+    path = _save(workbook, tmp_path)
+
+    # Act
+    problem = read_problem(path)
+
+    # Assert
+    assert problem.fixed_shifts == []
+
+
+def test_fixed_shifts_are_read_from_the_test_workbook():
+    """The test workbook's one fixed shift arrives: Mock Mane, Tickets, Friday 14:00-15:00."""
+    # Arrange
+    # (Nothing to arrange: the test workbook is TEST_WORKBOOK.)
+
+    # Act
+    problem = read_problem(TEST_WORKBOOK)
+
+    # Assert
+    assert problem.fixed_shifts == [FixedShift(volunteer_name="Mock Mane", post="Tickets",
+                                               first_block=32, block_after_last=36)]
