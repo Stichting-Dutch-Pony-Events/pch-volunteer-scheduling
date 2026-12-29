@@ -14,6 +14,7 @@ from scheduler.model import Problem
 from scheduler.reading.cells import find_post_columns
 from scheduler.reading.demand import read_demand
 from scheduler.reading.events import read_events
+from scheduler.reading.fixed import read_fixed
 from scheduler.reading.posts import read_posts
 from scheduler.reading.settings import read_settings
 from scheduler.reading.skills import read_skills
@@ -23,8 +24,8 @@ from scheduler.reading.wishes import read_wishes
 
 # The tabs read_problem needs, and the ones it knows but does not read yet.
 REQUIRED_TABS = ["Settings", "Volunteers", "Teams", "Posts", "Skills", "Events",
-                 "Demand", "Wishes"]
-TABS_NOT_USED_YET = ["ReadMe", "Fixed"]
+                 "Demand", "Wishes", "Fixed"]
+TABS_NOT_USED_YET = ["ReadMe"]
 
 
 def read_problem(path: str | Path) -> Problem:
@@ -74,6 +75,7 @@ def read_problem(path: str | Path) -> Problem:
     events = read_events(workbook["Events"], settings)
     demand = read_demand(workbook["Demand"], settings)
     wishes = read_wishes(workbook["Wishes"])
+    fixed = read_fixed(workbook["Fixed"], settings)
 
     # 4. Across tabs: every team on Volunteers is on Teams (an empty team is fine)...
     for nickname, volunteer in volunteers.items():
@@ -87,7 +89,7 @@ def read_problem(path: str | Path) -> Problem:
             raise WorkbookError(f"Skills: no row for {nickname} (from the Volunteers tab).")
     for nickname in skills:
         if nickname not in volunteers:
-            raise WorkbookError(f"Skills: {nickname} is not on the Volunteers tab.")
+            raise WorkbookError(f"Skills: {nickname!r} is not on the Volunteers tab.")
 
     # ...every wish is by a volunteer and for an event that is on the Events tab...
     event_codes = []
@@ -96,7 +98,7 @@ def read_problem(path: str | Path) -> Problem:
 
     for nickname, volunteer_wishes in wishes.items():
         if nickname not in volunteers:
-            raise WorkbookError(f"Wishes: {nickname} is not on the Volunteers tab.")
+            raise WorkbookError(f"Wishes: {nickname!r} is not on the Volunteers tab.")
         for code in volunteer_wishes:
             if code not in event_codes:
                 raise WorkbookError(f"Wishes, {nickname}: the event code {code} is "
@@ -109,6 +111,16 @@ def read_problem(path: str | Path) -> Problem:
     _check_same_posts(workbook["Skills"], ["Nickname", "Team", "Notes"], post_names)
     _check_same_posts(workbook["Demand"], ["Day", "Time", "Notes"], post_names)
 
+    # ...every fixed shift is done by a known volunteer, on a known post
+    for fixed_shift in fixed:
+        nickname = fixed_shift.volunteer_name
+        if nickname not in volunteers:
+            raise WorkbookError(f"Fixed: {nickname!r} is not on the Volunteers tab.")
+
+        post = fixed_shift.post
+        if post not in post_names:
+            raise WorkbookError(f"Fixed, {nickname}: the post {post!r} is not on the Posts tab.")
+
     # 5. Combine: each volunteer gets their skills and wishes.
     for nickname, volunteer in volunteers.items():
         volunteer.skills = skills[nickname]
@@ -119,7 +131,8 @@ def read_problem(path: str | Path) -> Problem:
                    demand=demand,
                    settings=settings,
                    team_colours=team_colours,
-                   events=events)
+                   events=events,
+                   fixed_shifts=fixed)
 
 
 def _check_same_posts(sheet: Worksheet, not_posts: list[str], post_names: list[str]) -> None:
