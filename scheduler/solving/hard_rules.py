@@ -29,12 +29,6 @@ def add_demand_rule(model: cp_model.CpModel, problem: Problem, works: Works) -> 
         model.add(sum(people_here) == needed)
 
 
-def add_fixed_shifts_rule(model: cp_model.CpModel, problem: Problem, works: Works) -> None:
-    """Hard rule: every fixed shift (placed by hand on the Fixed tab) is worked by the
-    volunteer it names, at its post, in every block of the shift."""
-    raise NotImplementedError
-
-
 def add_no_double_booking_rule(model: cp_model.CpModel, problem: Problem, works: Works) -> None:
     """Hard rule: no volunteer works more than one post in the same block."""
     debug_print("add_no_double_booking_rule: adding the rule")
@@ -345,3 +339,17 @@ def _short_pieces(problem: Problem) -> set[tuple[str, int, int]]:
                 if block_after_last - first_block < min_blocks:
                     pieces.add((post, first_block, block_after_last))
     return pieces
+
+
+def add_fixed_shifts_rule(model: cp_model.CpModel, problem: Problem, works: Works) -> None:
+    """Hard rule: every fixed shift (placed by hand on the Fixed tab) is worked by the
+    volunteer it names, at its post, in every block of the shift."""
+    debug_print("add_fixed_shifts_rule: adding the rule")
+
+    for fixed_shift in problem.fixed_shifts:
+        for block in range(fixed_shift.first_block, fixed_shift.block_after_last):
+            # The variable always exists: check_problem already raised FixedShiftImpossible for any
+            # fixed shift where the volunteer is not qualified or available, or the post is closed.
+            variable = works[(fixed_shift.volunteer_name, fixed_shift.post, block)]
+
+            model.add(variable == 1)

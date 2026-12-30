@@ -43,6 +43,7 @@ def solve(problem: Problem, time_limit_seconds: int | None = None,
     hard_rules.add_maximum_hours_per_day_rule(model, problem, works)
     hard_rules.add_maximum_hours_total_rule(model, problem, works)
     hard_rules.add_meal_break_rule(model, problem, works)
+    hard_rules.add_fixed_shifts_rule(model, problem, works)
 
     # Soft rules (see soft_rules.py), their penalty terms kept per rule so the schedule can
     # tell how much each one costs; CP-SAT minimises the sum of all of them.
