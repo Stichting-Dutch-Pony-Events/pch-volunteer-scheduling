@@ -123,6 +123,16 @@ def test_more_people_fixed_than_the_post_needs_names_them_and_the_numbers():
         check_problem(problem)
 
 
+def test_too_many_fixed_at_two_posts_gives_each_post_its_own_names():
+    """With too many people fixed at two posts, each line names the people of its own post."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
 def test_as_many_people_fixed_as_the_post_needs_is_fine():
     """Two people fixed at the same post and time is fine when the post needs two."""
     # Arrange

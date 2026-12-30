@@ -29,6 +29,12 @@ def add_demand_rule(model: cp_model.CpModel, problem: Problem, works: Works) -> 
         model.add(sum(people_here) == needed)
 
 
+def add_fixed_shifts_rule(model: cp_model.CpModel, problem: Problem, works: Works) -> None:
+    """Hard rule: every fixed shift (placed by hand on the Fixed tab) is worked by the
+    volunteer it names, at its post, in every block of the shift."""
+    raise NotImplementedError
+
+
 def add_no_double_booking_rule(model: cp_model.CpModel, problem: Problem, works: Works) -> None:
     """Hard rule: no volunteer works more than one post in the same block."""
     debug_print("add_no_double_booking_rule: adding the rule")
