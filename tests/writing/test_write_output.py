@@ -29,6 +29,14 @@ def _small_problem_and_schedule() -> tuple[Problem, Schedule]:
     return problem, Schedule(assignments=assignments)
 
 
+def _problem_with_a_team_and_schedule() -> tuple[Problem, Schedule]:
+    """As _small_problem_and_schedule, but Mock Mane is in team Ticketing."""
+    problem, schedule = _small_problem_and_schedule()
+    problem.volunteers[0].team = "Ticketing"
+    problem.team_colours = {"Ticketing": ""}
+    return problem, schedule
+
+
 def test_writes_a_file_at_the_given_path(tmp_path):
     """After writing, the output file exists."""
     # Arrange
@@ -103,15 +111,7 @@ def test_written_file_contains_the_schedule(tmp_path: Path):
 def test_team_tabs_come_after_the_ukpc_individual_schedules(tmp_path: Path):
     """With ukpc and teams, the team tabs follow the Individual schedules (UKPC)."""
     # Arrange
-    # As _small_problem_and_schedule, but Mock Mane is a volunteer in team Ticketing.
-    _, schedule = _small_problem_and_schedule()
-    demand = {}
-    for block in range(32, 36):
-        demand[("Tickets", block)] = 1
-    volunteer = Volunteer(name="Mock Mane", skills={"Tickets": 1},
-                          available_blocks=set(range(32, 36)), team="Ticketing")
-    problem = Problem(volunteers=[volunteer], posts=[Post("Tickets")], demand=demand,
-                      settings=RULES, team_colours={"Ticketing": ""})
+    problem, schedule = _problem_with_a_team_and_schedule()
     path = tmp_path / "output.xlsx"
 
     expected = ["Summary", "Post schedule", "Individual schedules (UKPC)", "Team Ticketing"]
@@ -144,21 +144,30 @@ def test_existing_file_is_overwritten(tmp_path: Path):
 def test_without_ukpc_there_are_no_team_tabs(tmp_path: Path):
     """Without ukpc, a problem with teams still gets no "Team ..." tabs."""
     # Arrange
+    problem, schedule = _problem_with_a_team_and_schedule()
+    path = tmp_path / "output.xlsx"
 
     # Act
+    write_output(problem, schedule, path, ukpc=False)
 
     # Assert
-    pytest.skip("not written yet")
+    workbook = openpyxl.load_workbook(path)
+    assert "Team Ticketing" not in workbook.sheetnames
 
 
 def test_with_ukpc_the_ukpc_tabs_replace_the_individual_schedules(tmp_path: Path):
-    """With ukpc there is no default "Individual schedules" tab."""
+    """With ukpc the "Individual schedules (UKPC)" tab comes instead of the default one."""
     # Arrange
+    problem, schedule = _small_problem_and_schedule()
+    path = tmp_path / "output.xlsx"
 
     # Act
+    write_output(problem, schedule, path, ukpc=True)
 
     # Assert
-    pytest.skip("not written yet")
+    workbook = openpyxl.load_workbook(path)
+    assert "Individual schedules" not in workbook.sheetnames
+    assert "Individual schedules (UKPC)" in workbook.sheetnames
 
 
 @pytest.mark.parametrize("file_name", ["output.ods", "output.xls", "output"])
