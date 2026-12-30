@@ -15,8 +15,11 @@ from scheduler.writing.sheet_ukpc_individual_schedules import (
     create_team_schedules_sheets, create_ukpc_individual_schedules_sheet)
 
 
-def write_output(problem: Problem, schedule: Schedule, path: str | Path) -> None:
+def write_output(problem: Problem, schedule: Schedule, path: str | Path,
+                 ukpc: bool = False) -> None:
     """Write the schedule to a new .xlsx workbook at path, overwriting an existing file.
+
+    ukpc = True: the UK PonyCon style tabs instead of the default "Individual schedules".
 
     The table of contents of the output: a new workbook, one create_<name>_sheet call per
     tab ("Summary", "Post schedule", "Individual schedules", "Individual schedules (UKPC)",
@@ -26,6 +29,9 @@ def write_output(problem: Problem, schedule: Schedule, path: str | Path) -> None
     # 1. Only .xlsx for now (like read_problem); other file types maybe later.
     if Path(path).suffix.lower() != ".xlsx":
         raise ValueError(f"Cannot write {path}: the output must be an .xlsx file.")
+
+    if ukpc:
+        raise NotImplementedError
 
     # 2. A new workbook starts with an empty tab called "Sheet"; we don't need it.
     workbook = Workbook()

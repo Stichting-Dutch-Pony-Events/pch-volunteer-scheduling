@@ -43,18 +43,18 @@ def test_writes_a_file_at_the_given_path(tmp_path):
 
 
 def test_file_has_the_summary_and_the_schedule_tabs_in_order(tmp_path: Path):
-    """The Summary first, then the three schedule tabs (post, individual, UKPC); no "Sheet"."""
+    """By default the Summary first, then the post and individual schedules; no "Sheet"."""
     # Arrange
     problem, schedule = _small_problem_and_schedule()
     path = tmp_path / "output.xlsx"
 
     # Act
+    # (No ukpc argument: this test also pins the default, without the UKPC style tabs.)
     write_output(problem, schedule, path)
 
     # Assert
     workbook = openpyxl.load_workbook(path)
-    assert workbook.sheetnames == ["Summary", "Post schedule", "Individual schedules",
-                                   "Individual schedules (UKPC)"]
+    assert workbook.sheetnames == ["Summary", "Post schedule", "Individual schedules"]
 
 
 def test_file_opens_on_the_summary(tmp_path: Path):
@@ -101,7 +101,7 @@ def test_written_file_contains_the_schedule(tmp_path: Path):
 
 
 def test_team_tabs_come_after_the_ukpc_individual_schedules(tmp_path: Path):
-    """With teams, the team tabs follow the Individual schedules (UKPC), after the Summary."""
+    """With ukpc and teams, the team tabs follow the Individual schedules (UKPC)."""
     # Arrange
     # As _small_problem_and_schedule, but Mock Mane is a volunteer in team Ticketing.
     _, schedule = _small_problem_and_schedule()
@@ -114,11 +114,10 @@ def test_team_tabs_come_after_the_ukpc_individual_schedules(tmp_path: Path):
                       settings=RULES, team_colours={"Ticketing": ""})
     path = tmp_path / "output.xlsx"
 
-    expected = ["Summary", "Post schedule", "Individual schedules",
-                "Individual schedules (UKPC)", "Team Ticketing"]
+    expected = ["Summary", "Post schedule", "Individual schedules (UKPC)", "Team Ticketing"]
 
     # Act
-    write_output(problem, schedule, path)
+    write_output(problem, schedule, path, ukpc=True)
 
     # Assert
     workbook = openpyxl.load_workbook(path)
@@ -139,8 +138,27 @@ def test_existing_file_is_overwritten(tmp_path: Path):
 
     # Assert
     workbook = openpyxl.load_workbook(path)
-    assert workbook.sheetnames == ["Summary", "Post schedule", "Individual schedules",
-                                   "Individual schedules (UKPC)"]
+    assert workbook.sheetnames == ["Summary", "Post schedule", "Individual schedules"]
+
+
+def test_without_ukpc_there_are_no_team_tabs(tmp_path: Path):
+    """Without ukpc, a problem with teams still gets no "Team ..." tabs."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_with_ukpc_the_ukpc_tabs_replace_the_individual_schedules(tmp_path: Path):
+    """With ukpc there is no default "Individual schedules" tab."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
 
 
 @pytest.mark.parametrize("file_name", ["output.ods", "output.xls", "output"])

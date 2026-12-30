@@ -391,6 +391,28 @@ def test_time_limit_reached_prints_a_clear_message(tmp_path, monkeypatch, capsys
     assert "--time-limit" in printed
 
 
+# --- UK PonyCon style (--ukpc) ---
+
+def test_ukpc_option_writes_the_ukpc_tabs(tmp_path: Path):
+    """With --ukpc the output has the UKPC style tabs instead of "Individual schedules"."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_without_the_ukpc_option_the_output_has_the_default_individual_schedules(tmp_path: Path):
+    """Without --ukpc the output has "Individual schedules" and no UKPC style tabs."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
 # --- the message after solving ---
 # solved_message gets a Schedule made by hand, so these tests need no solving and no clock.
 # Not proven optimal + solving took at least the time limit = the limit was reached;
