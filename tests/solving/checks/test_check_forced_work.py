@@ -338,3 +338,131 @@ def test_no_meal_break_message_names_the_volunteer_the_window_the_post_and_the_b
     # Assert
     with pytest.raises(ForcedWorkBreaksARule, match="Mock Mane.*Driving.*Friday lunch.*30 minutes"):
         check_problem(problem)
+
+
+# --- Fixed shifts count as forced work ---
+
+def test_forced_work_includes_the_blocks_of_a_fixed_shift():
+    """The blocks of a fixed shift are forced, even when someone else could do the post."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_fixed_shift_longer_than_the_maximum_stretch_raises():
+    """A fixed shift longer than the maximum work stretch raises, naming the times."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_fixed_shift_and_forced_work_with_a_short_gap_count_as_one_stretch():
+    """A fixed shift and other forced work close together make one stretch, too long here."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_fixed_shift_through_a_whole_meal_window_raises():
+    """A fixed shift through a whole meal window leaves no room for the meal break."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+# --- Forced at two posts at once ---
+
+def test_overlapping_fixed_shifts_at_two_posts_raise_naming_both_posts():
+    """One volunteer fixed at two posts at the same time raises, naming both posts."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_fixed_shifts_at_two_posts_after_each_other_are_fine():
+    """A fixed shift that starts when the other one ends is no clash."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_forced_work_at_two_posts_in_the_same_block_raises():
+    """The only qualified person for two posts in the same block can't do both."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+# --- Forced hours above the hour limit ---
+
+def test_forced_work_above_the_limit_per_day_raises():
+    """Forced work on one day above the volunteer's limit per day raises."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_forced_work_above_the_total_limit_raises():
+    """Forced work above the total limit raises, even when every day is under its limit."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_forced_work_of_exactly_the_limit_is_fine():
+    """Forced work of exactly the volunteer's limit is fine."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_night_work_counts_for_its_convention_day():
+    """Work after midnight counts for the convention day it belongs to."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+# --- Several forced work problems ---
+
+def test_two_posts_at_once_and_too_long_give_two_lines_two_posts_first():
+    """Different forced work problems share one message, the clash at two posts first."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
