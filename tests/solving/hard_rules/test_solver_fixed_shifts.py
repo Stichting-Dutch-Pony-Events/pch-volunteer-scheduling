@@ -139,11 +139,12 @@ def test_fixed_shift_longer_than_the_maximum_stretch_gives_no_schedule():
         solve(problem)
 
 
-def test_the_test_workbook_keeps_its_fixed_shift():
-    """Solving the test workbook puts Mock Mane at Tickets on Friday 14:00-15:00."""
+def test_the_test_workbook_keeps_its_fixed_shifts():
+    """Solving the test workbook keeps both its fixed shifts."""
     # Arrange
-    # The Fixed tab of the test workbook: Mock Mane, Tickets, Friday 14:00-15:00
-    # (blocks 32 to 35).
+    # The Fixed tab of the test workbook: Mock Mane, Tickets, Friday 14:00-15:00 (blocks 32
+    # to 35), and Placeholder Pip, Infobooth, Saturday 10:00-11:00 (blocks 112 to 115).
+    # Without the fixed shift the solver would put Testy Hooves (skill score 3) there.
     problem = read_problem(TEST_WORKBOOK)
 
     # Act
@@ -152,3 +153,5 @@ def test_the_test_workbook_keeps_its_fixed_shift():
     # Assert
     for block in range(32, 36):
         assert ("Mock Mane", "Tickets", block) in schedule.assignments
+    for block in range(112, 116):
+        assert ("Placeholder Pip", "Infobooth", block) in schedule.assignments

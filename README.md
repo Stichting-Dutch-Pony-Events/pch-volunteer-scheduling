@@ -29,7 +29,7 @@ version added is in the release notes on GitHub (Releases).
 
 Theme: changing a schedule that already exists, without redoing everything.
 
-- [ ] Shifts placed by hand are kept (the Fixed tab), e.g. shifts agreed in advance, with
+- [x] Shifts placed by hand are kept (the Fixed tab), e.g. shifts agreed in advance, with
       clear messages when a fixed shift is impossible
 - [ ] UK PonyCon style output on request: with `--ukpc` the output has the UKPC-style
       individual schedules and the team tabs instead of the default individual schedules
@@ -118,7 +118,7 @@ Nextcloud can do that too. The ReadMe tab inside the workbook explains every tab
 | Events | The programme: a code (at least three capital letters/digits, e.g. `OPN`), name, room, day, start and end. |
 | Demand | How many people each post needs, per 15 minutes. Empty or 0 = closed. |
 | Wishes | Per volunteer the events they want to attend: nickname, event code, `Really` or `Like`. |
-| Fixed | Not used yet (planned for version 1.2); leave it empty. |
+| Fixed | Shifts you place yourself, e.g. agreed in advance: nickname, post, day, start and end. The scheduler keeps them and plans the rest around them; all other rules still apply. Leave it empty (only the header row) if there are none. |
 
 Times after midnight belong to the convention day before: Saturday `01:00` is the
 Saturday night. A few columns are there for later and are not read yet ("Form name
@@ -162,8 +162,9 @@ The output workbook opens on the **Summary** tab:
   a box in its post's colour; times that don't fall on the half hour are shown in bold.
 - **Individual schedules (UKPC):** the same, one row per volunteer, plus a tab per team.
 
-The schedule is a proposal: change it by hand where you know better (a re-run will
-reshuffle everything until fixed shifts arrive in version 1.2).
+The schedule is a proposal: change it by hand where you know better. A re-run plans
+everything again, except the shifts on the Fixed tab: put the shifts you want to keep
+there first.
 
 ### 5. When something goes wrong
 
@@ -171,10 +172,12 @@ reshuffle everything until fixed shifts arrive in version 1.2).
   'yse' is not 'yes', 'no' or a time range like 08:00-18:00.`) names the tab, the row and the value. Fix it and
   run again. The run stops at the first error.
 - **"No schedule possible"** means the rules can't all be met. Before searching, the
-  scheduler checks for common causes and lists them, e.g. a post that needs more people
-  than are qualified and available, someone who would have to work longer than the
-  maximum stretch, or a meal break that doesn't fit. If it finds no specific cause, look
-  at the Demand, Skills and availability around the busiest times.
+  scheduler checks for common causes and lists them, e.g. a fixed shift that can't be
+  worked (the volunteer isn't qualified or available, or the post is closed then), a post
+  that needs more people than are qualified and available, someone who would have to work
+  longer than the maximum stretch or at two posts at once, or a meal break that doesn't
+  fit. If it finds no specific cause, look at the Demand, Skills and availability around
+  the busiest times.
 - **"No schedule found within the time limit"** means it needs more time: try a longer
   `--time-limit`.
 - **Warnings** (e.g. a volunteer who can never be scheduled) don't stop the run, but

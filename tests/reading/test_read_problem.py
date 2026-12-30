@@ -607,7 +607,8 @@ def test_fixed_tab_with_only_a_header_is_fine(tmp_path: Path):
 
 
 def test_fixed_shifts_are_read_from_the_test_workbook():
-    """The test workbook's one fixed shift arrives: Mock Mane, Tickets, Friday 14:00-15:00."""
+    """The test workbook's two fixed shifts arrive: Mock Mane at Tickets on Friday
+    14:00-15:00, Placeholder Pip at Infobooth on Saturday 10:00-11:00."""
     # Arrange
     # (Nothing to arrange: the test workbook is TEST_WORKBOOK.)
 
@@ -615,5 +616,9 @@ def test_fixed_shifts_are_read_from_the_test_workbook():
     problem = read_problem(TEST_WORKBOOK)
 
     # Assert
+    # Friday 14:00 = block 32; Saturday 10:00 = 96 + 16 = block 112.
     assert problem.fixed_shifts == [FixedShift(volunteer_name="Mock Mane", post="Tickets",
-                                               first_block=32, block_after_last=36)]
+                                               first_block=32, block_after_last=36),
+                                    FixedShift(volunteer_name="Placeholder Pip",
+                                               post="Infobooth", first_block=112,
+                                               block_after_last=116)]

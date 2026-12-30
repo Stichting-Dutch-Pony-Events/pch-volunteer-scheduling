@@ -341,7 +341,7 @@ workbook uses the same convention. Helpers in model.py: `block_of`, `day_and_tim
 
 Tabs (all required, no others allowed): ReadMe, Settings, Volunteers, Teams, Posts,
 Skills, Events, Demand, Wishes, Fixed. The workbook's own ReadMe tab explains each tab.
-ReadMe is not read; Fixed is not read yet (version 1.2).
+ReadMe is not read.
 **Formatting (user, 2026-11-11):** header row coloured, everything below it white;
 conditional formatting on Skills (green by score) and Demand (empty = grey = closed).
 Header row: post columns on Skills and Demand vertical (90 degrees), the other headers of
@@ -494,16 +494,17 @@ pre-checks, event wishes, run summary and Summary tab, penalty per rule, `--vers
 
 Theme: changing an existing schedule without redoing everything. Proposed order (each its
 own branch from `develop`; to confirm per step):
-1. **Fixed shifts** (Fixed tab). Design proposed 2026-12-17: a `FixedShift` model and
-   `Problem.fixed_shifts` (empty default), `reading/fixed.py` with `read_fixed`, Fixed a
-   required tab (format version stays 5), cross-tab checks (volunteer and post exist), a
-   hard rule `add_fixed_shifts_rule` pinning the variables to 1, pre-checks (not
-   qualified, not available, post closed, more fixed than needed), and the fixed blocks
-   fed into the forced work checks. Plus the forced work checks still open: 1 (forced at
-   two posts in the same block) and 4 (forced hours above a volunteer's limit). Claude's
-   recommendations for the open choices, not yet confirmed: (a) a fixed shift outside the
-   demand = error, (b) the hard rules apply to fixed shifts, (c) marking them in the output
-   later. The template's ReadMe line about Fixed ("The tool keeps these") becomes true.
+1. **Fixed shifts** (Fixed tab): **done** on `feature/fixed-shifts` (2026-12-30, PR to
+   `develop` still to make). `FixedShift` and `Problem.fixed_shifts`, `reading/fixed.py`
+   (`read_fixed`), Fixed a required tab (format version stays 5), cross-tab checks in
+   read_problem, the hard rule `add_fixed_shifts_rule` (variables pinned to 1), the
+   pre-check `FixedShiftImpossible` (not qualified, not available, post closed, more fixed
+   than needed), and fixed blocks count as forced work (plus forced at two posts at once,
+   and forced hours above a limit). Decisions (agreed with the user): a fixed shift outside
+   the demand = error; the hard rules apply to fixed shifts; overlapping fixed shifts of
+   one volunteer are a forced work problem, not a reading error; marking fixed shifts in
+   the output comes later. Not tried on PCH data yet: the real workbook has no fixed
+   shifts until the user adds some by hand.
 2. **`--ukpc` (user, 2026-12-22):** the UKPC-style tabs ("Individual schedules (UKPC)" and
    the "Team <team>" tabs) only with `--ukpc`, and then *instead of* the default
    "Individual schedules" tab; without it, no UKPC tabs. Small, can go first.
@@ -535,7 +536,12 @@ own branch from `develop`; to confirm per step):
 
 Small steps in between:
 - Warnings (`find_warnings`): a post that is never open, a volunteer available for less
-  than the minimum stretch, a meal break shorter than the minimum break.
+  than the minimum stretch, a meal break shorter than the minimum break, the same
+  volunteer fixed twice at the same post with overlapping times (e.g. a row copied by
+  accident; asked by the user).
+- `tools/generate_large_example.py` also writes a handful of fixed shifts on the Fixed tab
+  of large_input.xlsx (user, 2026-12-30): shifts that can be worked, so the large example
+  still gives a schedule.
 - `Settings.__post_init__` as a safety net for code that makes Settings directly (the
   reader already gives WorkbookErrors): minimum <= maximum stretch, minutes on the
   15-minute grid, days not empty and unique, hour limits >= 1, weights >= 0. The same for
