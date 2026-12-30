@@ -9,11 +9,21 @@ from ortools.sat.python import cp_model
 from scheduler.debug import debug_print
 from scheduler.model import Problem
 
-# The solver's yes/no variables: (volunteer_name, post, block) -> variable.
 Works = dict[tuple[str, str, int], cp_model.IntVar]
+"""The solver's yes/no variables: (volunteer_name, post, block) -> variable.
 
-# The same variables grouped per (volunteer_name, block): see variables_by_volunteer_and_block.
+1 = the volunteer works at that post in that block, 0 = not. A variable only exists where
+the post has demand in that block and the volunteer has a skill score for the post and is
+available then (see create_variables).
+"""
+
 VariablesByVolunteerAndBlock = dict[tuple[str, int], list[cp_model.IntVar]]
+"""The Works variables grouped per volunteer and block: (volunteer_name, block) -> list of
+variables, one per post the volunteer could work in that block.
+
+Made once per rule by variables_by_volunteer_and_block, so variables_of can look blocks up
+directly instead of searching all of Works.
+"""
 
 
 def create_variables(model: cp_model.CpModel, problem: Problem) -> Works:
