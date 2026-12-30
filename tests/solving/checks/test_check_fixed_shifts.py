@@ -126,11 +126,31 @@ def test_more_people_fixed_than_the_post_needs_names_them_and_the_numbers():
 def test_too_many_fixed_at_two_posts_gives_each_post_its_own_names():
     """With too many people fixed at two posts, each line names the people of its own post."""
     # Arrange
+    # Tickets and Infobooth each need one person Friday 14:00-15:00, and each has two people
+    # fixed: Mock Mane and Testy Hooves at Tickets, Dummy Dash and Sample Sparkle at
+    # Infobooth (they are added here, the helper only has Mock Mane and Testy Hooves).
+    fixed_shifts = []
+    for name, post in [("Mock Mane", "Tickets"), ("Testy Hooves", "Tickets"),
+                       ("Dummy Dash", "Infobooth"), ("Sample Sparkle", "Infobooth")]:
+        fixed_shifts.append(FixedShift(volunteer_name=name, post=post,
+                                       first_block=32, block_after_last=36))
+    problem = _problem(fixed_shifts=fixed_shifts)
+    for name in ["Dummy Dash", "Sample Sparkle"]:
+        problem.volunteers.append(Volunteer(name=name, skills={"Infobooth": 1},
+                                            available_blocks=ALL_DAYS))
+    for block in range(32, 36):
+        problem.demand[("Infobooth", block)] = 1
 
     # Act
+    # (as caught: the message is checked for two lines, which match= can't do in one go.)
+    with pytest.raises(FixedShiftImpossible) as caught:
+        check_problem(problem)
+    message = str(caught.value)
 
     # Assert
-    pytest.skip("not written yet")
+    assert "Tickets, Friday 14:00-15:00: 2 people fixed (Mock Mane, Testy Hooves)" in message
+    assert ("Infobooth, Friday 14:00-15:00: 2 people fixed (Dummy Dash, Sample Sparkle)"
+            in message)
 
 
 def test_as_many_people_fixed_as_the_post_needs_is_fine():
