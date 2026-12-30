@@ -396,21 +396,31 @@ def test_time_limit_reached_prints_a_clear_message(tmp_path, monkeypatch, capsys
 def test_ukpc_option_writes_the_ukpc_tabs(tmp_path: Path):
     """With --ukpc the output has the UKPC style tabs instead of "Individual schedules"."""
     # Arrange
+    output = tmp_path / "output.xlsx"
 
     # Act
+    command_line.main([str(TEST_WORKBOOK), str(output), "--ukpc"])
 
     # Assert
-    pytest.skip("not written yet")
+    # Which tabs exactly (and the team tabs) is tested in test_write_output.py; here only
+    # that the option reaches write_output.
+    sheet_names = openpyxl.load_workbook(output).sheetnames
+    assert "Individual schedules (UKPC)" in sheet_names
+    assert "Individual schedules" not in sheet_names
 
 
 def test_without_the_ukpc_option_the_output_has_the_default_individual_schedules(tmp_path: Path):
     """Without --ukpc the output has "Individual schedules" and no UKPC style tabs."""
     # Arrange
+    output = tmp_path / "output.xlsx"
 
     # Act
+    command_line.main([str(TEST_WORKBOOK), str(output)])
 
     # Assert
-    pytest.skip("not written yet")
+    sheet_names = openpyxl.load_workbook(output).sheetnames
+    assert "Individual schedules" in sheet_names
+    assert "Individual schedules (UKPC)" not in sheet_names
 
 
 # --- the message after solving ---
