@@ -397,9 +397,13 @@ GoH Security, Evening games, Cleanup and a few Friday-only posts.
 
 - **Pre-checks before CP-SAT** (`check_problem` in checks.py): quick and exact (a reported
   problem is always real), each raising a child of `NoScheduleFound`:
-  `MealBreakDoesNotFit`, `NotEnoughQualified`, `NotEnoughVolunteers`,
-  `ForcedWorkBreaksARule` (forced work = a post needs exactly as many people as are
-  qualified and available), `NotEnoughHours`. All problems at once, at most 10 lines plus
+  `FixedShiftImpossible` (first: not qualified, not available, post closed, more fixed
+  than needed), `MealBreakDoesNotFit`, `NotEnoughQualified`, `NotEnoughVolunteers`,
+  `ForcedWorkBreaksARule` (forced work = a fixed shift, or a post needs exactly as many
+  people as are qualified and available; at two posts at once, too long, no meal break),
+  `NotEnoughHours`, and last forced work above an hour limit (`ForcedWorkBreaksARule`
+  again, after the hours checks: when only one volunteer can do a post, the hours check
+  per post says it more clearly; agreed 2026-12-30). All problems at once, at most 10 lines plus
   "and N more"; consecutive blocks with the same problem become one time range. Plain
   `NoScheduleFound` = CP-SAT proved there is none. `TimeLimitReached` is separate (a
   schedule may still exist). Warnings (`find_warnings`) don't stop a run: printed, then

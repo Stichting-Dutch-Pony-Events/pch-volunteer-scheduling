@@ -71,11 +71,12 @@ class MealBreakDoesNotFit(NoScheduleFound):
 
 
 class ForcedWorkBreaksARule(NoScheduleFound):
-    """Work a volunteer can't avoid breaks a rule, e.g. the maximum work stretch.
+    """Work a volunteer can't avoid breaks a rule, e.g. the maximum work stretch, the meal
+    break, being at two posts at once, or their hour limit.
 
-    Forced work: a post needs exactly as many people at a block as there are qualified and
-    available volunteers, so all of them must work there then. The message names the
-    volunteer, the post, when, and which rule is broken.
+    Forced work: a fixed shift, or a post that needs exactly as many people at a block as
+    there are qualified and available volunteers, so all of them must work there then. The
+    message names the volunteer, the post, when, and which rule is broken.
     """
 
 
