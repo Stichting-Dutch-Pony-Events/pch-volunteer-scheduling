@@ -19,19 +19,15 @@ def write_output(problem: Problem, schedule: Schedule, path: str | Path,
                  ukpc: bool = False) -> None:
     """Write the schedule to a new .xlsx workbook at path, overwriting an existing file.
 
-    ukpc = True: the UK PonyCon style tabs instead of the default "Individual schedules".
-
     The table of contents of the output: a new workbook, one create_<name>_sheet call per
-    tab ("Summary", "Post schedule", "Individual schedules", "Individual schedules (UKPC)",
-    then one "Team ..." tab per team), then save. The file opens on the Summary. A path
-    that does not end in .xlsx is a ValueError.
+    tab, then save. The tabs: "Summary", "Post schedule", then "Individual schedules"; or,
+    with ukpc = True (UK PonyCon style), "Individual schedules (UKPC)" and one "Team ..."
+    tab per team instead. The file opens on the Summary. A path that does not end in .xlsx
+    is a ValueError.
     """
     # 1. Only .xlsx for now (like read_problem); other file types maybe later.
     if Path(path).suffix.lower() != ".xlsx":
         raise ValueError(f"Cannot write {path}: the output must be an .xlsx file.")
-
-    if ukpc:
-        raise NotImplementedError
 
     # 2. A new workbook starts with an empty tab called "Sheet"; we don't need it.
     workbook = Workbook()
@@ -41,9 +37,13 @@ def write_output(problem: Problem, schedule: Schedule, path: str | Path,
     # Summary. Later tabs (e.g. "No double check") are added here.
     create_summary_sheet(workbook, problem, schedule)
     create_post_schedule_sheet(workbook, problem, schedule)
-    create_individual_schedules_sheet(workbook, problem, schedule)
-    create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
-    create_team_schedules_sheets(workbook, problem, schedule)
+
+    # The individual schedules: the default style, or the UK PonyCon style with team tabs.
+    if ukpc:
+        create_ukpc_individual_schedules_sheet(workbook, problem, schedule)
+        create_team_schedules_sheets(workbook, problem, schedule)
+    else:
+        create_individual_schedules_sheet(workbook, problem, schedule)
 
     # 4. Save. An existing file at path is overwritten without asking.
     workbook.save(path)

@@ -31,7 +31,7 @@ Theme: changing a schedule that already exists, without redoing everything.
 
 - [x] Shifts placed by hand are kept (the Fixed tab), e.g. shifts agreed in advance, with
       clear messages when a fixed shift is impossible
-- [ ] UK PonyCon style output on request: with `--ukpc` the output has the UKPC-style
+- [x] UK PonyCon style output on request: with `--ukpc` the output has the UKPC-style
       individual schedules and the team tabs instead of the default individual schedules
 - [ ] An "Assignments" tab in the output: one row per shift, with room for notes
 - [ ] Read a schedule back in from an earlier output, and check it against all the rules,
@@ -141,6 +141,7 @@ output and prints a summary.
 | `--time-limit 30` | Search for 30 minutes instead of 10. Most of the improvement usually comes in the first 5 to 10 minutes. |
 | `--overwrite` | Replace an existing output file without asking. |
 | `--verbose` | Also show every better schedule while it searches. |
+| `--ukpc` | UK PonyCon style individual schedules (one row per volunteer, plus a tab per team) instead of the default ones. |
 | `--version` | Show the scheduler version and the workbook format version it reads. |
 | `--debug-time` | Show how long each step takes (for finding slow parts). |
 | `--help` | Show all options. |
@@ -160,7 +161,8 @@ The output workbook opens on the **Summary** tab:
   one row per 15 minutes; grey where a post is closed or needs fewer people.
 - **Individual schedules:** one column per volunteer, one row per half hour, each shift as
   a box in its post's colour; times that don't fall on the half hour are shown in bold.
-- **Individual schedules (UKPC):** the same, one row per volunteer, plus a tab per team.
+- **Individual schedules (UKPC):** only with `--ukpc`, instead of Individual schedules:
+  the same, one row per volunteer, plus a tab per team.
 
 The schedule is a proposal: change it by hand where you know better. A re-run plans
 everything again, except the shifts on the Fixed tab: put the shifts you want to keep

@@ -548,7 +548,8 @@ def test_main_prints_the_message_after_solving(tmp_path: Path, monkeypatch: pyte
         return Schedule(assignments=set(), proven_optimal=False,
                         penalty=24, lowest_possible_penalty=20)
 
-    def fake_write_output(problem: Problem, schedule: Schedule, path: Path) -> None:
+    def fake_write_output(problem: Problem, schedule: Schedule, path: Path,
+                          ukpc: bool) -> None:
         pass   # nothing to write: only the printed message matters here
 
     monkeypatch.setattr(command_line, "solve", fake_solve)
@@ -609,7 +610,8 @@ def test_main_prints_the_first_schedule_line_while_solving(
         return Schedule(assignments=set(), proven_optimal=True,
                         penalty=2000, lowest_possible_penalty=2000)
 
-    def fake_write_output(problem: Problem, schedule: Schedule, path: Path) -> None:
+    def fake_write_output(problem: Problem, schedule: Schedule, path: Path,
+                          ukpc: bool) -> None:
         pass   # nothing to write: only the printed lines matter here
 
     monkeypatch.setattr(command_line, "solve", fake_solve)
@@ -682,7 +684,7 @@ def test_verbose_flag_prints_every_better_schedule_while_solving(
     # Arrange
     remembered = {}
     monkeypatch.setattr(command_line, "solve", _solve_reporting_a_better_schedule(remembered))
-    monkeypatch.setattr(command_line, "write_output", lambda problem, schedule, path: None)
+    monkeypatch.setattr(command_line, "write_output", lambda problem, schedule, path, ukpc: None)
     output = tmp_path / "output.xlsx"
 
     # Act
@@ -702,7 +704,7 @@ def test_without_verbose_flag_better_schedules_are_not_reported(
     # Arrange
     remembered = {}
     monkeypatch.setattr(command_line, "solve", _solve_reporting_a_better_schedule(remembered))
-    monkeypatch.setattr(command_line, "write_output", lambda problem, schedule, path: None)
+    monkeypatch.setattr(command_line, "write_output", lambda problem, schedule, path, ukpc: None)
     output = tmp_path / "output.xlsx"
 
     # Act
@@ -746,7 +748,8 @@ def test_main_prints_the_stopping_line(tmp_path: Path, monkeypatch: pytest.Monke
         return Schedule(assignments=set(), proven_optimal=False,
                         penalty=24, lowest_possible_penalty=20)
 
-    def fake_write_output(problem: Problem, schedule: Schedule, path: Path) -> None:
+    def fake_write_output(problem: Problem, schedule: Schedule, path: Path,
+                          ukpc: bool) -> None:
         pass   # nothing to write: only the printed lines matter here
 
     monkeypatch.setattr(command_line, "solve", fake_solve)
@@ -1008,7 +1011,8 @@ def test_output_open_in_excel_prints_a_clear_message(tmp_path, monkeypatch, caps
     """A PermissionError while writing (file open in Excel) gives a hint and exit code 1."""
     # Arrange
     # A real file open in Excel is hard to make in a test, so write_output pretends.
-    def fake_write_output(problem, schedule, path):
+    def fake_write_output(problem: Problem, schedule: Schedule, path: Path,
+                          ukpc: bool) -> None:
         raise PermissionError("[Errno 13] Permission denied")
     monkeypatch.setattr(command_line, "write_output", fake_write_output)
 

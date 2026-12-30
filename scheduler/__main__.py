@@ -62,6 +62,9 @@ def main(arguments: list[str]) -> int:
                              f"(default: {DEFAULT_TIME_LIMIT_MINUTES})")
     parser.add_argument("--verbose", action="store_true",
                         help="also report every better schedule while solving")
+    parser.add_argument("--ukpc", action="store_true",
+                        help="UK PonyCon style: one row per volunteer, plus a tab per team, "
+                             "instead of the default Individual schedules tab")
     # action="version": argparse prints the text and stops (exit code 0) as soon as it sees
     # --version, before it checks that input and output were given.
     parser.add_argument("--version", action="version",
@@ -134,7 +137,7 @@ def main(arguments: list[str]) -> int:
         solving_seconds = time.perf_counter() - solving_started
         _say(solved_message(schedule, solving_seconds, options.time_limit * 60))
         _say(f"Writing {output_path}")
-        write_output(problem=problem, schedule=schedule, path=output_path)
+        write_output(problem=problem, schedule=schedule, path=output_path, ukpc=options.ukpc)
     except WorkbookError as error:
         # Its message already names the tab and row.
         print(error, file=sys.stderr)

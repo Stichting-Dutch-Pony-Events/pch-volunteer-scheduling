@@ -227,8 +227,8 @@ Generated examples use "Volunteer 01", "Volunteer 02", ...
 - **Output tab names (user, 2026-12-09):** "Summary" (the first tab), "Post schedule" (one
   column per post slot), "Individual schedules" (one column per volunteer),
   "Individual schedules (UKPC)" (one row per volunteer, UK PonyCon style) and one
-  "Team <team>" tab per team (only with the UKPC style; from version 1.2 only with
-  `--ukpc`, instead of "Individual schedules").
+  "Team <team>" tab per team (only with the UKPC style). Since version 1.2 the UKPC tabs
+  only come with `--ukpc`, and then instead of "Individual schedules".
 
 ## Repository layout
 
@@ -430,7 +430,7 @@ GoH Security, Evening games, Cleanup and a few Friday-only posts.
   thread. A CP-SAT search with catch_sigint_signal on leaves its handler behind for the
   rest of the process (tests put back `signal.default_int_handler`).
 - **Command line:** `python -m scheduler input.xlsx output.xlsx [--overwrite]
-  [--time-limit MINUTES] [--verbose] [--debug-time]`, plus `--version`. Cheap checks first
+  [--time-limit MINUTES] [--verbose] [--ukpc] [--debug-time]`, plus `--version`. Cheap checks first
   (output .xlsx, not the input, folder exists, not locked by Excel); an existing output
   asks `Overwrite it? [y/N]`. Time limit in whole minutes (default 10), seconds from
   solve() inward. Progress lines on stdout with `[HH:MM:SS]` in front (`_say`); errors one
@@ -494,8 +494,7 @@ pre-checks, event wishes, run summary and Summary tab, penalty per rule, `--vers
 
 Theme: changing an existing schedule without redoing everything. Proposed order (each its
 own branch from `develop`; to confirm per step):
-1. **Fixed shifts** (Fixed tab): **done** on `feature/fixed-shifts` (2026-12-30, PR to
-   `develop` still to make). `FixedShift` and `Problem.fixed_shifts`, `reading/fixed.py`
+1. **Fixed shifts** (Fixed tab): **done** (2026-12-30, PR #19 merged into `develop`). `FixedShift` and `Problem.fixed_shifts`, `reading/fixed.py`
    (`read_fixed`), Fixed a required tab (format version stays 5), cross-tab checks in
    read_problem, the hard rule `add_fixed_shifts_rule` (variables pinned to 1), the
    pre-check `FixedShiftImpossible` (not qualified, not available, post closed, more fixed
@@ -505,9 +504,9 @@ own branch from `develop`; to confirm per step):
    one volunteer are a forced work problem, not a reading error; marking fixed shifts in
    the output comes later. Not tried on PCH data yet: the real workbook has no fixed
    shifts until the user adds some by hand.
-2. **`--ukpc` (user, 2026-12-22):** the UKPC-style tabs ("Individual schedules (UKPC)" and
-   the "Team <team>" tabs) only with `--ukpc`, and then *instead of* the default
-   "Individual schedules" tab; without it, no UKPC tabs. Small, can go first.
+2. **`--ukpc`:** **done** (2026-12-30, straight on `develop`): the UKPC-style tabs
+   ("Individual schedules (UKPC)" and the "Team <team>" tabs) only with `--ukpc`, and then
+   *instead of* the default "Individual schedules" tab (`write_output(..., ukpc=...)`).
 3. **Assignments tab:** a flat table, one row per shift (a run of consecutive blocks at
    one post), sorted by nickname then time: Nickname, Day, From, To, Post, Hours, Notes
    (empty, for the lead's own explanations). A post switch inside a stretch = two rows;
