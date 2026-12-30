@@ -178,6 +178,20 @@ def test_problem_has_no_events_unless_given():
     assert first.events is not second.events   # not one shared list
 
 
+def test_problem_has_no_fixed_shifts_unless_given():
+    """A Problem made without fixed shifts has an empty list, its own for each Problem."""
+    # Arrange
+    # (Nothing to arrange: we make two Problems without the fixed_shifts field)
+
+    # Act
+    first = Problem(volunteers=[], posts=[], demand={})
+    second = Problem(volunteers=[], posts=[], demand={})
+
+    # Assert
+    assert first.fixed_shifts == []
+    assert first.fixed_shifts is not second.fixed_shifts   # not one shared list
+
+
 def test_schedule_made_by_hand_is_not_proven_optimal_and_has_no_penalty():
     """A Schedule made without the solver's information: not proven optimal, no penalties."""
     # Arrange

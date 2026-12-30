@@ -310,6 +310,20 @@ def add_meal_break_rule(model: cp_model.CpModel, problem: Problem, works: Works)
             model.add_bool_or(breaks)
 
 
+def add_fixed_shifts_rule(model: cp_model.CpModel, problem: Problem, works: Works) -> None:
+    """Hard rule: every fixed shift (placed by hand on the Fixed tab) is worked by the
+    volunteer it names, at its post, in every block of the shift."""
+    debug_print("add_fixed_shifts_rule: adding the rule")
+
+    for fixed_shift in problem.fixed_shifts:
+        for block in range(fixed_shift.first_block, fixed_shift.block_after_last):
+            # The variable always exists: check_problem already raised FixedShiftImpossible for any
+            # fixed shift where the volunteer is not qualified or available, or the post is closed.
+            variable = works[(fixed_shift.volunteer_name, fixed_shift.post, block)]
+
+            model.add(variable == 1)
+
+
 def _short_pieces(problem: Problem) -> set[tuple[str, int, int]]:
     """Pieces of demand shorter than the minimum stretch, as (post, first_block, block_after_last).
 

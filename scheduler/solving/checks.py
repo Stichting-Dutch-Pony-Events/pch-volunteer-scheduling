@@ -11,8 +11,8 @@ find_warnings (at the bottom) is different: it finds things that don't stop a ru
 are probably a mistake in the input, and only returns them as lines of text.
 """
 from scheduler.debug import debug_print
-from scheduler.errors import (ForcedWorkBreaksARule, MealBreakDoesNotFit, NotEnoughHours,
-                              NotEnoughQualified, NotEnoughVolunteers)
+from scheduler.errors import (FixedShiftImpossible, ForcedWorkBreaksARule, MealBreakDoesNotFit,
+                              NotEnoughHours, NotEnoughQualified, NotEnoughVolunteers)
 from scheduler.model import (BLOCKS_PER_DAY, MINUTES_PER_BLOCK, Problem, Volunteer, block_of,
                              day_and_time_of, day_of, end_time_of, meal_break_blocks,
                              runs_of_consecutive_blocks)
@@ -22,18 +22,28 @@ MAX_LINES = 10
 
 
 def check_problem(problem: Problem) -> None:
-    """Raise MealBreakDoesNotFit, NotEnoughQualified, NotEnoughVolunteers,
-    ForcedWorkBreaksARule or NotEnoughHours if a check finds a clear cause.
+    """Raise FixedShiftImpossible, MealBreakDoesNotFit, NotEnoughQualified,
+    NotEnoughVolunteers, ForcedWorkBreaksARule or NotEnoughHours if a check finds a clear
+    cause.
 
-    Each check only runs when the ones before it found nothing. The meal check comes first:
-    a meal break that doesn't fit its window (or leaves no room to work in its middle) is a
-    mistake in the Settings or the demand, and its message is the clearest. Then check 1 (per
-    post): its message is the most precise. Then check 2 (all posts together). Then the
+    Each check only runs when the ones before it found nothing. The fixed shifts come first:
+    a shift placed by hand that can't be worked is a mistake on the Fixed tab, and its
+    message points straight at the row to fix. Then the meal check: a meal break that
+    doesn't fit its window (or leaves no room to work in its middle) is a mistake in the
+    Settings or the demand, and its message is the clearest. Then check 1 (per post): its
+    message is the most precise. Then check 2 (all posts together). Then the
     forced work checks (they rely on check 1: no post needs more people than are qualified
-    and available). Then the room for meal breaks (MealBreakDoesNotFit again): after the
-    forced work checks, whose messages name the volunteer. Then the hours checks (per post,
-    then all posts together).
+    and available): at two posts at once, too long a stretch, no room for a meal break.
+    Then the room for meal breaks (MealBreakDoesNotFit again): after the forced work checks,
+    whose messages name the volunteer. Then the hours checks (per post, then all posts
+    together). Last, forced work above a volunteer's hour limit (ForcedWorkBreaksARule
+    again): when only one volunteer can do a post, the hours check per post already says
+    so, and its message about the post is clearer; what is left is mostly fixed shifts.
     """
+    lines = _fixed_shift_impossible_lines(problem=problem)
+    if lines:
+        raise FixedShiftImpossible(_message_from_lines(lines=lines))
+
     lines = _meal_break_does_not_fit_lines(problem=problem)
     if lines:
         raise MealBreakDoesNotFit(_message_from_lines(lines=lines))
@@ -46,9 +56,10 @@ def check_problem(problem: Problem) -> None:
     if lines:
         raise NotEnoughVolunteers(_message_from_lines(lines=lines))
 
-    # Both forced work checks in one message: each line says which rule is broken.
+    # The forced work checks in one message: each line says which rule is broken.
     forced = forced_work(problem=problem)
-    lines = _forced_work_too_long_lines(problem=problem, forced=forced)
+    lines = _forced_at_two_posts_lines(problem=problem, forced=forced)
+    lines += _forced_work_too_long_lines(problem=problem, forced=forced)
     lines += _forced_work_without_meal_break_lines(problem=problem, forced=forced)
     if lines:
         raise ForcedWorkBreaksARule(_message_from_lines(lines=lines))
@@ -64,6 +75,129 @@ def check_problem(problem: Problem) -> None:
     lines = _not_enough_hours_in_total_lines(problem=problem)
     if lines:
         raise NotEnoughHours(_message_from_lines(lines=lines))
+
+    lines = _forced_hours_above_limit_lines(problem=problem, forced=forced)
+    if lines:
+        raise ForcedWorkBreaksARule(_message_from_lines(lines=lines))
+
+
+def _message_from_lines(lines: list[str]) -> str:
+    """Join the lines into one message: at most MAX_LINES lines, then "and N more"."""
+    error_text = "\n".join(lines[:MAX_LINES])
+    if len(lines) > MAX_LINES:
+        error_text = error_text + f"\nand {len(lines) - MAX_LINES} more"
+
+    return error_text
+
+
+def _fixed_shift_impossible_lines(problem: Problem) -> list[str]:
+    """One line per fixed shift that can't be worked, and one per post and time range with
+    more people fixed than it needs; empty list = fine.
+
+    A fixed shift can't be worked when the volunteer is not qualified for the post, not
+    available for all of it, or the post is closed during part of it, e.g. "Fixed shift
+    Mock Mane at Tickets, Friday 14:00-15:00: Mock Mane is not available Friday
+    14:30-15:00." Each shift gets one line, for the first of these reasons found. Only the
+    shifts that can be worked count for "too many", e.g. "Tickets, Friday 14:00-15:00: 2
+    people fixed (Mock Mane, Testy Hooves), but it needs only 1." Consecutive blocks with
+    the same people and the same need make one line.
+    """
+    debug_print("_fixed_shift_impossible_lines: Checking before solving")
+
+    lines = []
+    fixed_supply = {}  # (post, block) -> list[nicknames]
+
+    volunteer_dict = {}
+    for volunteer in problem.volunteers:
+        volunteer_dict[volunteer.name] = volunteer
+
+    for fixed_shift in problem.fixed_shifts:
+        volunteer: Volunteer = volunteer_dict[fixed_shift.volunteer_name]
+        fixed_blocks = [*range(fixed_shift.first_block, fixed_shift.block_after_last)]
+
+        day, start_time = day_and_time_of(fixed_shift.first_block, problem.settings)
+        end_time = end_time_of(fixed_shift.block_after_last, problem.settings)
+
+        preline = (f"Fixed shift {volunteer.name} at {fixed_shift.post}, "
+                   f"{day} {start_time}-{end_time}: ")
+
+        # Check 1: is the volunteer qualified?
+        if fixed_shift.post not in volunteer.skills:
+            line = f"{volunteer.name} is not qualified for {fixed_shift.post}."
+            lines.append(preline + line)
+            continue
+
+        # Find the blocks of the shift where the volunteer is not available or the post is
+        # closed. Checks 1 to 3 each end with continue: one reason per shift is enough.
+        unavailable_blocks = []
+        closed_blocks = []
+        for block in fixed_blocks:
+            if block not in volunteer.available_blocks:
+                unavailable_blocks.append(block)
+
+            if (fixed_shift.post, block) not in problem.demand:
+                closed_blocks.append(block)
+
+        # Check 2: is the volunteer available for the whole length of the fixed shift?
+        if unavailable_blocks:
+            unavailable_runs = runs_of_consecutive_blocks(unavailable_blocks)
+            times = []
+            for start_block, block_after_last in unavailable_runs:
+                day, start_time = day_and_time_of(start_block, problem.settings)
+                end_time = end_time_of(block_after_last, problem.settings)
+
+                times.append(start_time + "-" + end_time)
+
+            line = f"{volunteer.name} is not available {day} {" and ".join(times)}."
+            lines.append(preline + line)
+            continue
+
+        # Check 3: is the post open for the whole length of the fixed shift?
+        if closed_blocks:
+            closed_runs = runs_of_consecutive_blocks(closed_blocks)
+            times = []
+            for start_block, block_after_last in closed_runs:
+                day, start_time = day_and_time_of(start_block, problem.settings)
+                end_time = end_time_of(block_after_last, problem.settings)
+
+                times.append(start_time + "-" + end_time)
+
+            line = f"{fixed_shift.post} is closed {day} {" and ".join(times)}."
+            lines.append(preline + line)
+            continue
+
+        # The shift can be worked: count who is fixed at this post in each of its blocks.
+        for block in fixed_blocks:
+            if (fixed_shift.post, block) not in fixed_supply:
+                fixed_supply[(fixed_shift.post, block)] = []
+
+            fixed_supply[(fixed_shift.post, block)].append(volunteer.name)
+
+    # Check 4: are more people fixed at a post than it needs? Only shifts that passed
+    # checks 1 to 3 are in fixed_supply, so the post is open in each of these blocks.
+    # The blocks are collected per post and text (the part of the line after the time), so
+    # only blocks with the same people and the same need are merged into one time range.
+    too_many = {}  # (post, text) -> list of blocks
+    for (post, block), names in fixed_supply.items():
+        needed = problem.demand[(post, block)]
+        if len(names) > needed:
+            text = (f": {len(names)} people fixed ({', '.join(sorted(names))}), "
+                    f"but it needs only {needed}.")
+            if (post, text) not in too_many:
+                too_many[(post, text)] = []
+            too_many[(post, text)].append(block)
+
+    for (post, text), blocks in too_many.items():
+        runs = runs_of_consecutive_blocks(blocks)
+
+        for start_block, block_after_last in runs:
+            day, start = day_and_time_of(start_block, problem.settings)
+            end = end_time_of(block_after_last, problem.settings)
+
+            line = f"{post}, {day} {start}-{end}" + text
+            lines.append(line)
+
+    return lines
 
 
 def _meal_break_does_not_fit_lines(problem: Problem) -> list[str]:
@@ -122,15 +256,6 @@ def _meal_break_does_not_fit_lines(problem: Problem) -> list[str]:
                     lines.append(line)
 
     return lines
-
-
-def _message_from_lines(lines: list[str]) -> str:
-    """Join the lines into one message: at most MAX_LINES lines, then "and N more"."""
-    error_text = "\n".join(lines[:MAX_LINES])
-    if len(lines) > MAX_LINES:
-        error_text = error_text + f"\nand {len(lines) - MAX_LINES} more"
-
-    return error_text
 
 
 def _not_enough_qualified_lines(problem: Problem) -> list[str]:
@@ -234,9 +359,10 @@ def _not_enough_volunteers_lines(problem: Problem) -> list[str]:
 
 
 def forced_work(problem: Problem) -> dict[str, set[tuple[str, int]]]:
-    """The work volunteers can't avoid: per volunteer name, the (post, block) pairs where
-    the post needs exactly as many people as there are qualified and available volunteers,
-    so all of them must work there then. Only volunteers with forced work appear.
+    """The work volunteers can't avoid: per volunteer name, the (post, block) pairs they
+    must work. That is every block of their fixed shifts, and every block where a post needs
+    exactly as many people as there are qualified and available volunteers, so all of them
+    must work there then. Only volunteers with forced work appear.
 
     Runs after check 1, so a post never needs more people than are qualified and available;
     "exactly as many" is then the only case without a choice.
@@ -258,7 +384,67 @@ def forced_work(problem: Problem) -> dict[str, set[tuple[str, int]]]:
                     forced[name] = set()
                 forced[name].add((post, block))
 
+    # Every block of a fixed shift is forced too, even when others could do the post.
+    for fixed_shift in problem.fixed_shifts:
+        name = fixed_shift.volunteer_name
+        if name not in forced:
+            forced[name] = set()
+        for block in range(fixed_shift.first_block, fixed_shift.block_after_last):
+            forced[name].add((fixed_shift.post, block))
+
     return forced
+
+
+def _forced_at_two_posts_lines(problem: Problem,
+                               forced: dict[str, set[tuple[str, int]]]) -> list[str]:
+    """One line per volunteer and time range where their forced work is at two (or more)
+    posts at the same time, e.g. "Mock Mane must work at Tickets and Infobooth at the same
+    time, Friday 14:00-15:00." Empty list = fine.
+
+    This happens with two overlapping fixed shifts at different posts, or when a volunteer
+    is the only one who can do two posts that are open at the same time. Consecutive blocks
+    with the same posts make one line.
+    """
+    debug_print("_forced_at_two_posts_lines: Checking before solving")
+
+    settings = problem.settings
+
+    lines = []
+    for volunteer in problem.volunteers:  # in the order of the Volunteers tab
+        if volunteer.name not in forced:
+            continue
+
+        # 1. Per block, the posts this volunteer must work then, in the order of the Posts tab.
+        posts_per_block = {}
+        for post in problem.posts:
+            for forced_post, block in forced[volunteer.name]:
+                if forced_post == post.name:
+                    if block not in posts_per_block:
+                        posts_per_block[block] = []
+                    posts_per_block[block].append(post.name)
+
+        # 2. The blocks with two or more posts, collected per text of the posts (e.g.
+        #    "Tickets and Infobooth"), so only blocks with the same posts are merged into one
+        #    time range below. Sorted, so the lines come in time order.
+        clashes = {}  # posts text -> list of blocks
+        for block in sorted(posts_per_block):
+            names = posts_per_block[block]
+            if len(names) > 1:
+                posts_text = ", ".join(names[:-1]) + " and " + names[-1]
+                if posts_text not in clashes:
+                    clashes[posts_text] = []
+                clashes[posts_text].append(block)
+
+        # 3. One line per run of consecutive blocks with the same posts.
+        for posts_text, blocks in clashes.items():
+            for first, block_after_last in runs_of_consecutive_blocks(blocks):
+                day, start = day_and_time_of(block=first, settings=settings)
+                end = end_time_of(block_after_last=block_after_last, settings=settings)
+
+                lines.append(f"{volunteer.name} must work at {posts_text} at the same time, "
+                             f"{day} {start}-{end}.")
+
+    return lines
 
 
 def _forced_work_too_long_lines(problem: Problem,
@@ -571,6 +757,65 @@ def _minutes_as_hours_text(minutes: int) -> str:
         return f"{minutes // 60} hours"
 
     return f"{minutes / 60:g} hours"
+
+
+def _forced_hours_above_limit_lines(problem: Problem,
+                                    forced: dict[str, set[tuple[str, int]]]) -> list[str]:
+    """One line per volunteer and convention day where their forced work is more than their
+    limit per day, e.g. "Mock Mane must work 5 hours on Friday (Tickets), more than their
+    limit of 4 hours per day.", and one per volunteer whose forced work is more than their
+    total limit, e.g. "Mock Mane must work 6 hours in total (Tickets), more than their limit
+    of 5 hours." Empty list = fine.
+
+    A convention day runs from 06:00 to 06:00, as in the rules, so night work counts for
+    the day it belongs to. No limit (None) = nothing to check.
+    """
+    debug_print("_forced_hours_above_limit_lines: Checking before solving")
+
+    settings = problem.settings
+
+    lines = []
+    for volunteer in problem.volunteers:  # in the order of the Volunteers tab
+        if volunteer.name not in forced:
+            continue
+
+        # 1. The forced blocks of this volunteer, at any post.
+        blocks = set()
+        for _, block in forced[volunteer.name]:
+            blocks.add(block)
+
+        # 2. Per convention day: from its 06:00 up to the next day's 06:00 (not included).
+        if volunteer.max_minutes_per_day is not None:
+            for day in settings.days:
+                first_block = block_of(day, "06:00", settings)
+                block_after_last = first_block + BLOCKS_PER_DAY
+
+                minutes = 0
+                for block in blocks:
+                    if first_block <= block < block_after_last:
+                        minutes += MINUTES_PER_BLOCK
+
+                if minutes > volunteer.max_minutes_per_day:
+                    posts = _forced_posts_text(problem, forced[volunteer.name], first_block,
+                                               block_after_last)
+                    must_work = _minutes_as_hours_text(minutes)
+                    limit = _minutes_as_hours_text(volunteer.max_minutes_per_day)
+                    lines.append(f"{volunteer.name} must work {must_work} on {day} ({posts}), "
+                                 f"more than their limit of {limit} per day.")
+
+        # 3. Over the whole convention.
+        if volunteer.max_minutes_total is not None:
+            minutes = len(blocks) * MINUTES_PER_BLOCK
+
+            if minutes > volunteer.max_minutes_total:
+                block_after_last = BLOCKS_PER_DAY * len(settings.days)
+                posts = _forced_posts_text(problem, forced[volunteer.name], 0, block_after_last)
+                must_work = _minutes_as_hours_text(minutes)
+                limit = _minutes_as_hours_text(volunteer.max_minutes_total)
+                lines.append(f"{volunteer.name} must work {must_work} in total ({posts}), "
+                             f"more than their limit of {limit}.")
+
+    return lines
 
 
 # --- Warnings: probably a mistake in the input, but no reason to stop ---
