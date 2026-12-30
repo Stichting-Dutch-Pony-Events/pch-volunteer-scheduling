@@ -483,6 +483,14 @@ GoH Security, Evening games, Cleanup and a few Friday-only posts.
 
 ## Roadmap
 
+**Where we left off (2026-12-30, evening):** on `develop`, all tests green (1217),
+pycodestyle clean. Version 1.2 steps 1 (fixed shifts, PR #19) and 2 (`--ukpc`) are done.
+`develop` has local commits not pushed yet (the user pushes). Next: step 3, the
+**Assignments tab** (propose the tests first; probably a short feature branch, to decide
+with the user). Still open from fixed shifts: a PCH run once the user has put some fixed
+shifts in the real workbook (with permission, `--debug-time`, RUN_TIMES.md); the small
+steps below (the duplicate fixed shift warning, fixed shifts in the large example).
+
 **Released:** version 1.0 (2026-11-12, PR #4, tag `V1.0`): a schedule for real data
 following the main hard rules, from the command line. Version 1.1 (2026-12-17, PR #18,
 merge commit `4e47df3`, tag `V1.1`): subpackages, soft rules, solver progress and Ctrl+C,
