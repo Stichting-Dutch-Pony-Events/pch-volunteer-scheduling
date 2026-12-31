@@ -33,7 +33,8 @@ Theme: changing a schedule that already exists, without redoing everything.
       clear messages when a fixed shift is impossible
 - [x] UK PonyCon style output on request: with `--ukpc` the output has the UKPC-style
       individual schedules and the team tabs instead of the default individual schedules
-- [ ] An "Assignments" tab in the output: one row per shift, with room for notes
+- [x] A hidden "Assignments" tab in the output: every assignment as a row, so a schedule
+      can be read back in later
 - [ ] Read a schedule back in from an earlier output, and check it against all the rules,
       also after it was changed by hand
 - [ ] Re-run from an earlier schedule: give the last schedule along with the (changed)
@@ -163,6 +164,9 @@ The output workbook opens on the **Summary** tab:
   a box in its post's colour; times that don't fall on the half hour are shown in bold.
 - **Individual schedules (UKPC):** only with `--ukpc`, instead of Individual schedules:
   the same, one row per volunteer, plus a tab per team.
+- **Assignments** (hidden): every assignment as a row (Nickname, Day, Time, Post), for the
+  program to read a schedule back in later. You don't need it; in Excel, right-click a tab
+  and choose Unhide to see it.
 
 The schedule is a proposal: change it by hand where you know better. A re-run plans
 everything again, except the shifts on the Fixed tab: put the shifts you want to keep
