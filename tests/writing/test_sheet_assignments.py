@@ -18,7 +18,7 @@ ALL_BLOCKS = all_blocks(RULES)
 THURSDAY_RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180,
                           min_break_minutes=30, days=("Thursday", "Friday"))
 
-HEADER = ("Nickname", "Post", "Day", "Time")
+HEADER = ("Nickname", "Day", "Time", "Post")
 
 
 def _problem_and_schedule(assignments: set[tuple[str, str, int]],
@@ -47,8 +47,8 @@ def _rows_of_the_tab(problem: Problem, schedule: Schedule) -> list[tuple]:
     return list(sheet.iter_rows(values_only=True))
 
 
-def test_the_header_row_is_nickname_post_day_time():
-    """Row 1 holds the headers Nickname, Post, Day and Time, in that order."""
+def test_the_header_row_is_nickname_day_time_post():
+    """Row 1 holds the headers Nickname, Day, Time and Post, in that order."""
     # Arrange
     problem, schedule = _problem_and_schedule(make_assignments("Mock Mane", "Tickets", 8, 16))
 
@@ -75,8 +75,8 @@ def test_there_is_one_row_per_assignment():
     assert len(rows) == 1 + 12   # the header, then one row per assignment
 
 
-def test_a_row_holds_the_nickname_post_day_and_time_of_the_block():
-    """An assignment becomes a row with the nickname, the post, the day and the time."""
+def test_a_row_holds_the_nickname_day_time_and_post_of_the_block():
+    """An assignment becomes a row with the nickname, the day, the time and the post."""
     # Arrange
     # One assignment only (block 8 = Friday 08:00), so row 2 does not depend on the order.
     problem, schedule = _problem_and_schedule(make_assignments("Mock Mane", "Tickets", 8, 9))
@@ -85,7 +85,7 @@ def test_a_row_holds_the_nickname_post_day_and_time_of_the_block():
     rows = _rows_of_the_tab(problem, schedule)
 
     # Assert
-    assert rows[1] == ("Mock Mane", "Tickets", "Friday", "08:00")
+    assert rows[1] == ("Mock Mane", "Friday", "08:00", "Tickets")
 
 
 def test_a_night_block_is_under_its_convention_day():
@@ -98,7 +98,7 @@ def test_a_night_block_is_under_its_convention_day():
     rows = _rows_of_the_tab(problem, schedule)
 
     # Assert
-    assert rows[1] == ("Mock Mane", "Tickets", "Saturday", "01:00")
+    assert rows[1] == ("Mock Mane", "Saturday", "01:00", "Tickets")
 
 
 def test_the_rows_are_sorted_by_nickname_then_time():
@@ -114,10 +114,10 @@ def test_the_rows_are_sorted_by_nickname_then_time():
     problem, schedule = _problem_and_schedule(assignments)
 
     expected = [HEADER,
-                ("Mock Mane", "Tickets", "Friday", "14:00"),
-                ("Mock Mane", "Infobooth", "Saturday", "08:00"),
-                ("Mock Mane", "Tickets", "Saturday", "01:00"),
-                ("Testy Hooves", "Tickets", "Friday", "10:00")]
+                ("Mock Mane", "Friday", "14:00", "Tickets"),
+                ("Mock Mane", "Saturday", "08:00", "Infobooth"),
+                ("Mock Mane", "Saturday", "01:00", "Tickets"),
+                ("Testy Hooves", "Friday", "10:00", "Tickets")]
 
     # Act
     rows = _rows_of_the_tab(problem, schedule)
@@ -135,8 +135,8 @@ def test_the_days_are_sorted_in_day_order_not_alphabetically():
     problem, schedule = _problem_and_schedule(assignments, settings=THURSDAY_RULES)
 
     expected = [HEADER,
-                ("Mock Mane", "Tickets", "Thursday", "10:00"),
-                ("Mock Mane", "Tickets", "Friday", "10:00")]
+                ("Mock Mane", "Thursday", "10:00", "Tickets"),
+                ("Mock Mane", "Friday", "10:00", "Tickets")]
 
     # Act
     rows = _rows_of_the_tab(problem, schedule)
