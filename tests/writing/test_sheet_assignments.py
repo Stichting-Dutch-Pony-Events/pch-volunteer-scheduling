@@ -13,23 +13,29 @@ RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180, min_break_minu
 
 ALL_BLOCKS = all_blocks(RULES)
 
+# Days whose alphabetical order is not the day order (Friday comes before Thursday in the
+# alphabet), for the sorting test. Thursday = blocks 0-95, Friday = 96-191.
+THURSDAY_RULES = Settings(min_stretch_minutes=60, max_stretch_minutes=180,
+                          min_break_minutes=30, days=("Thursday", "Friday"))
+
 HEADER = ("Nickname", "Post", "Day", "Time")
 
 
-def _problem_and_schedule(assignments: set[tuple[str, str, int]]) -> tuple[Problem, Schedule]:
+def _problem_and_schedule(assignments: set[tuple[str, str, int]],
+                          settings: Settings = RULES) -> tuple[Problem, Schedule]:
     """A schedule with these assignments, and a problem whose demand is exactly that work.
 
     Mock Mane and Testy Hooves are available the whole convention. The tab itself only
-    uses the Settings (for the day and time of a block); the rest keeps the problem real.
+    uses the settings (for the day and time of a block); the rest keeps the problem real.
     """
     demand = {}
     for volunteer_name, post, block in assignments:
         if (post, block) not in demand:
             demand[(post, block)] = 0
         demand[(post, block)] = demand[(post, block)] + 1
-    volunteers = [make_volunteer("Mock Mane", ALL_BLOCKS),
-                  make_volunteer("Testy Hooves", ALL_BLOCKS)]
-    problem = make_problem(volunteers=volunteers, demand=demand, settings=RULES)
+    volunteers = [make_volunteer("Mock Mane", all_blocks(settings)),
+                  make_volunteer("Testy Hooves", all_blocks(settings))]
+    problem = make_problem(volunteers=volunteers, demand=demand, settings=settings)
     return problem, Schedule(assignments=assignments)
 
 
@@ -93,6 +99,50 @@ def test_a_night_block_is_under_its_convention_day():
 
     # Assert
     assert rows[1] == ("Mock Mane", "Tickets", "Saturday", "01:00")
+
+
+def test_the_rows_are_sorted_by_nickname_then_time():
+    """Rows go by nickname, then by time: a night block after the day, whatever the post."""
+    # Arrange
+    # Testy Hooves works first (Friday 10:00) but comes last: the nickname goes first.
+    # Mock Mane's Saturday 01:00 (block 172) is the night after Saturday 08:00 (block 104),
+    # although "01:00" < "08:00" as text; and the post must not change the order.
+    assignments = (make_assignments("Testy Hooves", "Tickets", 16, 17)
+                   | make_assignments("Mock Mane", "Tickets", 172, 173)
+                   | make_assignments("Mock Mane", "Infobooth", 104, 105)
+                   | make_assignments("Mock Mane", "Tickets", 32, 33))
+    problem, schedule = _problem_and_schedule(assignments)
+
+    expected = [HEADER,
+                ("Mock Mane", "Tickets", "Friday", "14:00"),
+                ("Mock Mane", "Infobooth", "Saturday", "08:00"),
+                ("Mock Mane", "Tickets", "Saturday", "01:00"),
+                ("Testy Hooves", "Tickets", "Friday", "10:00")]
+
+    # Act
+    rows = _rows_of_the_tab(problem, schedule)
+
+    # Assert
+    assert rows == expected
+
+
+def test_the_days_are_sorted_in_day_order_not_alphabetically():
+    """Thursday comes before Friday, in the order of the Days on Settings."""
+    # Arrange
+    # Thursday 10:00 = block 16, Friday 10:00 = block 112 (with THURSDAY_RULES).
+    assignments = (make_assignments("Mock Mane", "Tickets", 112, 113)
+                   | make_assignments("Mock Mane", "Tickets", 16, 17))
+    problem, schedule = _problem_and_schedule(assignments, settings=THURSDAY_RULES)
+
+    expected = [HEADER,
+                ("Mock Mane", "Tickets", "Thursday", "10:00"),
+                ("Mock Mane", "Tickets", "Friday", "10:00")]
+
+    # Act
+    rows = _rows_of_the_tab(problem, schedule)
+
+    # Assert
+    assert rows == expected
 
 
 def test_without_assignments_there_is_only_the_header_row():
