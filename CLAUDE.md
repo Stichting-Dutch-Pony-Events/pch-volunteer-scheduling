@@ -228,7 +228,8 @@ Generated examples use "Volunteer 01", "Volunteer 02", ...
   column per post slot), "Individual schedules" (one column per volunteer),
   "Individual schedules (UKPC)" (one row per volunteer, UK PonyCon style) and one
   "Team <team>" tab per team (only with the UKPC style). Since version 1.2 the UKPC tabs
-  only come with `--ukpc`, and then instead of "Individual schedules".
+  only come with `--ukpc`, and then instead of "Individual schedules". Last, hidden:
+  "Assignments" (every assignment as a row, for reading a schedule back in).
 
 ## Repository layout
 
@@ -249,7 +250,7 @@ scheduler/solving/    solver.py (solve, make_cp_sat_solver, run_cp_sat,
                       find_warnings), variables.py, hard_rules.py, soft_rules.py
 scheduler/writing/    output.py (write_output), sheet_summary.py, sheet_post_schedule.py,
                       sheet_individual_schedules.py, sheet_ukpc_individual_schedules.py
-                      (incl. the team tabs), colours.py (PALETTE, MEAL_COLOUR,
+                      (incl. the team tabs), sheet_assignments.py (hidden), colours.py (PALETTE, MEAL_COLOUR,
                       post_colours, team_colours, fill), layout.py (column_width,
                       fit_column_width, add_day_lines)
 tests/                mirrors scheduler/: model/, reading/, solving/ (checks/, hard_rules/,
@@ -483,13 +484,13 @@ GoH Security, Evening games, Cleanup and a few Friday-only posts.
 
 ## Roadmap
 
-**Where we left off (2026-12-30, evening):** on `develop`, all tests green (1217),
-pycodestyle clean. Version 1.2 steps 1 (fixed shifts, PR #19) and 2 (`--ukpc`) are done.
-`develop` has local commits not pushed yet (the user pushes). Next: step 3, the
-**Assignments tab** (propose the tests first; probably a short feature branch, to decide
-with the user). Still open from fixed shifts: a PCH run once the user has put some fixed
-shifts in the real workbook (with permission, `--debug-time`, RUN_TIMES.md); the small
-steps below (the duplicate fixed shift warning, fixed shifts in the large example).
+**Where we left off (2026-12-31):** on `feature/assignments-tab`, all tests green (1229),
+pycodestyle clean. Version 1.2 steps 1 (fixed shifts, PR #19), 2 (`--ukpc`) and 3 (the
+hidden Assignments tab, tried on PCH and UKPC data) are done; the branch still needs its PR
+into `develop` (the user pushes and merges). The PCH draft has a fixed shift at a closed
+post (see DATA_NOTES.md), for the user to fix. Next: step 4, reading a schedule back in
+from the Assignments tab. Still open: the small steps below (the duplicate fixed shift
+warning, fixed shifts in the large example).
 
 **Released:** version 1.0 (2026-11-12, PR #4, tag `V1.0`): a schedule for real data
 following the main hard rules, from the command line. Version 1.1 (2026-12-17, PR #18,
@@ -510,19 +511,21 @@ own branch from `develop`; to confirm per step):
    and forced hours above a limit). Decisions (agreed with the user): a fixed shift outside
    the demand = error; the hard rules apply to fixed shifts; overlapping fixed shifts of
    one volunteer are a forced work problem, not a reading error; marking fixed shifts in
-   the output comes later. Not tried on PCH data yet: the real workbook has no fixed
-   shifts until the user adds some by hand.
+   the output comes later. First real-data catch (2026-12-31): the PCH draft's one fixed
+   shift is at a closed post, and the pre-check says so.
 2. **`--ukpc`:** **done** (2026-12-30, straight on `develop`): the UKPC-style tabs
    ("Individual schedules (UKPC)" and the "Team <team>" tabs) only with `--ukpc`, and then
    *instead of* the default "Individual schedules" tab (`write_output(..., ukpc=...)`).
-3. **Assignments tab:** a flat table, one row per shift (a run of consecutive blocks at
-   one post), sorted by nickname then time: Nickname, Day, From, To, Post, Hours, Notes
-   (empty, for the lead's own explanations). A post switch inside a stretch = two rows;
-   night shifts under their convention day; a shift to the very end ends at "06:00".
-   Filter on a nickname = that person's schedule. Uses `Schedule.shifts_of`.
-4. **Read a schedule back in** from an earlier output workbook (proposal: from the
-   Assignments tab; which tab a volunteer lead edits by hand is still to decide), giving
-   a `Schedule`.
+3. **Assignments tab:** **done** (2026-12-31, `feature/assignments-tab`). Changed by the
+   user from the first plan (one row per shift with Hours and Notes): a **hidden** tab for
+   the program, not for people, the last tab: `schedule.assignments` as they are, one row
+   per (volunteer, post, block): Nickname, Day, Time, Post, sorted by nickname, then block
+   (day order, then time; night blocks under their convention day). Day and Time instead
+   of the block number, so a row keeps its meaning when the Days change. Header bold,
+   frozen; no colours or column widths. `writing/sheet_assignments.py`
+   (`create_assignments_sheet`), in both styles (with and without `--ukpc`).
+4. **Read a schedule back in** from an earlier output workbook: from the hidden
+   Assignments tab (Day and Time back to a block with `block_of`), giving a `Schedule`.
 5. **`check_schedule(problem, schedule)`:** every hard rule re-checked in plain Python (no
    CP-SAT), a list of violations. An independent second implementation that also catches
    bugs in the rules themselves, and checks schedules that did not come from solve()
