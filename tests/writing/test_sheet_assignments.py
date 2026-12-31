@@ -1,4 +1,5 @@
 import openpyxl
+import pytest
 
 from scheduler.model import Problem, Schedule, Settings, all_blocks
 from scheduler.writing.sheet_assignments import create_assignments_sheet
@@ -168,3 +169,18 @@ def test_the_sheet_is_hidden():
 
     # Assert
     assert workbook["Assignments"].sheet_state == "hidden"
+
+
+def test_a_workbook_that_already_has_the_tab_is_an_error():
+    """A workbook that already has an "Assignments" tab is an error, e.g. when called twice."""
+    # Arrange
+    problem, schedule = _problem_and_schedule(make_assignments("Mock Mane", "Tickets", 8, 16))
+    workbook = openpyxl.Workbook()
+    workbook.create_sheet("Assignments")
+
+    # Act
+    # (Act and Assert are combined, pytest.raises checks the exception while the call runs.)
+
+    # Assert
+    with pytest.raises(ValueError, match="Assignments"):
+        create_assignments_sheet(workbook, problem, schedule)
