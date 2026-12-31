@@ -51,7 +51,8 @@ def test_writes_a_file_at_the_given_path(tmp_path):
 
 
 def test_file_has_the_summary_and_the_schedule_tabs_in_order(tmp_path: Path):
-    """By default the Summary first, then the post and individual schedules; no "Sheet"."""
+    """By default the Summary first, the post and individual schedules, the hidden Assignments
+    last; no "Sheet"."""
     # Arrange
     problem, schedule = _small_problem_and_schedule()
     path = tmp_path / "output.xlsx"
@@ -62,7 +63,8 @@ def test_file_has_the_summary_and_the_schedule_tabs_in_order(tmp_path: Path):
 
     # Assert
     workbook = openpyxl.load_workbook(path)
-    assert workbook.sheetnames == ["Summary", "Post schedule", "Individual schedules"]
+    assert workbook.sheetnames == ["Summary", "Post schedule", "Individual schedules",
+                                   "Assignments"]
 
 
 def test_file_opens_on_the_summary(tmp_path: Path):
@@ -114,7 +116,8 @@ def test_team_tabs_come_after_the_ukpc_individual_schedules(tmp_path: Path):
     problem, schedule = _problem_with_a_team_and_schedule()
     path = tmp_path / "output.xlsx"
 
-    expected = ["Summary", "Post schedule", "Individual schedules (UKPC)", "Team Ticketing"]
+    expected = ["Summary", "Post schedule", "Individual schedules (UKPC)", "Team Ticketing",
+                "Assignments"]
 
     # Act
     write_output(problem, schedule, path, ukpc=True)
@@ -138,7 +141,8 @@ def test_existing_file_is_overwritten(tmp_path: Path):
 
     # Assert
     workbook = openpyxl.load_workbook(path)
-    assert workbook.sheetnames == ["Summary", "Post schedule", "Individual schedules"]
+    assert workbook.sheetnames == ["Summary", "Post schedule", "Individual schedules",
+                                   "Assignments"]
 
 
 def test_without_ukpc_there_are_no_team_tabs(tmp_path: Path):
@@ -174,21 +178,30 @@ def test_with_ukpc_the_ukpc_tabs_replace_the_individual_schedules(tmp_path: Path
 def test_the_output_has_a_hidden_assignments_tab(tmp_path: Path, ukpc: bool):
     """With and without ukpc, the output has an Assignments tab that is hidden."""
     # Arrange
+    problem, schedule = _small_problem_and_schedule()
+    path = tmp_path / "output.xlsx"
 
     # Act
+    write_output(problem, schedule, path, ukpc=ukpc)
 
     # Assert
-    pytest.skip("not written yet")
+    workbook = openpyxl.load_workbook(path)
+    assert workbook["Assignments"].sheet_state == "hidden"
 
 
 def test_with_the_assignments_tab_the_file_still_opens_on_the_summary(tmp_path: Path):
     """The hidden Assignments tab does not change the tab Excel opens on: the Summary."""
     # Arrange
+    problem, schedule = _small_problem_and_schedule()
+    path = tmp_path / "output.xlsx"
 
     # Act
+    write_output(problem, schedule, path)
 
     # Assert
-    pytest.skip("not written yet")
+    workbook = openpyxl.load_workbook(path)
+    assert workbook.active.title == "Summary"
+    assert workbook.active.sheet_state == "visible"
 
 
 @pytest.mark.parametrize("file_name", ["output.ods", "output.xls", "output"])
