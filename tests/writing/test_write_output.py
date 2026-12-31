@@ -170,6 +170,27 @@ def test_with_ukpc_the_ukpc_tabs_replace_the_individual_schedules(tmp_path: Path
     assert "Individual schedules (UKPC)" in workbook.sheetnames
 
 
+@pytest.mark.parametrize("ukpc", [False, True])
+def test_the_output_has_a_hidden_assignments_tab(tmp_path: Path, ukpc: bool):
+    """With and without ukpc, the output has an Assignments tab that is hidden."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
+def test_with_the_assignments_tab_the_file_still_opens_on_the_summary(tmp_path: Path):
+    """The hidden Assignments tab does not change the tab Excel opens on: the Summary."""
+    # Arrange
+
+    # Act
+
+    # Assert
+    pytest.skip("not written yet")
+
+
 @pytest.mark.parametrize("file_name", ["output.ods", "output.xls", "output"])
 def test_path_that_is_not_xlsx_raises_value_error(tmp_path, file_name):
     """Only .xlsx is written for now; any other extension is an error mentioning .xlsx."""
