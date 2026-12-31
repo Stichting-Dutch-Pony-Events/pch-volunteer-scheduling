@@ -47,53 +47,69 @@ def runs_of_consecutive_blocks(blocks) -> list[tuple[int, int]]:
 @dataclass(frozen=True)
 class Settings:
     """Limits and options for one scheduling run, read from the Settings tab."""
-    # A work stretch is continuous work, also across posts.
     min_stretch_minutes: int = 60
+    """The shortest work stretch (continuous work, also across posts), in minutes."""
     max_stretch_minutes: int = 180
-    # Minimum break between two work stretches.
+    """The longest work stretch (continuous work, also across posts), in minutes."""
     min_break_minutes: int = 30
-    # The convention days in order. The first one starts at block 0.
+    """The shortest break between two work stretches, in minutes."""
     days: tuple[str, ...] = ("Friday", "Saturday", "Sunday")
-    # The meal windows from the Settings tab, in the order of the rows: (row name, first
-    # block, block after the last), e.g. ("Saturday lunch", 120, 128). Empty = no meals. A
-    # tuple because Settings is frozen (a list could be changed).
+    """The convention days in order. The first one starts at block 0."""
     meal_windows: tuple[tuple[str, int, int], ...] = ()
-    # The shortest break each volunteer gets inside a meal window, per meal, in minutes;
-    # 0 = no meal break for that meal. Not used by the solver yet (meal break rule).
+    """The meal windows from the Settings tab, in the order of the rows: (row name, first
+    block, block after the last), e.g. ("Saturday lunch", 120, 128). Empty = no meals. A
+    tuple because Settings is frozen (a list could be changed)."""
     min_break_breakfast_minutes: int = 30
+    """The shortest break each volunteer gets inside a breakfast window, in minutes;
+    0 = no meal break for breakfast."""
     min_break_lunch_minutes: int = 30
+    """The shortest break each volunteer gets inside a lunch window, in minutes;
+    0 = no meal break for lunch."""
     min_break_dinner_minutes: int = 30
-    # The default hour limits in minutes (None = no limit), for volunteers who have no
-    # limit of their own on the Volunteers tab. Only the reader uses these: the solver
-    # looks at the limits on each Volunteer.
+    """The shortest break each volunteer gets inside a dinner window, in minutes;
+    0 = no meal break for dinner."""
     default_max_minutes_per_day: int | None = None
+    """The default hour limit per convention day in minutes (None = no limit), for
+    volunteers who have no limit of their own on the Volunteers tab. Only the reader uses
+    it: the solver looks at the limits on each Volunteer."""
     default_max_minutes_total: int | None = None
-    # The soft rules that are switched on, by name (see SOFT_RULE_NAMES above).
-    # Empty by default: Settings() means hard rules only, so a test switches on exactly the
-    # soft rule it tests. A frozenset because Settings is frozen (a set could be changed).
+    """The default hour limit over the whole convention in minutes (None = no limit), for
+    volunteers who have no limit of their own on the Volunteers tab. Only the reader uses
+    it: the solver looks at the limits on each Volunteer."""
     soft_rules: frozenset[str] = frozenset()
-    # Soft rule weights: penalty points per time block (15 minutes) worked at a post where
-    # the volunteer has this skill score. Lower = preferred, so score 3 costs the least.
+    """The soft rules that are switched on, by name (see SOFT_RULE_NAMES above).
+    Empty by default: Settings() means hard rules only, so a test switches on exactly the
+    soft rule it tests. A frozenset because Settings is frozen (a set could be changed)."""
     weight_skill_score_1: int = 6
+    """Penalty points per time block (15 minutes) worked at a post where the volunteer has
+    skill score 1. Lower = preferred, so score 3 costs the least."""
     weight_skill_score_2: int = 2
+    """Penalty points per time block (15 minutes) worked at a post where the volunteer has
+    skill score 2."""
     weight_skill_score_3: int = 0
-    # Penalty points for each work stretch that starts or ends off the half-hour grid
-    # (on :15 or :45). Per start or end, not per block.
+    """Penalty points per time block (15 minutes) worked at a post where the volunteer has
+    skill score 3 (their main role)."""
     weight_off_round_time: int = 10
-    # Penalty points for each work stretch, so the solver prefers fewer, longer stretches.
-    # Per stretch, not per block.
+    """Penalty points for each work stretch that starts or ends off the half-hour grid
+    (on :15 or :45). Per start or end, not per block."""
     weight_work_stretch: int = 20
-    # A work stretch longer than this costs weight_over_preferred_stretch for every time
-    # block (15 minutes) beyond it.
+    """Penalty points for each work stretch, so the solver prefers fewer, longer stretches.
+    Per stretch, not per block."""
     preferred_max_stretch_minutes: int = 120
+    """A work stretch longer than this costs weight_over_preferred_stretch for every time
+    block (15 minutes) beyond it."""
     weight_over_preferred_stretch: int = 6
-    # Penalty points for every time block (15 minutes) a volunteer works above their fair
-    # share of the work (see fair_share_targets in solving/soft_rules.py).
+    """Penalty points for every time block (15 minutes) of a work stretch beyond
+    preferred_max_stretch_minutes."""
     weight_over_fair_share: int = 20
-    # Penalty points for every time block (15 minutes) a volunteer works during an event
-    # they REALLY want to attend, or would like to attend (see Volunteer.wishes).
+    """Penalty points for every time block (15 minutes) a volunteer works above their fair
+    share of the work (see fair_share_targets in solving/soft_rules.py)."""
     weight_miss_really_want: int = 100
+    """Penalty points for every time block (15 minutes) a volunteer works during an event
+    they REALLY want to attend (see Volunteer.wishes)."""
     weight_miss_like_to_attend: int = 20
+    """Penalty points for every time block (15 minutes) a volunteer works during an event
+    they would like to attend (see Volunteer.wishes)."""
 
     def __post_init__(self) -> None:
         """Check the settings right after initialisation."""
@@ -106,106 +122,119 @@ class Settings:
 @dataclass(kw_only=True)
 class Volunteer:
     """A volunteer and the posts they may work."""
-    name: str  # the nickname used in the schedule
-    # The team this volunteer belongs to, e.g. "Ticketing" (only for the output; "" = none).
+    name: str
+    """The nickname used in the schedule."""
     team: str = ""
-    # The blocks this volunteer can work (empty = never). For the whole weekend use
-    # all_blocks(settings).
+    """The team this volunteer belongs to, e.g. "Ticketing" (only for the output; "" = none)."""
     available_blocks: set[int]
-    # The most this volunteer may work per convention day and over the whole convention,
-    # in minutes (None = no limit). The workbook gives whole hours.
+    """The blocks this volunteer can work (empty = never). For the whole weekend use
+    all_blocks(settings)."""
     max_minutes_per_day: int | None = None
+    """The most this volunteer may work per convention day, in minutes (None = no limit).
+    The workbook gives whole hours."""
     max_minutes_total: int | None = None
-    # post -> skill level: 1 can, 2 good at it / likes it, 3 main role (missing = never)
+    """The most this volunteer may work over the whole convention, in minutes (None = no
+    limit). The workbook gives whole hours."""
     skills: dict[str, int]
-    # event code -> how much they want to attend it: LIKE_TO_ATTEND or REALLY_WANT
-    # (an event that is not here = no wish).
+    """post -> skill level: 1 can, 2 good at it / likes it, 3 main role (missing = never)."""
     wishes: dict[str, int] = field(default_factory=dict)
+    """event code -> how much they want to attend it: LIKE_TO_ATTEND or REALLY_WANT
+    (an event that is not here = no wish)."""
 
 
 @dataclass
 class Post:
     """A place or task that needs volunteers, e.g. Tickets or Infobooth."""
     name: str
-    # The group this post belongs to, e.g. "Ticketing" ("" = none), and its colour in the
-    # output as six hex digits in capitals, e.g. "C9DAF8" ("" = no colour, white).
+    """The name of the post, as on the Posts tab."""
     group: str = ""
+    """The group this post belongs to, e.g. "Ticketing" ("" = none)."""
     colour: str = ""
+    """The colour of the post in the output as six hex digits in capitals, e.g. "C9DAF8"
+    ("" = no colour, white)."""
 
 
 @dataclass(kw_only=True)
 class Event:
     """An event of the convention (a panel, a workshop, the music night), from the Events tab."""
-    # Links the wishes to the event, e.g. "OPN" or "DR1": at least three characters, capital
-    # letters and digits, the first a letter; unique.
     code: str
-    name: str  # the name in the form ("" = the event was not on the form)
-    room: str = ""  # where it takes place ("" = not given)
-    # The blocks the event takes up (from Day, Start and End): first_block up to, not
-    # including, block_after_last.
+    """Links the wishes to the event, e.g. "OPN" or "DR1": at least three characters,
+    capital letters and digits, the first a letter; unique."""
+    name: str
+    """The name in the form ("" = the event was not on the form)."""
+    room: str = ""
+    """Where it takes place ("" = not given)."""
     first_block: int
+    """The first block of the event (from Day and Start)."""
     block_after_last: int
+    """The block just after the event (from Day and End): the event takes up first_block up
+    to, not including, this block."""
 
 
 @dataclass(kw_only=True)
 class FixedShift:
     """A shift placed by hand on the Fixed tab: the solver must keep it."""
     volunteer_name: str
+    """The nickname of the volunteer who works this shift."""
     post: str
-    # The blocks of the shift (from Day, Start and End): first_block up to, not
-    # including, block_after_last.
+    """The post of the shift."""
     first_block: int
+    """The first block of the shift (from Day and Start)."""
     block_after_last: int
+    """The block just after the shift (from Day and End): the shift takes up first_block up
+    to, not including, this block."""
 
 
 @dataclass(kw_only=True)
 class Problem:
     """Everything the solver needs: who can work, where, and how many people when."""
     settings: Settings = Settings()
+    """The limits and options of this run (the Settings tab)."""
     volunteers: list[Volunteer]
-    # team -> colour in the output as six hex digits in capitals ("" = no colour, white).
+    """The volunteers, in the order of the Volunteers tab."""
     # field(default_factory=dict): every Problem gets its own new, empty dict. A plain
     # "= {}" would be one dict shared by all Problems, so dataclasses refuse it.
     team_colours: dict[str, str] = field(default_factory=dict)
+    """team -> colour in the output as six hex digits in capitals ("" = no colour, white)."""
     posts: list[Post]
-    # The events of the convention, in the order of the Events tab (codes are unique).
+    """The posts, in the order of the Posts tab."""
     events: list[Event] = field(default_factory=list)
-    # (post, block) -> number of volunteers needed (missing = closed)
+    """The events of the convention, in the order of the Events tab (codes are unique)."""
     demand: dict[tuple[str, int], int]
-    # The shifts placed by hand on the Fixed tab, in the order of the tab.
+    """(post, block) -> number of volunteers needed (missing = closed)."""
     fixed_shifts: list[FixedShift] = field(default_factory=list)
+    """The shifts placed by hand on the Fixed tab, in the order of the tab."""
 
 
 @dataclass(frozen=True)
 class SearchPoint:
-    """One moment in CP-SAT's search, for the progress graph on the Summary tab.
-
-    seconds: how long CP-SAT had been searching; penalty: the best schedule found so far;
-    lowest_possible_penalty: no schedule can do better than this (CP-SAT's best bound then).
-    """
+    """One moment in CP-SAT's search, for the progress graph on the Summary tab."""
     seconds: float
+    """How long CP-SAT had been searching."""
     penalty: int
+    """The penalty of the best schedule found so far."""
     lowest_possible_penalty: int
+    """No schedule can do better than this (CP-SAT's best bound at that moment)."""
 
 
 @dataclass
 class Schedule:
     """The solver's answer: who works where in which block."""
-    # (volunteer_name, post, block)
     assignments: set[tuple[str, str, int]]
-    # Filled in by the solver: True when CP-SAT proved no schedule has a lower penalty.
+    """(volunteer_name, post, block): this volunteer works at this post in this block."""
     proven_optimal: bool = False
-    # The total penalty of this schedule (None = not made by the solver).
+    """Filled in by the solver: True when CP-SAT proved no schedule has a lower penalty."""
     penalty: int | None = None
-    # No schedule can have a lower penalty than this (CP-SAT's best bound).
+    """The total penalty of this schedule (None = not made by the solver)."""
     lowest_possible_penalty: int | None = None
-    # How the search went: one point for every schedule CP-SAT found, in time order, plus
-    # one when the search ended (empty = not made by the solver).
+    """No schedule can have a lower penalty than this (CP-SAT's best bound)."""
     progress: list[SearchPoint] = field(default_factory=list)
-    # The penalty of this schedule per soft rule that is switched on, by rule name (see
-    # SOFT_RULE_NAMES), also when it is 0; together they make up penalty (empty = not made
-    # by the solver).
+    """How the search went: one point for every schedule CP-SAT found, in time order, plus
+    one when the search ended (empty = not made by the solver)."""
     penalty_per_rule: dict[str, int] = field(default_factory=dict)
+    """The penalty of this schedule per soft rule that is switched on, by rule name (see
+    SOFT_RULE_NAMES), also when it is 0; together they make up penalty (empty = not made
+    by the solver)."""
 
     def people_at(self, post: str, block: int) -> set[str]:
         """Names of the volunteers working at this post during this block."""
